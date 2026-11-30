@@ -399,7 +399,8 @@ function createItems(
           const reference = referenceOf(book, unit);
           const origin = panel.units.originOf(book.bookId, [unit]);
           const key = `${book.bookId} ${unit.id}`;
-          const pool = poolOf(key);
+          // Only an incoming change is the pool's to describe: one made here alone is the editor's.
+          const pool = origin === "there" || origin === "both" ? poolOf(key) : undefined;
           const base = {
             book,
             unit,
@@ -409,7 +410,12 @@ function createItems(
             ...describe(key, { book, unit }, decided !== undefined),
           };
           if (pool !== undefined) {
-            out.push({ ...base, accept: "baseline", from: namesOf(pool.changedBy), both: false });
+            out.push({
+              ...base,
+              accept: "baseline",
+              from: namesOf(pool.changedBy),
+              both: origin === "both",
+            });
             continue;
           }
           // One card per verse, so one decision per card: a verse both sides
@@ -626,6 +632,14 @@ function PendingCard(props: {
   const decided = (): boolean => props.outcome !== undefined;
   const conflict = (): PoolVerse | undefined =>
     props.item.pool?.kind === "conflict" ? props.item.pool : undefined;
+  /** A verse drafted differently says whose reading it took, not just "Accepted". */
+  const conflictLabel = (): string | undefined => {
+    const pool = conflict();
+    if (pool === undefined || props.chosen === undefined) return undefined;
+    if (props.chosen === "original") return props.item.both ? "Kept yours" : "Kept original";
+    const reading = pool.readings.find((each) => each.key === props.chosen);
+    return reading === undefined ? undefined : `${namesOf(reading.sources)}'s`;
+  };
   return (
     <div
       role="button"
@@ -671,7 +685,7 @@ function PendingCard(props: {
                 <Show when={outcome() === "accepted"} fallback={<X size={16} aria-hidden="true" />}>
                   <Check size={16} aria-hidden="true" />
                 </Show>
-                {outcome() === "accepted" ? "Accepted" : "Rejected"}
+                {conflictLabel() ?? (outcome() === "accepted" ? "Accepted" : "Rejected")}
               </span>
             )}
           </Show>
@@ -695,6 +709,7 @@ function PendingCard(props: {
         {(pool) => (
           <ConflictChoices
             pool={pool()}
+            mine={props.item.both}
             chosen={props.chosen}
             enabled={props.editable}
             onChoose={(reading) => {
@@ -706,7 +721,7 @@ function PendingCard(props: {
           />
         )}
       </Show>
-      <Show when={props.item.both}>
+      <Show when={props.item.both && conflict() === undefined}>
         <p class="text-smallest text-on-surface-tertiary" data-inline-both>
           You changed this verse too. Reject keeps your version.
         </p>
@@ -850,20 +865,23 @@ function PendingCard(props: {
  */
 function ConflictChoices(props: {
   readonly pool: PoolVerse;
+  /** The editor changed this verse too: the last row keeps that, not what was sent out. */
+  readonly mine: boolean;
   readonly chosen: string | undefined;
   readonly enabled: boolean;
   readonly onChoose: (reading: PoolReading | undefined) => void;
   readonly onCompare: () => void;
 }) {
+  // The playground's Accept and Reject, one per reading: outlined when chosen.
   const row =
-    "flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-surface-secondary p-3 text-start hover:bg-surface-tertiary disabled:cursor-default aria-pressed:bg-surface-primary aria-pressed:ring-2 aria-pressed:ring-brand aria-pressed:ring-inset";
+    "flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-surface-secondary p-3 text-start hover:bg-surface-tertiary disabled:cursor-default aria-pressed:ring-2 aria-pressed:ring-inset";
   return (
     <div class="flex flex-col gap-2" data-inline-conflict>
       <For each={props.pool.readings}>
         {(reading) => (
           <button
             type="button"
-            class={row}
+            class={cx(row, "aria-pressed:ring-brand")}
             disabled={!props.enabled}
             aria-pressed={props.chosen === reading.key ? "true" : "false"}
             data-inline-reading={reading.sources.map((source) => source.id).join(" ")}
@@ -887,7 +905,7 @@ function ConflictChoices(props: {
       </For>
       <button
         type="button"
-        class={row}
+        class={cx(row, "aria-pressed:ring-on-surface-error")}
         disabled={!props.enabled}
         aria-pressed={props.chosen === "original" ? "true" : "false"}
         data-inline-reading="original"
@@ -897,10 +915,10 @@ function ConflictChoices(props: {
         }}
       >
         <span class="flex items-center gap-2 text-smallest font-semibold text-on-surface-primary">
-          <Undo2 size={16} class="shrink-0 text-on-surface-secondary" aria-hidden="true" />
-          <span class="flex-1">Keep what was sent out</span>
+          <X size={16} class="shrink-0 text-on-surface-secondary" aria-hidden="true" />
+          <span class="flex-1">{props.mine ? "Keep your version" : "Keep what was sent out"}</span>
           <Show when={props.chosen === "original"}>
-            <Check size={16} class="shrink-0 text-brand" aria-hidden="true" />
+            <Check size={16} class="shrink-0 text-on-surface-error" aria-hidden="true" />
           </Show>
         </span>
       </button>
