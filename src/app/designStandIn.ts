@@ -32,7 +32,7 @@ export interface PoolSourceStandIn {
 }
 
 /** Several drafts, each diffed against the same base: the text that was sent out. */
-export interface PoolStandIn {
+interface PoolStandIn {
   readonly baseLabel: string;
   readonly base: ReadonlyMap<BookId, string>;
   readonly sources: readonly PoolSourceStandIn[];
