@@ -34,14 +34,14 @@ flowchart LR
 ```
 </Mermaid>
 
-Ruled in conversation (2026-11-30): one buffer, not columns; author chips; "N agree" cards;
-conflict cards stack one reading per row; columns only in a per-verse compare dialog; source
+Ruled in conversation (2026-11-30): one buffer, not columns; every card lists the verse's
+readings, one row per reading with the chips of every copy that has it, yours first; columns only in a per-verse compare dialog; source
 filter behind progressive disclosure; bulk "accept everything from X" only behind Advanced.
 
 A draft can come from anywhere — a remote, a coworker's URL, a local zip — because each one is
 a `CompareSource` (`src/core/compare/source.ts`). That is the interface boundary; the pool is
 a list of them, not new remotes on the project.
 
-<Question id="base">How is the base chosen? Proposed: the common ancestor automatically (git merge-base when the drafts are git), the exported version for zips, with a picker to override.</Question>
+<Question id="base" answer="No base (2026-11-30). Flush the autosave, diff each copy two-way against your text, and show readings grouped by who has them, yours as a row. No direction, no &quot;agree&quot; or &quot;changed&quot;: the workflow is too messy for history to be trusted, and a base would make old text look like a vote against your edits.">How is the base chosen?</Question>
 <Question id="conflict-ui">Does the stacked conflict card read well with real drafts? Judge on the prototype.</Question>
 <Question id="combine">Two drafts changing different words of one verse are a conflict today (e.g. a names fix plus a rewording). Offer "take both" when their changes do not overlap?</Question>

@@ -31,7 +31,7 @@ export interface PoolSourceStandIn {
   readonly texts: ReadonlyMap<BookId, string>;
 }
 
-/** Several drafts, each diffed against the same base: the text that was sent out. */
+/** Several copies, each diffed two-way against `base`: your text when Review opened. */
 interface PoolStandIn {
   readonly baseLabel: string;
   readonly base: ReadonlyMap<BookId, string>;

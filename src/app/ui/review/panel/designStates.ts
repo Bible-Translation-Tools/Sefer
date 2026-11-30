@@ -278,13 +278,17 @@ const BATMAN = {
 };
 
 /**
- * The playground's other side as a pool: each draft is the base with its own
- * edits, Batman's among them. The shared side Review compares against is all
+ * The playground's other side as a pool: each copy is the base with its own
+ * edits, Batman's among them, and each is compared two-way with Robin's text. The shared side Review compares against is all
  * of them laid over the base, the first to touch a phrase winning, so every
  * verse anyone changed is a card; the inline layout reads the drafts
  * themselves to say who changed what. Robin's own edits stay in the editor.
  */
 const poolStandIn = (base: ReadonlyMap<BookId, Source>) => {
+  // What the copies are compared with: Robin's text as Review opens, edits and all.
+  const mine = new Map(
+    [...base].map(([bookId, held]) => [bookId, editsOf(held.text, MINE[bookId])]),
+  );
   const drafts = [BATMAN, ...POOL];
   const sources = drafts.map(({ edits, ...source }) => ({
     ...source,
@@ -302,8 +306,8 @@ const poolStandIn = (base: ReadonlyMap<BookId, Source>) => {
   return {
     shared: recorded("design-pool", laid),
     pool: {
-      baseLabel: "The version sent out on 3 November",
-      base: new Map([...base].map(([bookId, held]) => [bookId, held.text])),
+      baseLabel: "your text as it was when you opened Review",
+      base: mine,
       sources,
     },
   };
