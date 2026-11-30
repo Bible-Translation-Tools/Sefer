@@ -80,6 +80,10 @@ export interface BookDiffProps {
   readonly incoming?: (unit: DecisionUnit) => boolean;
   /** Rows of their own between lines of the one text, e.g. chapters the book lacks. */
   readonly notes?: (text: string) => readonly { readonly at: number; readonly text: string }[];
+  /** Marks of the caller's own over the one text, beside the diff's: "copies differ here". */
+  readonly marks?: (
+    text: string,
+  ) => readonly { readonly from: number; readonly to: number; readonly class: string }[];
 }
 
 interface Pane {
@@ -113,6 +117,9 @@ interface MountArgs {
   readonly settled: (unit: DecisionUnit) => boolean;
   readonly incoming: (unit: DecisionUnit) => boolean;
   readonly notes: (text: string) => readonly { readonly at: number; readonly text: string }[];
+  readonly marks: (
+    text: string,
+  ) => readonly { readonly from: number; readonly to: number; readonly class: string }[];
 }
 
 const mountPanes = (args: MountArgs): { held: Mounted[]; release: () => void } => {
@@ -201,9 +208,9 @@ const mountPanes = (args: MountArgs): { held: Mounted[]; release: () => void } =
       }),
     );
   } else {
-    const current = add("unified", rightHost, sides.currentText, () => ({
-      notes: args.notes(live?.book.source().text ?? now().sides.currentText),
-      ...hunkPaint(
+    const current = add("unified", rightHost, sides.currentText, () => {
+      const text = live?.book.source().text ?? now().sides.currentText;
+      const paint = hunkPaint(
         now().units,
         markup,
         controls(),
@@ -213,8 +220,9 @@ const mountPanes = (args: MountArgs): { held: Mounted[]; release: () => void } =
         args.active(),
         args.settled,
         args.incoming,
-      ),
-    }));
+      );
+      return { notes: args.notes(text), ...paint, marks: [...paint.marks, ...args.marks(text)] };
+    });
     follow("current", current);
   }
   painted();
@@ -327,6 +335,7 @@ export function BookDiff(props: BookDiffProps) {
         settled: (unit) => untrack(() => props.settled?.(unit) === true),
         incoming: (unit) => untrack(() => props.incoming?.(unit) === true),
         notes: (text) => untrack(() => props.notes?.(text) ?? []),
+        marks: (text) => untrack(() => props.marks?.(text) ?? []),
       });
       mounts = held;
       const first = untrack(() => props.initial);
@@ -346,6 +355,9 @@ export function BookDiff(props: BookDiffProps) {
       decided: props.units.map((unit) => props.controls?.decision(unit) ?? "-").join(","),
       active: props.activeUnit,
       settled: props.units.map((unit) => (props.settled?.(unit) === true ? "s" : "-")).join(""),
+      marks: (props.marks?.(props.sides.currentText) ?? [])
+        .map((mark) => `${mark.from}-${mark.to} ${mark.class}`)
+        .join(","),
     }),
     ({ text }) => {
       for (const entry of mounts) {

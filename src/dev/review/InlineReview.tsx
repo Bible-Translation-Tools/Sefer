@@ -91,6 +91,8 @@ interface PoolVerse {
   readonly readings: readonly PoolReading[];
   /** Your verse when Review opened, and its words around where the others differ. */
   readonly yours: string;
+  /** Where in your text, as Review opened, some copy reads differently. */
+  readonly marked: readonly { readonly from: number; readonly to: number }[];
   readonly yoursExcerpt: readonly Excerpt[];
   readonly yoursWhole: readonly Excerpt[];
 }
@@ -448,6 +450,7 @@ function createPool(panel: PanelModel) {
           same: pool.sources.filter((source) => !differ.includes(source)),
           readings,
           yours: held.mine.slice(held.from, held.to),
+          marked: held.marked,
           yoursExcerpt: excerptOf(held.mine, held.from, held.to, held.marked),
           yoursWhole: excerptOf(held.mine, held.from, held.to, held.marked, Infinity),
         });
@@ -1284,11 +1287,83 @@ function TextPanel(props: {
   readonly children?: JSX.Element;
   /** A change filtered out of the list leaves the text too, as if not yet in. */
   readonly hidden?: (bookId: BookId, unit: DecisionUnit) => boolean;
+  /** A pool of copies: their readings of a verse, by `book unit` key. */
+  readonly poolOf?: (key: string) => PoolVerse | undefined;
+  /** Sources filters every copy that differs on this verse out of view. */
+  readonly poolHidden?: (pool: PoolVerse) => boolean;
 }) {
   const panel = untrack(() => props.panel);
   const analysisOf = createAnalysisOf(panel);
+  /**
+   * Merging a pool, the text holds only what is in your file: it is compared
+   * with your text as Review opened, so every mark is a change you made here,
+   * typed or picked. Where copies read differently is a neutral mark of its
+   * own (`differs`); their wordings stay on the cards.
+   */
+  const opened = (): string | undefined => {
+    const bookId = props.book?.bookId;
+    return bookId === undefined ? undefined : designStandIn().pool?.base.get(bookId);
+  };
+  const pooled = (): boolean => opened() !== undefined;
+  const shown = createMemo(
+    (): ReviewBook | undefined => {
+      const book = props.book;
+      const base = opened();
+      if (book === undefined || base === undefined) return book;
+      // Every verse, unchanged ones too: they carry the "copies differ" marks and the band.
+      const found = diffSkeleton(panel.shell.services.galley, book.bookId, base, book.currentText, {
+        unchanged: true,
+      });
+      if (Result.isFailure(found)) return book;
+      return {
+        bookId: book.bookId,
+        name: book.name,
+        currentText: book.currentText,
+        baselineText: base,
+        skeleton: found.success,
+      };
+    },
+    { name: "inlinePoolText" },
+  );
+  /** Your words some copy reads differently, where you have not typed or decided. */
+  const differs = (
+    text: string,
+  ): readonly { readonly from: number; readonly to: number; readonly class: string }[] => {
+    const book = shown();
+    if (book === undefined || !pooled()) return [];
+    const out = new Map<string, { from: number; to: number; class: string }>();
+    for (const unit of book.skeleton.units) {
+      if (changed(unit) || unit.current === undefined || unit.baseline === undefined) continue;
+      // The paint bands only verses it marks; an untouched active verse needs its own.
+      if (props.active?.unit.id === unit.id && unit.current.to > unit.current.from)
+        out.set("verse", {
+          from: unit.current.from,
+          to: Math.min(unit.current.to, text.length),
+          class: "cm-diff-active-verse",
+        });
+      const pool = props.poolOf?.(`${book.bookId} ${unit.id}`);
+      if (pool === undefined || props.poolHidden?.(pool) === true) continue;
+      if (panel.decisions.decisionFor(book.bookId, unit.id) !== undefined) continue;
+      const delta = unit.current.from - unit.baseline.from;
+      const kind =
+        props.active?.unit.id === unit.id
+          ? "cm-diff-differs cm-diff-differs-active"
+          : "cm-diff-differs";
+      for (const run of pool.marked) {
+        const from = run.from + delta;
+        const to = run.to + delta;
+        if (to <= from || from < unit.current.from || to > unit.current.to || to > text.length)
+          continue;
+        out.set(`${from} ${to}`, { from, to, class: kind });
+      }
+    }
+    return [...out.values()];
+  };
   const prepared = createPrepared({
-    books: () => (props.book === undefined ? [] : [props.book]),
+    books: () => {
+      const book = shown();
+      return book === undefined ? [] : [book];
+    },
     decidable: () => panel.writes.editable(),
     filter: () => "all",
     decision: (bookId, unitId) => panel.units.effectiveFor(bookId, unitId),
@@ -1381,6 +1456,8 @@ function TextPanel(props: {
               // The active change's words tinted, so the eye finds them coming back from its card.
               "[&_.cm-diff-added.cm-diff-active]:rounded-sm [&_.cm-diff-added.cm-diff-active]:bg-[color-mix(in_oklch,var(--brand-50)_26%,transparent)]! [&_.cm-diff-removed.cm-diff-active]:rounded-sm [&_.cm-diff-removed.cm-diff-active]:bg-[color-mix(in_oklch,var(--brand-50)_14%,transparent)]!",
               // The tweak: its whole verse washed too.
+              // Merging a pool: where copies read your words differently, a neutral dotted underline.
+              "[&_.cm-diff-differs]:underline [&_.cm-diff-differs]:decoration-on-surface-tertiary [&_.cm-diff-differs]:decoration-dotted [&_.cm-diff-differs]:underline-offset-4 [&_.cm-diff-differs-active]:rounded-sm [&_.cm-diff-differs-active]:decoration-brand [&_.cm-diff-differs-active]:bg-[color-mix(in_oklch,var(--brand-50)_20%,transparent)] data-final:[&_.cm-diff-differs]:no-underline data-final:[&_.cm-diff-differs-active]:bg-transparent",
               "data-band:[&_.cm-line:has(.cm-diff-active-verse)]:bg-[color-mix(in_oklch,var(--brand-50)_9%,transparent)]",
               "[&_.cm-diff-settled]:underline [&_.cm-diff-settled]:decoration-on-surface-tertiary [&_.cm-diff-settled]:decoration-dotted [&_.cm-diff-settled]:underline-offset-4 [&_.cm-diff-ghost]:me-1 [&_.cm-diff-ghost]:select-none [&_.cm-diff-letters]:me-0!",
               // The word marks and the cards already say where each change is; no gutter bars.
@@ -1449,12 +1526,18 @@ function TextPanel(props: {
             <BookDiff
               class="min-h-0 flex-1"
               sides={held().sides}
-              units={withPassedOver(
-                held().units.filter(
-                  (unit) =>
-                    props.book === undefined || props.hidden?.(props.book.bookId, unit) !== true,
-                ),
-              )}
+              units={
+                pooled()
+                  ? held().units
+                  : withPassedOver(
+                      held().units.filter(
+                        (unit) =>
+                          props.book === undefined ||
+                          props.hidden?.(props.book.bookId, unit) !== true,
+                      ),
+                    )
+              }
+              marks={differs}
               split={false}
               usfm={usfm()}
               controls={undefined}
@@ -1472,6 +1555,7 @@ function TextPanel(props: {
                 if (props.book === undefined) return false;
                 if (panel.decisions.decisionFor(props.book.bookId, unit.id) !== undefined)
                   return true;
+                if (pooled()) return false;
                 // Final: a verse not yet decided reads as its default. Only one that
                 // defaults to the other side's words keeps marks, which the CSS
                 // above turns into plain text.
@@ -1480,7 +1564,8 @@ function TextPanel(props: {
                 );
               }}
               incoming={(unit) => {
-                if (props.book === undefined) return false;
+                // Merging a pool, every mark is yours: nothing arrives in the text.
+                if (props.book === undefined || pooled()) return false;
                 const origin = panel.units.originOf(props.book.bookId, [unit]);
                 return origin === "there" || origin === "both";
               }}
@@ -1969,6 +2054,8 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             final={final()}
             band={band()}
             onClickUnit={fromText}
+            poolOf={(key) => pool().get(key)}
+            poolHidden={(held) => !held.differ.some((source) => !hiddenSources().has(source.id))}
             hidden={(bookId, unit) => {
               const found = items().find(
                 (item) => item.book.bookId === bookId && item.unit.id === unit.id,
