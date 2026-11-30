@@ -3,7 +3,11 @@ import type { Source } from "@wycliffeassociates/sefer-text/source";
 import { Effect, Option } from "effect";
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 
-import { setDesignStandIn, type RecordedStandIn } from "../../../designStandIn";
+import {
+  setDesignStandIn,
+  type PoolSourceStandIn,
+  type RecordedStandIn,
+} from "../../../designStandIn";
 import type { Shell } from "../../../ProjectContext";
 import type { Compare } from "./createCompare";
 import type { Decisions } from "./createDecisions";
@@ -20,7 +24,7 @@ import type { Units } from "./createUnits";
  * preview and production.
  */
 
-const STATES = ["live", "playground"] as const;
+const STATES = ["live", "playground", "pool"] as const;
 type State = (typeof STATES)[number];
 
 /** One edit: the exact text (or a pattern) to find in the fixture book, and what it becomes. */
@@ -136,6 +140,82 @@ const THEIRS: Readonly<Record<string, readonly Edit[]>> = {
   ],
 };
 
+/**
+ * A pool of drafts back at once, each from somewhere else, each made against
+ * the text that was sent out: who changed a verse, whether they agree, and
+ * where they differ. Chosen so every kind of card shows: one person's change,
+ * several making the same change, and several making different ones.
+ */
+const POOL: readonly (Omit<PoolSourceStandIn, "texts"> & {
+  readonly edits: Readonly<Record<string, readonly Edit[]>>;
+})[] = [
+  {
+    id: "ana",
+    name: "Ana",
+    role: "Proofreading",
+    origin: "Her copy on WACS",
+    tone: "oklch(0.62 0.15 250)",
+    edits: {
+      PSA: [
+        ["advice of the wicked", "counsel of the wicked"],
+        ["streams of water", "rivers of water"],
+        ["stand in the judgment", "stand in judgment"],
+      ],
+      JUD: [["struggle earnestly", "contend earnestly"]],
+      "3JN": [["bore witness to your truth", "testified to your truth"]],
+    },
+  },
+  {
+    id: "cara",
+    name: "Cara",
+    role: "Second draft",
+    origin: "Her fork, from a URL",
+    tone: "oklch(0.6 0.16 150)",
+    edits: {
+      PSA: [
+        ["advice of the wicked", "counsel of the wicked"],
+        ["streams of water", "channels of water"],
+        ["I will announce a decree of Yahweh.", "I will proclaim the decree of Yahweh."],
+      ],
+      PHM: [
+        [
+          "For he once was useless to you, but now he is useful both to you and to me.",
+          "Once he was of no use to you, but now he is useful to you and to me alike.",
+        ],
+      ],
+    },
+  },
+  {
+    id: "dan",
+    name: "Dan",
+    role: "Consultant check",
+    origin: "dan-psalms.zip",
+    tone: "oklch(0.64 0.16 50)",
+    edits: {
+      PSA: [
+        ["advice of the wicked", "counsel of the wicked"],
+        ["streams of water", "streams of running water"],
+      ],
+      JUD: [["struggle earnestly", "contend earnestly"]],
+    },
+  },
+  {
+    id: "ben",
+    name: "Ben",
+    role: "Names check",
+    origin: "names-check.zip",
+    tone: "oklch(0.58 0.17 320)",
+    edits: {
+      PSA: [[/Yahweh/gu, "Yahwe"]],
+      PHM: [[/Onesimus/gu, "Onesimos"]],
+      "3JN": [
+        [/Demetrius/gu, "Demetrios"],
+        [/Diotrephes/gu, "Diotrefes"],
+      ],
+    },
+  },
+];
+
 const editsOf = (text: string, edits: readonly Edit[] | undefined): string =>
   (edits ?? []).reduce((held, [find, replace]) => held.replace(find, replace), text);
 
@@ -184,6 +264,37 @@ const setEditor = async (shell: Shell, texts: ReadonlyMap<BookId, string>): Prom
   }
 };
 
+/**
+ * The pool: each draft is the base with its own edits. The shared side Review
+ * compares against is all of them laid over the base, the first to touch a
+ * phrase winning, so every verse anyone changed is a card; the inline layout
+ * reads the drafts themselves to say who changed what.
+ */
+const applyPool = (base: ReadonlyMap<BookId, Source>): void => {
+  const sources = POOL.map(({ edits, ...source }) => ({
+    ...source,
+    texts: new Map([...base].map(([bookId, held]) => [bookId, editsOf(held.text, edits[bookId])])),
+  }));
+  const laid = new Map(
+    [...base].map(([bookId, held]) => [
+      bookId,
+      {
+        ...held,
+        text: POOL.reduce((text, source) => editsOf(text, source.edits[bookId]), held.text),
+      },
+    ]),
+  );
+  setDesignStandIn({
+    shared: recorded("design-pool", laid),
+    base: recorded("design-base", base),
+    pool: {
+      baseLabel: "The version sent out on 3 November",
+      base: new Map([...base].map(([bookId, held]) => [bookId, held.text])),
+      sources,
+    },
+  });
+};
+
 export function designReviewStates(inputs: DesignStatesInputs): void {
   const { shell, route, sides, decisions } = inputs;
   const [state, setState] = createSignal<State>("live", {
@@ -214,6 +325,13 @@ export function designReviewStates(inputs: DesignStatesInputs): void {
           stamp: found.stamp,
           form: book.source().form,
         });
+    }
+    if (untrack(state) === "pool") {
+      applyPool(base);
+      await setEditor(shell, new Map([...base].map(([bookId, source]) => [bookId, source.text])));
+      sides.seeShared();
+      decisions.startOver();
+      return;
     }
     const theirs = new Map(
       [...base].map(([bookId, source]) => [
