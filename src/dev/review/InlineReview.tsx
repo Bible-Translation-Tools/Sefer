@@ -74,6 +74,8 @@ interface PoolReading {
   readonly text: string;
   /** Its words around where it differs from yours. */
   readonly excerpt: readonly Excerpt[];
+  /** The whole verse, its differences marked: for Compare whole verses. */
+  readonly whole: readonly Excerpt[];
   readonly sources: readonly PoolSourceStandIn[];
 }
 
@@ -90,6 +92,7 @@ interface PoolVerse {
   /** Your verse when Review opened, and its words around where the others differ. */
   readonly yours: string;
   readonly yoursExcerpt: readonly Excerpt[];
+  readonly yoursWhole: readonly Excerpt[];
 }
 
 type Outcome = "accepted" | "rejected" | undefined;
@@ -306,6 +309,8 @@ const excerptOf = (
   from: number,
   to: number,
   marked: readonly { readonly from: number; readonly to: number }[],
+  /** Words either side of the difference; the whole verse when Infinity. */
+  context = 5,
 ): readonly Excerpt[] => {
   const cuts = [
     ...new Set([
@@ -331,8 +336,11 @@ const excerptOf = (
   const first = tokens.findIndex((token) => token.differs && token.text !== " ");
   const last = tokens.findLastIndex((token) => token.differs && token.text !== " ");
   // Five words of context a side (a word and its space are two tokens).
-  const begin = first === -1 ? 0 : Math.max(0, first - 10);
-  const stop = first === -1 ? Math.min(tokens.length, 24) : Math.min(tokens.length, last + 11);
+  const begin = first === -1 ? 0 : Math.max(0, first - context * 2);
+  const stop =
+    first === -1
+      ? Math.min(tokens.length, context * 5)
+      : Math.min(tokens.length, last + context * 2 + 1);
   const kept = tokens.slice(begin, stop);
   const merged: Excerpt[] = [];
   if (begin > 0) merged.push({ text: "… ", differs: false });
@@ -365,7 +373,12 @@ function createPool(panel: PanelModel) {
           from: number;
           to: number;
           marked: { from: number; to: number }[];
-          by: { source: PoolSourceStandIn; text: string; excerpt: readonly Excerpt[] }[];
+          by: {
+            source: PoolSourceStandIn;
+            text: string;
+            excerpt: readonly Excerpt[];
+            whole: readonly Excerpt[];
+          }[];
         }
       >();
       const differing = (runs: readonly TextRun[] | undefined, kind: "added" | "removed") =>
@@ -397,6 +410,13 @@ function createPool(panel: PanelModel) {
                 unit.current.to,
                 differing(unit.text?.current, "added"),
               ),
+              whole: excerptOf(
+                text,
+                unit.current.from,
+                unit.current.to,
+                differing(unit.text?.current, "added"),
+                Infinity,
+              ),
             });
             found.set(key, held);
           }
@@ -413,6 +433,7 @@ function createPool(panel: PanelModel) {
               verse,
               text: each.text,
               excerpt: each.excerpt,
+              whole: each.whole,
               sources: [each.source],
             });
           else
@@ -428,6 +449,7 @@ function createPool(panel: PanelModel) {
           readings,
           yours: held.mine.slice(held.from, held.to),
           yoursExcerpt: excerptOf(held.mine, held.from, held.to, held.marked),
+          yoursWhole: excerptOf(held.mine, held.from, held.to, held.marked, Infinity),
         });
       }
       return out;
@@ -608,6 +630,25 @@ function SourceChips(props: {
   );
 }
 
+/**
+ * Typed into since Review opened, your verse no longer reads as the copies
+ * that matched it: they become a reading of their own, the words you opened with.
+ */
+const asOpened = (pool: PoolVerse): readonly PoolReading[] => {
+  const [first] = pool.same;
+  if (first === undefined) return [];
+  return [
+    {
+      key: `${first.id} opened`,
+      verse: folded(pool.yours),
+      text: pool.yours,
+      excerpt: pool.yoursExcerpt,
+      whole: pool.yoursWhole,
+      sources: pool.same,
+    },
+  ];
+};
+
 /** What the card's head calls a pool verse: how many ways it reads, yours included. */
 const poolTitle = (pool: PoolVerse): string => `${pool.readings.length + 1} readings`;
 
@@ -720,6 +761,8 @@ function PendingCard(props: {
   readonly onChoose?: (reading: PoolReading | undefined) => void;
   /** Every version of the verse side by side, to pick from. */
   readonly onCompare?: () => void;
+  /** A pool verse typed into since Review opened: the editor's words now. */
+  readonly edited?: string;
 }) {
   const decided = (): boolean => props.outcome !== undefined;
   const conflict = (): PoolVerse | undefined => props.item.pool;
@@ -727,7 +770,7 @@ function PendingCard(props: {
   const conflictLabel = (): string | undefined => {
     const pool = conflict();
     if (pool === undefined || props.chosen === undefined) return undefined;
-    if (props.chosen === "original") return "Kept yours";
+    if (props.chosen === "original") return "Kept local";
     const reading = pool.readings.find((each) => each.key === props.chosen);
     return reading === undefined ? undefined : `${namesOf(reading.sources)}'s`;
   };
@@ -793,6 +836,7 @@ function PendingCard(props: {
         {(pool) => (
           <ConflictChoices
             pool={pool()}
+            edited={props.edited}
             chosen={props.chosen}
             enabled={props.editable}
             onChoose={(reading) => {
@@ -944,11 +988,14 @@ function PendingCard(props: {
 /**
  * A verse the copies do not all read as you do: one row per reading, stacked,
  * so eight still fit the card's width, each with the chips of every copy that
- * reads so. Yours is the first row. Picking a row puts that reading in the
+ * reads so. Your local version is the first row, as the editor holds it now:
+ * typing in the verse shows there, never on someone else's. Picking a row puts that reading in the
  * text; picking it again takes it back.
  */
 function ConflictChoices(props: {
   readonly pool: PoolVerse;
+  /** The verse as the editor holds it, when edited since Review opened into something no copy reads. */
+  readonly edited: string | undefined;
   readonly chosen: string | undefined;
   readonly enabled: boolean;
   readonly onChoose: (reading: PoolReading | undefined) => void;
@@ -978,19 +1025,32 @@ function ConflictChoices(props: {
           >
             {you().slice(0, 1)}
           </span>
-          <Show when={props.pool.same.length > 0}>
+          <Show when={props.pool.same.length > 0 && props.edited === undefined}>
             <SourceChips sources={props.pool.same} size="sm" />
           </Show>
           <span class="min-w-0 flex-1 truncate text-smallest font-semibold text-on-surface-primary">
-            {props.pool.same.length > 0 ? `Yours and ${namesOf(props.pool.same)}` : "Yours"}
+            {props.pool.same.length > 0 && props.edited === undefined
+              ? `Your local version, and ${namesOf(props.pool.same)}`
+              : "Your local version"}
           </span>
           <Show when={props.chosen === "original"}>
             <Check size={16} class="shrink-0 text-brand" aria-hidden="true" />
           </Show>
         </span>
-        <ExcerptText excerpt={props.pool.yoursExcerpt} />
+        <Show when={props.edited} fallback={<ExcerptText excerpt={props.pool.yoursExcerpt} />}>
+          {(edited) => (
+            <>
+              <span class="text-smallest text-on-surface-tertiary" data-inline-edited>
+                Edited since you opened Review
+              </span>
+              <ExcerptText excerpt={excerptOf(edited(), 0, edited().length, [], 12)} />
+            </>
+          )}
+        </Show>
       </button>
-      <For each={props.pool.readings}>
+      <For
+        each={[...(props.edited === undefined ? [] : asOpened(props.pool)), ...props.pool.readings]}
+      >
         {(reading) => (
           <button
             type="button"
@@ -1045,16 +1105,19 @@ function CompareVerses(props: {
     return [
       {
         key: "original",
-        label: pool.same.length > 0 ? `Yours and ${namesOf(pool.same)}` : "Yours",
+        label:
+          pool.same.length > 0
+            ? `Your local version, and ${namesOf(pool.same)}`
+            : "Your local version",
         sources: pool.same,
-        text: pool.yours,
+        text: pool.yoursWhole,
         reading: undefined,
       },
       ...pool.readings.map((reading) => ({
         key: reading.key,
         label: namesOf(reading.sources),
         sources: reading.sources,
-        text: reading.text,
+        text: reading.whole,
         reading,
       })),
     ];
@@ -1087,7 +1150,17 @@ function CompareVerses(props: {
                 <span class="min-w-0 truncate text-smallest font-semibold">{column.label}</span>
               </span>
               <p class="flex-1 font-[family-name:var(--font-scripture)] text-[16px] leading-relaxed">
-                {words(column.text, false)}
+                <For each={column.text}>
+                  {(part) =>
+                    part.differs ? (
+                      <span class="text-brand underline decoration-dotted underline-offset-4">
+                        {part.text}
+                      </span>
+                    ) : (
+                      part.text
+                    )
+                  }
+                </For>
               </p>
               <Button
                 size="md"
@@ -1307,8 +1380,8 @@ function TextPanel(props: {
               "[&_.cm-diff-added.cm-diff-active]:decoration-solid! [&_.cm-diff-added.cm-diff-active]:decoration-2!",
               // The active change's words tinted, so the eye finds them coming back from its card.
               "[&_.cm-diff-added.cm-diff-active]:rounded-sm [&_.cm-diff-added.cm-diff-active]:bg-[color-mix(in_oklch,var(--brand-50)_26%,transparent)]! [&_.cm-diff-removed.cm-diff-active]:rounded-sm [&_.cm-diff-removed.cm-diff-active]:bg-[color-mix(in_oklch,var(--brand-50)_14%,transparent)]!",
-              // The tweak: its whole verse banded too, a bar at the band's start.
-              "data-band:[&_.cm-line:has(.cm-diff-active-verse)]:bg-[color-mix(in_oklch,var(--brand-50)_9%,transparent)] data-band:[&_.cm-line:has(.cm-diff-active-verse)]:shadow-[inset_3px_0_0_var(--brand-50)]",
+              // The tweak: its whole verse washed too.
+              "data-band:[&_.cm-line:has(.cm-diff-active-verse)]:bg-[color-mix(in_oklch,var(--brand-50)_9%,transparent)]",
               "[&_.cm-diff-settled]:underline [&_.cm-diff-settled]:decoration-on-surface-tertiary [&_.cm-diff-settled]:decoration-dotted [&_.cm-diff-settled]:underline-offset-4 [&_.cm-diff-ghost]:me-1 [&_.cm-diff-ghost]:select-none [&_.cm-diff-letters]:me-0!",
               // The word marks and the cards already say where each change is; no gutter bars.
               "[&_.cm-diff-bars]:hidden!",
@@ -1590,6 +1663,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     if (outcome === undefined || item.pool === undefined) return undefined;
     if (outcome === "rejected") return "original";
     const verse = folded(verseOf(item));
+    if (verse === folded(item.pool.yours)) return "original";
     return item.pool.readings.find((reading) => reading.verse === verse)?.key;
   };
   /**
@@ -1616,6 +1690,15 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     panel.decisions.decide(bookId, [item.unit], "baseline");
     panel.writes.restore(bookId, [item.unit], from);
     setActiveKey(item.key);
+  };
+  /** A pool verse as the editor holds it, when typing has made it read like no row. */
+  const editedOf = (item: Item): string | undefined => {
+    if (item.pool === undefined) return undefined;
+    const verse = verseOf(item);
+    const now = folded(verse);
+    if (now === folded(item.pool.yours)) return undefined;
+    if (item.pool.readings.some((reading) => reading.verse === now)) return undefined;
+    return verse;
   };
   const [comparing, setComparing] = createSignal<string | undefined>(undefined, {
     name: "inlineComparing",
@@ -2121,6 +2204,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                       chosen={chosenOf(item())}
                       onChoose={(reading) => choose(item(), reading)}
                       onCompare={() => setComparing(item().key)}
+                      edited={editedOf(item())}
                     />
                   </div>
                 </div>
