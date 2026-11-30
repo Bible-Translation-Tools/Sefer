@@ -1098,6 +1098,8 @@ function TextPanel(props: {
   readonly reveal: number;
   /** Show final: every verse as it would end up, no marks. */
   readonly final: boolean;
+  /** A faint band behind every line of the active change's verse (`review.band`). */
+  readonly band: boolean;
   /** `onChange`: the click landed on a changed word itself, which alone opens the popup. */
   readonly onClickUnit: (bookId: BookId, unit: DecisionUnit, at: Point, onChange: boolean) => void;
   /** The pointer is over a decided change's underline: say what was decided. */
@@ -1203,6 +1205,10 @@ function TextPanel(props: {
               "[&_.cm-diff-added]:bg-transparent! [&_.cm-diff-added]:text-brand! [&_.cm-diff-added]:underline! [&_.cm-diff-added]:decoration-dotted! [&_.cm-diff-added]:underline-offset-4!",
               "[&_.cm-diff-removed]:bg-transparent! [&_.cm-diff-removed]:text-on-surface-tertiary! [&_.cm-diff-removed]:line-through!",
               "[&_.cm-diff-added.cm-diff-active]:decoration-solid! [&_.cm-diff-added.cm-diff-active]:decoration-2!",
+              // The active change's words tinted, so the eye finds them coming back from its card.
+              "[&_.cm-diff-added.cm-diff-active]:rounded-sm [&_.cm-diff-added.cm-diff-active]:bg-[color-mix(in_oklch,var(--brand-50)_26%,transparent)]! [&_.cm-diff-removed.cm-diff-active]:rounded-sm [&_.cm-diff-removed.cm-diff-active]:bg-[color-mix(in_oklch,var(--brand-50)_14%,transparent)]!",
+              // The tweak: its whole verse banded too, a bar at the band's start.
+              "data-band:[&_.cm-line:has(.cm-diff-active-verse)]:bg-[color-mix(in_oklch,var(--brand-50)_9%,transparent)] data-band:[&_.cm-line:has(.cm-diff-active-verse)]:shadow-[inset_3px_0_0_var(--brand-50)]",
               "[&_.cm-diff-settled]:underline [&_.cm-diff-settled]:decoration-on-surface-tertiary [&_.cm-diff-settled]:decoration-dotted [&_.cm-diff-settled]:underline-offset-4 [&_.cm-diff-ghost]:me-1 [&_.cm-diff-ghost]:select-none [&_.cm-diff-letters]:me-0!",
               // The word marks and the cards already say where each change is; no gutter bars.
               "[&_.cm-diff-bars]:hidden!",
@@ -1215,6 +1221,7 @@ function TextPanel(props: {
             )}
             data-inline-text
             data-final={props.final ? "" : undefined}
+            data-band={props.band && !props.final ? "" : undefined}
             ref={(element: HTMLDivElement) => {
               host = element;
             }}
@@ -1562,7 +1569,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     ownedWrite: true,
   });
   const inPlace = (): boolean => decidedMode() === "stay";
-  registerDecidedTweak(setDecidedMode);
+  /** Tuning the active highlight (`review.band`): the verse's lines banded as well as its words tinted. */
+  const [band, setBand] = createSignal(true, { name: "inlineBand", ownedWrite: true });
+  registerDecidedTweak(setDecidedMode, setBand);
   /** "stay" only: decided cards leave the list while this is on. */
   const [hideDecided, setHideDecided] = createSignal(false, { name: "inlineHideDecided" });
   /** A decided card's ghost flies up into the Completed toggle while the card folds shut. */
@@ -1776,6 +1785,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             active={active()}
             reveal={reveal()}
             final={final()}
+            band={band()}
             onClickUnit={fromText}
             hidden={(bookId, unit) => {
               const found = items().find(
@@ -2064,11 +2074,14 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
 }
 
 /**
- * DESIGN SCAFFOLDING: the `review.decided` tweak, beside Review's own state
+ * DESIGN SCAFFOLDING: the `review.decided` and `review.band` tweaks, beside Review's own state
  * and layout tweaks (`designStates.ts`). The design surface installs
  * `register` a moment after boot, so this waits for it.
  */
-function registerDecidedTweak(set: (mode: "stay" | "fly") => void): void {
+function registerDecidedTweak(
+  set: (mode: "stay" | "fly") => void,
+  setBand: (band: boolean) => void,
+): void {
   let release: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let tries = 0;
@@ -2097,8 +2110,12 @@ function registerDecidedTweak(set: (mode: "stay" | "fly") => void): void {
       namespace: "review",
       tweaks: [
         { key: "decided", label: "Decided cards", kind: "choice", options: ["stay", "fly"] },
+        { key: "band", label: "Active verse band", kind: "choice", options: ["on", "off"] },
       ],
-      onChange: (values) => set(values["review.decided"] === "fly" ? "fly" : "stay"),
+      onChange: (values) => {
+        set(values["review.decided"] === "fly" ? "fly" : "stay");
+        setBand(values["review.band"] !== "off");
+      },
     });
   };
   // Out of the mount: registering notifies every screen's tweaks, and none may write mid-render.

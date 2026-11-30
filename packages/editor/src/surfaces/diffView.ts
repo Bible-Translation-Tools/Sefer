@@ -68,6 +68,8 @@ export interface DiffHunk {
     readonly added?: boolean;
     /** Letters inside a word ("wal~~k~~"), not a word of its own: no gap after it. */
     readonly letters?: boolean;
+    /** Part of the change the reader is on: drawn with `cm-diff-active`, as its marks are. */
+    readonly active?: boolean;
   }[];
 }
 
@@ -149,17 +151,24 @@ class Ghost extends WidgetType {
     readonly text: string,
     readonly added: boolean,
     readonly letters: boolean,
+    readonly active: boolean,
   ) {
     super();
   }
   override eq(other: Ghost): boolean {
-    return other.text === this.text && other.added === this.added && other.letters === this.letters;
+    return (
+      other.text === this.text &&
+      other.added === this.added &&
+      other.letters === this.letters &&
+      other.active === this.active
+    );
   }
   toDOM(): HTMLElement {
     const span = document.createElement("span");
     span.className =
       (this.added ? "cm-diff-added cm-diff-ghost" : "cm-diff-removed cm-diff-ghost") +
-      (this.letters ? " cm-diff-letters" : "");
+      (this.letters ? " cm-diff-letters" : "") +
+      (this.active ? " cm-diff-active" : "");
     span.textContent = this.text;
     return span;
   }
@@ -269,7 +278,12 @@ const decorateHunks = (
       if (ghost.at <= doc && ghost.text !== "")
         ranges.push(
           Decoration.widget({
-            widget: new Ghost(ghost.text, ghost.added === true, ghost.letters === true),
+            widget: new Ghost(
+              ghost.text,
+              ghost.added === true,
+              ghost.letters === true,
+              ghost.active === true,
+            ),
             side: -1,
           }).range(ghost.at),
         );

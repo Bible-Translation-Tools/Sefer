@@ -429,7 +429,16 @@ export const hunkPaint = (
         old: () => was(unit),
         label: `Removed ${unitReference(unit)}`,
         ghosts:
-          gone === "" ? undefined : [{ at: unit.place.current, text: `${gone} `, added: arriving }],
+          gone === ""
+            ? undefined
+            : [
+                {
+                  at: unit.place.current,
+                  text: `${gone} `,
+                  added: arriving,
+                  active: unit.id === active,
+                },
+              ],
       });
       continue;
     }
@@ -467,7 +476,13 @@ export const hunkPaint = (
         ...whole,
       ]
         .map((mark) => ({ ...mark, class: markClass }))
-        .concat(settledMarks),
+        .concat(settledMarks)
+        // The whole verse of the active change, decided or not: a layout may band its lines.
+        .concat(
+          unit.id === active
+            ? [{ from: span.from, to: Math.max(span.from + 1, end), class: "cm-diff-active-verse" }]
+            : [],
+        ),
       old: unit.baseline === undefined || !changed(unit) ? undefined : () => was(unit),
       label: `${hunkVerb(unit)} ${unitReference(unit)}`,
       ghosts:
@@ -475,6 +490,7 @@ export const hunkPaint = (
           ? lettersInGhosts(ghostsOf(unit, usfm), lettersOf(unit, usfm)).map((ghost) => ({
               ...ghost,
               added: arriving,
+              active: unit.id === active,
             }))
           : undefined,
     });
