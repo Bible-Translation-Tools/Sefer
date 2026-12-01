@@ -7,25 +7,24 @@ import * as Search from "#core/search/search";
 import { toasts } from "../primitives";
 
 /**
- * Replaces these matches, all in one book, with `insert`: the one replace
- * Find has, for the Cmd+F box's current match and a Find result card alike.
- * Never more than the person clicked on (the product owner's rule: no
- * Replace all). False, with a toast, when a match runs across markup or the
- * book moved under it.
+ * Replaces one match with `insert`: the one replace Find has, for the Cmd+F
+ * box's current match and a Find result card alike. One match per click,
+ * never more (the product owner's rule: no Replace all, and a card with two
+ * matches takes two clicks). False, with a toast, when the match runs
+ * across markup or the book moved under it.
  */
-export const replaceMatches = (
+export const replaceMatch = (
   shell: ReturnType<typeof useShell>,
-  hits: readonly Search.Hit[],
+  hit: Search.Hit,
   insert: string,
 ): boolean => {
-  const bookId = hits[0]?.bookId;
-  const book = bookId === undefined ? undefined : shell.project()?.book(bookId);
-  if (bookId === undefined || book === undefined) return false;
-  const done = Search.replaceInBook(book, hits, insert);
+  const book = shell.project()?.book(hit.bookId);
+  if (book === undefined) return false;
+  const done = Search.replaceInBook(book, [hit], insert);
   if (TextResult.isFailure(done)) {
     toasts.error({ title: m.find_box_replace_refused() });
     return false;
   }
-  shell.changed({ kind: "book.apply", books: [bookId] });
+  shell.changed({ kind: "book.apply", books: [hit.bookId] });
   return true;
 };

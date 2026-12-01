@@ -19,11 +19,12 @@ import { FindExpectCard } from "#app/ui/find/FindExpectCard";
 import { FindScopeRow } from "#app/ui/find/FindScopeRow";
 import { FindSearchBar } from "#app/ui/find/FindSearchBar";
 import type { FindSearch, Scope } from "#app/ui/find/helpers";
-import { replaceMatches } from "#app/ui/find/replace";
+import { replaceMatch } from "#app/ui/find/replace";
 import type { CardAction } from "#app/ui/multibuffer/CardAction";
 import { Card, EmptyState, Input, PanelHeader } from "#app/ui/primitives";
 import { ShellGate } from "#app/ui/ShellGate";
 import type { Excerpt } from "#core/excerpts/excerpts";
+import type * as Search from "#core/search/search";
 
 type Params = ReturnType<typeof Route.useSearch>;
 
@@ -85,15 +86,21 @@ function createFindModel(
   // The default replace term: nothing changes until a result's own Replace is clicked.
   const [replacement, setReplacement] = createSignal("", { name: "findReplacement" });
   const replaces = (): boolean => scope() !== "reference";
+  // One click replaces the card's first remaining match, in reading order;
+  // the card stays while it has more and drops out after its last.
   const replaceResult = (excerpt: Excerpt): void => {
-    const mine = results
+    const first = results
       .hits()
       .filter(
         (hit) =>
           hit.bookId === excerpt.bookId &&
           excerpt.hits.some((own) => own.from === hit.from && own.to === hit.to),
+      )
+      .reduce<Search.Hit | undefined>(
+        (earliest, hit) => (earliest === undefined || hit.from < earliest.from ? hit : earliest),
+        undefined,
       );
-    if (mine.length > 0 && replaceMatches(shell, mine, replacement()))
+    if (first !== undefined && replaceMatch(shell, first, replacement()))
       search.retake(excerpt.bookId);
   };
   const replaceActions = (excerpt: Excerpt): readonly CardAction[] =>

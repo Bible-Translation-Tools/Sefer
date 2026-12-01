@@ -15,7 +15,7 @@ import * as Search from "#core/search/search";
 
 import { Button, IconButton, Input } from "../primitives";
 import { findBox } from "./findState";
-import { replaceMatches } from "./replace";
+import { replaceMatch } from "./replace";
 
 const WIDTH = 360;
 const MARGIN = 16;
@@ -333,7 +333,7 @@ export function FindBox(props: {
       return;
     }
     const insert = findBox.replacement();
-    if (!replaceMatches(shell, [hit], insert)) return;
+    if (!replaceMatch(shell, hit, insert)) return;
     // The new words stay in the list, highlighted, so going back shows what changed.
     const shift = insert.length - (hit.to - hit.from);
     findBox.setReplaced((held) => [
