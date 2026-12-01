@@ -231,7 +231,7 @@ export const clips: readonly Clip[] = [
       await t.key("Enter");
       await t.wait(2000);
       await t.caption("It changes at once; your project's text does not");
-      await t.ring(t.page.getByRole("navigation").first(), 2600);
+      await t.ring(t.page.getByRole("navigation", { name: "Sefer" }), 2600);
       await t.ring(t.page.locator(EDITOR), 2200);
       await t.caption("Change it back the same way");
       await t.palette("english");
@@ -605,9 +605,12 @@ export const clips: readonly Clip[] = [
       await t.type(t.page.getByTestId("find-replacement"), "myriads");
       await t.wait(1000);
       await t.caption("Each click of Replace changes one match, no more");
-      await t.click(t.page.locator("[data-card-action=replace]").first(), 2200);
-      await t.caption("Nothing else changes until you click again");
-      await t.ring(t.page.locator("[data-card-action=replace]").first(), 2200);
+      await t.click(t.page.locator("[data-card-action=replace]").first(), 1200);
+      // The message closes itself after five seconds; resting the mouse on it holds it.
+      await t.caption("Changed your mind? Undo on the message puts it back");
+      const notice = t.page.getByRole("region", { name: "Notifications" });
+      await t.hover(notice.getByText("Replaced one match."), 1400);
+      await t.click(notice.getByRole("button", { name: "Undo" }), 2600);
       await t.caption("");
     },
   },
@@ -687,6 +690,13 @@ export const clips: readonly Clip[] = [
       await t.click(t.page.getByRole("button", { name: /^info/u }), 2400);
       await t.caption("Or list them by the kind of problem");
       await t.click(t.page.getByRole("radio", { name: "By code" }), 2600);
+      await t.caption("Codes picks which kinds to show; Clear all, then tick one");
+      await t.click(t.page.locator("[data-filter-group=code]"), 1200);
+      const codes = t.page.getByRole("listbox", { name: "Codes" });
+      await t.click(codes.getByRole("option", { name: "Clear all" }), 1400);
+      await t.click(codes.getByRole("option", { name: /^Verse missing in sequence/u }), 2000);
+      await t.key("Escape");
+      await t.wait(1400);
       await t.caption("");
     },
   },
@@ -858,7 +868,10 @@ export const clips: readonly Clip[] = [
       await t.caption("Type part of its name, such as “empty par”");
       await t.palette("empty par");
       await t.wait(1800);
+      // The first Escape empties the palette's field; the second closes it.
       await t.key("Escape");
+      await t.wait(200);
+      if (await t.page.getByTestId("palette").isVisible()) await t.key("Escape");
       await t.caption("Every setting is also in Settings, in the menu");
       await menuItem(t, "Settings");
       await t.wait(600);
