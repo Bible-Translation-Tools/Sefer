@@ -818,6 +818,7 @@
   "landing_downloading_status": "Downloading… {status}",
   "landing_percent": "{percent}%",
   "common_dismiss": "Dismiss",
+  "common_notifications": "Notifications",
   "landing_project_actions": "Project actions",
   "landing_more_actions_for_name": "More actions for {name}",
   "landing_rename": "Rename…",

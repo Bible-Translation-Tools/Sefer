@@ -8,6 +8,7 @@ import {
 } from "@ui-sdk/solid/dialog";
 
 import { cx, type ClassValue } from "./cx";
+import { raiseToasts } from "./toasts";
 
 export interface DialogProps {
   readonly open: boolean;
@@ -23,15 +24,17 @@ export interface DialogProps {
  * A modal dialog on ui-sdk's: the page behind is inert and does not scroll,
  * Tab stays inside, Escape or a press on the backdrop closes it, and focus
  * goes back where it came from. It shows in the top layer, so a popover or a
- * tooltip opened inside it stacks above it by opening later. The toasts stay
- * usable while it is open (`persistentElements`).
+ * tooltip opened inside it stacks above it by opening later. ui-sdk keeps the
+ * toast region usable while it is open, and `raiseToasts` keeps it in view.
  */
 export function Dialog(props: DialogProps) {
   return (
     <UiDialog
       open={props.open}
       onOpenChange={(next) => props.onOpenChange(next)}
-      persistentElements={["[data-toaster]"]}
+      onOpenChangeComplete={(open) => {
+        if (open) raiseToasts();
+      }}
     >
       <DialogBackdrop class="fixed inset-0 bg-surface-overlay" />
       <DialogContent

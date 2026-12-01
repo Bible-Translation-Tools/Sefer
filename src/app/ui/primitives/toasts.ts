@@ -1,16 +1,14 @@
-import { createSignal } from "solid-js";
+import { createToaster } from "@ui-sdk/solid/toast";
+
+/**
+ * The app's toasts: one facade (`toasts.info(...)` and the rest) over ui-sdk's
+ * toast queue, which `<Toaster />` shows. ui-sdk owns the queue, the timers
+ * (paused while the pointer or focus is in the stack, or the window is away),
+ * the announcements and the top layer; this file keeps the calls the app
+ * already makes and what each one has always meant.
+ */
 
 export type ToastTone = "info" | "success" | "error";
-
-export interface Toast {
-  readonly id: string;
-  readonly tone: ToastTone;
-  readonly title: string;
-  readonly message?: string;
-  readonly loading: boolean;
-  readonly dismissible: boolean;
-  readonly action?: ToastAction;
-}
 
 export interface ToastAction {
   readonly label: string;
@@ -27,11 +25,24 @@ export interface ToastOptions {
   readonly action?: ToastAction;
 }
 
-const [list, setList] = createSignal<readonly Toast[]>([], { name: "toasts" });
+/** Ours, not ui-sdk's shared queue, so nothing else in the page can post into it. */
+export const queue = createToaster();
 
-export const toastList = list;
+/**
+ * The top layer stacks by showing order, so a dialog opened after the first
+ * toast sits above the whole stack and dims it. Showing the region again puts
+ * it back on top: after each new toast, and when a dialog opens (`Dialog`).
+ * Toasts have always shown above dialogs here.
+ */
+export const raiseToasts = (): void => {
+  const region = document.querySelector<HTMLElement>('[data-slot="toast-region"]');
+  if (region === null || !region.matches(":popover-open")) return;
+  region.hidePopover();
+  region.showPopover();
+};
 
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
+/** A toast's tone survives its loading phase: `progress` then `update` keeps it unless told otherwise. */
+const tones = new Map<string, ToastTone>();
 
 let counter = 0;
 const nextId = (): string => {
@@ -39,76 +50,67 @@ const nextId = (): string => {
   return `toast-${counter}`;
 };
 
-const clearTimer = (id: string): void => {
-  const held = timers.get(id);
-  if (held === undefined) return;
-  clearTimeout(held);
-  timers.delete(id);
-};
-
-const arm = (id: string, autoClose: number | false | undefined): void => {
-  clearTimer(id);
-  if (autoClose === false) return;
-  timers.set(
-    id,
-    setTimeout(() => dismiss(id), autoClose ?? 5000),
-  );
-};
+/** `false` stays until dismissed; a number is milliseconds; nothing is five seconds. */
+const durationOf = (autoClose: number | false | undefined): number =>
+  autoClose === false ? Infinity : (autoClose ?? 5000);
 
 const show = (options: ToastOptions, loading = false): string => {
   const id = options.id ?? nextId();
-  const toast: Toast = {
+  const tone = options.tone ?? "info";
+  tones.set(id, tone);
+  queue({
     id,
-    tone: options.tone ?? "info",
+    type: loading ? "loading" : tone,
     title: options.title,
-    message: options.message,
-    loading,
+    description: options.message,
+    duration: loading ? Infinity : durationOf(options.autoClose),
     dismissible: options.dismissible ?? true,
-    ...(options.action === undefined ? {} : { action: options.action }),
-  };
-  setList((held) => [...held.filter((each) => each.id !== id), toast]);
-  arm(id, loading ? false : options.autoClose);
+    onDismiss: () => tones.delete(id),
+    ...(options.action === undefined
+      ? {}
+      : { action: { label: options.action.label, onAction: options.action.onPress } }),
+  });
+  requestAnimationFrame(raiseToasts);
   return id;
 };
+
+const present = (id: string): boolean => queue.toasts().some((each) => each.id === id);
 
 export const info = (options: ToastOptions): string => show({ ...options, tone: "info" });
 export const success = (options: ToastOptions): string => show({ ...options, tone: "success" });
 export const error = (options: ToastOptions): string =>
   show({ ...options, tone: "error", autoClose: options.autoClose ?? false });
 
+/** A loading toast: a spinner, no timer, until `update` says how it ended. */
 export const progress = (options: ToastOptions): string => show(options, true);
 
+/**
+ * How a toast (usually a `progress`) ended: its new words and tone, no spinner,
+ * and a fresh timer. An error that finds its toast gone is shown anyway; any
+ * other update to a dismissed toast is dropped.
+ */
 export const update = (id: string, options: Omit<ToastOptions, "id">): void => {
-  if (!list().some((each) => each.id === id)) {
+  if (!present(id)) {
     if (options.tone === "error") error({ ...options, id });
     return;
   }
-  setList((held) =>
-    held.map((each) =>
-      each.id === id
-        ? {
-            ...each,
-            tone: options.tone ?? each.tone,
-            title: options.title,
-            message: options.message,
-            loading: false,
-            dismissible: options.dismissible ?? true,
-          }
-        : each,
-    ),
-  );
-  arm(id, options.tone === "error" ? (options.autoClose ?? false) : options.autoClose);
+  const tone = options.tone ?? tones.get(id) ?? "info";
+  tones.set(id, tone);
+  queue.update(id, {
+    type: tone,
+    title: options.title,
+    description: options.message,
+    dismissible: options.dismissible ?? true,
+    duration: durationOf(tone === "error" ? (options.autoClose ?? false) : options.autoClose),
+  });
 };
 
+/** New words for a toast still loading; it stays a spinner. */
 export const advance = (id: string, options: Pick<ToastOptions, "title" | "message">): void => {
-  setList((held) =>
-    held.map((each) =>
-      each.id === id ? { ...each, title: options.title, message: options.message } : each,
-    ),
-  );
+  if (!present(id)) return;
+  queue.update(id, { title: options.title, description: options.message });
 };
 
 export const dismiss = (id: string): void => {
-  clearTimer(id);
-  setList((held) => held.filter((each) => each.id !== id));
+  queue.dismiss(id);
 };

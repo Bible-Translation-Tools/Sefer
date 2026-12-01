@@ -134,7 +134,7 @@ import from the directory, never from a file inside it.
 | `createHeld`         | `createHeld(question, load, same?)` → `{ value, answered, failure, late }`. The ONE way a pane consumes a resource handle: a new question interrupts the Effect in flight, the last answer stays on screen undimmed, `answered` is the question that answer is for (label with it, not with the live question), `failure` is the typed error or a `HeldDefect` when the load died, and `late` turns true after `PENDING_MS` for a `DelayedSpinner`. A pane that wrote its own loading state would flicker differently from the next. |
 | `FilterList`         | `items`, `match(item, query)`, `key`, `children(item)`, `onPick`, `current`, `placeholder`, `label`, and optionally `onQuery` (what was typed, for a caller that searches elsewhere) and `searching` (says "Searching…" rather than "Nothing matches" while that runs). A list you can type at: a filter box that takes focus, arrows, Enter. The book and chapter pickers and the palette are its shape.                                                                                                                            |
 | `VirtualList`        | `sections` (each a key plus keyed rows with a height estimate), `row(item, key)` — `item` is an ACCESSOR, because a row outlives the model it was built from — `pinned`, `focus`, `empty`, `role`, `ref(goTo)`: a section key goes to its first row, a row key to that row. A windowed list with no section headers: every card names its own place.                                                                                                                                                                                 |
-| `toasts` + `Toaster` | `info`/`success`/`error`/`progress`/`update`/`dismiss` over a module-level list; `<Toaster />` is the viewport, mounted once in `src/routes/_app.tsx`.                                                                                                                                                                                                                                                                                                                                                                               |
+| `toasts` + `Toaster` | `info`/`success`/`error`/`progress`/`update`/`advance`/`dismiss`, the one facade over ui-sdk's toast queue; `<Toaster />` is the region, mounted once in `src/routes/_app.tsx`.                                                                                                                                                                                                                                                                                                                                                      |
 
 Icons are `lucide-solid`, imported one at a time
 (`import Search from "lucide-solid/icons/search"`), never from the barrel.
@@ -195,6 +195,18 @@ What has moved, and what each one kept:
   came from. A popover or tooltip opened inside stacks above it by opening
   later. The toaster is a `persistentElements` entry, so its buttons stay
   usable while a dialog is open.
+- **`toasts` and `Toaster`** — `toasts.*` is still the only way to post one,
+  over a ui-sdk queue of our own (`createToaster()`, not ui-sdk's shared
+  `toast`). `progress` is a `loading` toast (a spinner, no timer); `update`
+  says how it ended, keeping the tone it started with unless told, with a
+  fresh timer; `advance` changes only the words of one still loading; an
+  error with nowhere to go is shown anyway. ui-sdk adds what ours lacked:
+  timers that pause while the pointer or focus is in the stack, F6 to reach
+  the newest toast, Escape to dismiss it, swipe, and announcements through a
+  live region. The region is in the top layer and every toast shows in a
+  column, newest at the bottom, as before. The top layer stacks by showing
+  order, so `raiseToasts()` shows the region again after each new toast and
+  when a dialog opens; toasts have always sat above dialogs here.
 - **`Popover`** — ui-sdk's popover, non-modal (`modal={false}`): the page
   stays usable, and focus or a press leaving the panel closes it. The trigger
   is the same `inline-flex` span (`triggerClass` still styles it); a click or
