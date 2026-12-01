@@ -46,7 +46,7 @@ function createFindModel(
 
   const query = createFindQuery(asked);
   const results = createFindResults();
-  const sources = createFindSources({ shell, scope, rerunHelps: () => void search.run() });
+  const sources = createFindSources(shell);
   const books = createFindBooks({ shell, scope, markup: query.markup });
   const search = createFindSearch({ shell, scope, query, results, sources, books });
   const { commit } = createFindTriggers({
@@ -84,7 +84,7 @@ function createFindModel(
 
   // The default replace term: nothing changes until a result's own Replace is clicked.
   const [replacement, setReplacement] = createSignal("", { name: "findReplacement" });
-  const replaces = (): boolean => scope() !== "reference" && scope() !== "helps";
+  const replaces = (): boolean => scope() !== "reference";
   const replaceResult = (excerpt: Excerpt): void => {
     const mine = results
       .hits()
@@ -263,8 +263,7 @@ export const Route = createFileRoute("/_app/project/$slug/find")({
     search["scope"] === "ot" ||
     search["scope"] === "nt" ||
     search["scope"] === "custom" ||
-    search["scope"] === "reference" ||
-    search["scope"] === "helps"
+    search["scope"] === "reference"
       ? { scope: search["scope"] }
       : {}),
     ...((typeof search["expect"] === "string" && search["expect"] !== "") ||

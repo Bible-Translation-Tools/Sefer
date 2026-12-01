@@ -633,8 +633,6 @@
   "find_replace_with_term": "Substituir por “{replacement}”",
   "find_search_the_source_text": "Buscar no texto de origem",
   "find_expect": "Esperar…",
-  "find_search_title": "Buscar em {title}",
-  "find_count_in_title": "{count} em {title}",
   "find_count_in_the_reference": "{count} na referência",
   "find_0_results": "0 resultados",
   "find_at_total": "{at}/{total}",

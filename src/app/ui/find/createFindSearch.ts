@@ -1,8 +1,7 @@
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
-import { Effect, Result } from "effect";
+import { Result } from "effect";
 import { untrack } from "solid-js";
 
-import { borrowedContext } from "#app/kinds/context";
 import { m } from "#app/paraglide/messages";
 import type { useShell } from "#app/ProjectContext";
 import { createFreshReadings, createReadings } from "#core/search/reading";
@@ -12,7 +11,7 @@ import type { FindBooks } from "./createFindBooks";
 import type { FindQuery } from "./createFindQuery";
 import type { FindResults } from "./createFindResults";
 import type { FindSources } from "./createFindSources";
-import type { HelpHit, Over, Scope } from "./helpers";
+import type { Over, Scope } from "./helpers";
 
 export interface SearchInputs {
   readonly shell: ReturnType<typeof useShell>;
@@ -40,54 +39,15 @@ interface Scan {
 }
 
 function clearAll(inputs: SearchInputs, problem: string): void {
-  const { setHits, setReferenceHits, setHelpHits, setProblem } = inputs.results;
+  const { setHits, setReferenceHits, setProblem } = inputs.results;
   setHits([]);
   setReferenceHits([]);
-  setHelpHits([]);
   setProblem(problem);
-}
-
-async function scanHelps(inputs: SearchInputs, scan: Scan): Promise<void> {
-  const { shell, results, sources } = inputs;
-  const { setHits, setReferenceHits, setHelpHits, setProblem } = results;
-  const { searchable } = sources;
-  const { search, text: staticQuery } = scan;
-  const context = borrowedContext(shell.services);
-  const stop = search.span("find.scan");
-  const found: HelpHit[] = [];
-  for (const { resource, documents } of untrack(searchable)) {
-    const listed = await shell.services.run(
-      Effect.result(documents.list(inputs.books.projectBooks(), context)),
-    );
-    if (scan.generation !== scan.latest()) {
-      stop();
-      search.end("declined", { "find.reason": "superseded" });
-      return;
-    }
-    if (Result.isFailure(listed)) continue;
-    const texts = new Map(listed.success.map((document) => [document.id, document.text]));
-    const scanned = Search.findInDocuments(listed.success, staticQuery);
-    if (Result.isFailure(scanned)) {
-      stop();
-      setProblem(scanned.failure.description);
-      setHelpHits([]);
-      search.end("refused", { "find.reason": scanned.failure.reason });
-      return;
-    }
-    for (const hit of scanned.success)
-      found.push({ title: resource.title, text: texts.get(hit.document) ?? "", hit });
-  }
-  stop();
-  setHits([]);
-  setReferenceHits([]);
-  setProblem("");
-  setHelpHits(found);
-  search.end("ready", { "find.hits": found.length, "find.resources": searchable().length });
 }
 
 function scanReferences(inputs: SearchInputs, scan: Scan): void {
   const { shell, results } = inputs;
-  const { setHits, setReferenceHits, setHelpHits, setProblem } = results;
+  const { setHits, setReferenceHits, setProblem } = results;
   const { search } = scan;
   const analysis = shell.services.projectAnalysis;
   const references = analysis.references().flatMap((id) => {
@@ -98,7 +58,6 @@ function scanReferences(inputs: SearchInputs, scan: Scan): void {
   const found = Search.findInReferences(scan.readings, references, scan.text, scan.options);
   stop();
   setHits([]);
-  setHelpHits([]);
   if (Result.isFailure(found)) {
     setProblem(found.failure.description);
     setReferenceHits([]);
@@ -115,7 +74,7 @@ function scanReferences(inputs: SearchInputs, scan: Scan): void {
 
 function scanBooks(inputs: SearchInputs, scan: Scan): void {
   const { results, books: bookScopes } = inputs;
-  const { setHits, setReferenceHits, setHelpHits, setProblem, setCursor, setSearched } = results;
+  const { setHits, setReferenceHits, setProblem, setCursor, setSearched } = results;
   const { search, text: staticQuery, want } = scan;
   const stop = search.span("find.scan");
   const found = inputs.query.markup()
@@ -123,7 +82,6 @@ function scanBooks(inputs: SearchInputs, scan: Scan): void {
     : Search.findInReading(scan.readings, scan.books, staticQuery, scan.options);
   stop();
   setReferenceHits([]);
-  setHelpHits([]);
   if (Result.isFailure(found)) {
     setProblem(found.failure.description);
     setHits([]);
@@ -189,7 +147,6 @@ function createRun(inputs: SearchInputs, readings: Scan["readings"]) {
       latest: () => latest,
       readings,
     };
-    if (want === "helps") return scanHelps(inputs, scan);
     if (want === "reference") return scanReferences(inputs, scan);
     scanBooks(inputs, scan);
   };
@@ -206,7 +163,7 @@ function createRetake(inputs: SearchInputs) {
     const staticQuery = query();
     const want = scope();
     if (project === undefined || book === undefined) return;
-    if (want === "reference" || want === "helps" || !Search.longEnough(staticQuery.text)) return;
+    if (want === "reference" || !Search.longEnough(staticQuery.text)) return;
     const only = bookScopes.booksFor(want);
     if (only !== undefined && !only.includes(bookId)) return;
     const op = shell.services.composition.observability.operation("find.retake", {
