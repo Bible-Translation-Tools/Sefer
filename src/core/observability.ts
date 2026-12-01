@@ -51,7 +51,6 @@ export type OperationName =
   | "history.deepen"
   | "terms.load"
   | "terms.select"
-  | "inventory.load"
   | "update.check"
   | "update.install"
   | "desktop.downloads"

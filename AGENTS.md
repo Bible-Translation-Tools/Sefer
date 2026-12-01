@@ -28,7 +28,6 @@ Read only the guidance relevant to the task:
 - [Interface language](documentation/architecture/i18n.md): read before writing any interface copy; new copy is a Paraglide message (`m.<id>()` from `src/app/messages/en.json`), the old `t()` goes away screen by screen, and a language change remounts the screens without a reload.
 - [Resource metadata](documentation/architecture/resources.md): the Scripture Burrito and Resource Container schemas every metadata value is decoded through, whoever read the bytes.
 - [Adding a resource kind](documentation/architecture/resource-kinds.md): read before adding a kind (Translation Words, Macula, TQ), a format or a container; every place to touch, in order, with Translation Notes as the worked example, and the rules a kind keeps.
-- [Character inventory](documentation/architecture/inventory.md): read before touching `/inventory` or the Sous pattern table; covers what "occurrences" means and why the table is not a census of the project's characters.
 - [Findings](documentation/architecture/findings.md): the one `Finding` shape, the two stamps, what ProjectAnalysis holds, the filters, and the panel.
 - [The landing screens](documentation/architecture/landing.md): the project list, what each import source needs per host, the Catalogue port, and where Create stops.
 - [Key terms (STET)](documentation/architecture/stet.md): read before touching `/terms`; covers the frozen catalogue and its `StetCatalog` port, the committed guide fixture, how a guide reference maps onto the project, and what is still a stand-in.

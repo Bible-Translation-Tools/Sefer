@@ -3,7 +3,7 @@ export { Button, ButtonLink } from "./Button";
 export { Card, PanelHeader } from "./Card";
 export { Checkbox } from "./Checkbox";
 export { PageDoor } from "./pageLeading";
-export { cx, type ClassValue } from "./cx";
+export { cx } from "./cx";
 export { DelayedSpinner, PENDING_MS } from "./DelayedSpinner";
 export { Dialog } from "./Dialog";
 export { EmptyState } from "./EmptyState";
@@ -18,17 +18,7 @@ export { Resizable } from "./Resizable";
 export { SegmentedControl } from "./SegmentedControl";
 export { Select } from "./Select";
 export { Switch } from "./Switch";
-export {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  ariaSortOf,
-  sortIcon,
-  type SortDirection,
-} from "./Table";
+export { ariaSortOf, sortIcon, type SortDirection } from "./Table";
 export { ToggleGroup } from "./ToggleGroup";
 export { Toaster } from "./Toaster";
 export { VirtualList, type VirtualSection } from "./VirtualList";

@@ -10,7 +10,6 @@ import {
   type Finding,
   type PublishedBook,
 } from "../findings/finding";
-import { EMPTY as EMPTY_INVENTORY, inventory, type Inventory } from "../findings/inventory";
 import { NO_SUPPRESSIONS, versesOf, type Suppressions } from "../findings/suppressions";
 import {
   describesExactly,
@@ -115,8 +114,6 @@ export interface ProjectAnalysisService {
 
   readonly versesIn: (bookId: BookId) => ReadonlyMap<string, readonly string[]> | undefined;
 
-  readonly inventory: () => Inventory;
-
   readonly watch: () => Stream.Stream<{ readonly bookId: BookId; readonly stamp: SourceStamp }>;
 }
 
@@ -207,7 +204,6 @@ const make = (
     let findingsCache: readonly Finding[] | undefined;
     let corpusCache: CorpusReader | undefined;
     let totalsCache: { readonly errors: number; readonly warnings: number } | undefined;
-    let inventoryCache: Inventory | undefined;
     let labelsCache: LabelJudgement | undefined;
     let namesCache: NameJudgement | undefined;
     let suppressions: Suppressions = NO_SUPPRESSIONS;
@@ -227,7 +223,6 @@ const make = (
       findingsCache = undefined;
       corpusCache = undefined;
       totalsCache = undefined;
-      inventoryCache = undefined;
       labelsCache = undefined;
       namesCache = undefined;
     };
@@ -381,12 +376,6 @@ const make = (
     const versesIn = (bookId: BookId): ReadonlyMap<string, readonly string[]> | undefined => {
       const analysis = entries.get(bookId)?.analysis;
       return analysis === undefined ? undefined : versesOf(bookId, analysis.text, analysis);
-    };
-
-    const characters = (): Inventory => {
-      if (inventoryCache !== undefined) return inventoryCache;
-      inventoryCache = snapshot === undefined ? EMPTY_INVENTORY : inventory(snapshot, resolveBook);
-      return inventoryCache;
     };
 
     const NO_LABELS: LabelJudgement = { marks: new Map(), count: 0, words: 0, books: 0 };
@@ -756,7 +745,6 @@ const make = (
       suppressed,
       onSuppressions,
       versesIn,
-      inventory: characters,
       watch: () => Stream.fromPubSub(pubsub),
     };
   });

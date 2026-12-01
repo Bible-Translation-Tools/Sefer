@@ -54,7 +54,7 @@ The context carries a stable handle — `useShellState()` (always available) and
 
 **One subscription per book, in `src/app/ui/BookEditor.tsx`, and nowhere else.** That component creates the `EditorView` over `book.state`, routes every transaction through `book.fromView`, and in its `book.changes` callback does three things: writes a stamp signal, hands the editor's own `Analysis` to `ProjectAnalysis.supply` (so a keystroke costs no second wasm call), and calls `shell.changed({ kind: "book.apply", books: [book.id] })`.
 
-`changed` is the one door into the shell's stores (`src/app/shellStores.ts`). Each `ShellEvent` (`src/app/shellEvent.ts`, a closed union) names the books it moved; the coordinator recomputes those books' rows — save state, stamp, undo depth — and a Publication replaces the findings, the census and the inventory. Every derived screen reads a store row, so an edit in one book leaves every other book's readers asleep. No other component subscribes to a Book, and nothing outside that file holds text.
+`changed` is the one door into the shell's stores (`src/app/shellStores.ts`). Each `ShellEvent` (`src/app/shellEvent.ts`, a closed union) names the books it moved; the coordinator recomputes those books' rows — save state, stamp, undo depth — and a Publication replaces the findings and the census. Every derived screen reads a store row, so an edit in one book leaves every other book's readers asleep. No other component subscribes to a Book, and nothing outside that file holds text.
 
 Mode and chapter are dispatched into the canonical state through a compartment. Neither is a document change, so `fromView` ignores them: a projection is presentation and a clip is a view choice.
 
@@ -129,7 +129,7 @@ remounted the editor at the remembered Psalm 2, and its next-frame re-scroll lan
 
 ## The way back: `editor.back`
 
-Every full-page route — findings, history, review, suggestions, find, inventory — replaces the editor
+Every full-page route — findings, history, review, suggestions, find — replaces the editor
 entirely. The way back is `src/app/ui/workspace/BackToEditor.tsx`, in two pieces: `useBackToEditor()`
 is the behaviour, and `<BackToEditor />` is the default UI for it, a `data-testid="back-to-editor"` ×
 button naming the book it returns to, with no position of its own.
@@ -199,8 +199,8 @@ the application's Mod-K for an application it is not part of.
   dragging the panel's edge well past its minimum closes it
   (`Resizable.Panel`'s `onCollapse`), keeping the width it had.
 
-  The modes (Refine, Key terms) and the project screens (Character
-  inventory, Compare — which goes to `/project/$slug/review` — and Cloud)
+  The modes (Refine, Key terms) and the project screens (Compare — which
+  goes to `/project/$slug/review` — and Cloud)
   appear only while a project is open: each is something you apply to a
   project, and offering one with nothing open is an affordance that answers
   nothing. The USFM mode is the Toolbar's Mode control, not a tile. Key terms
@@ -237,7 +237,7 @@ the application's Mod-K for an application it is not part of.
 - **`Toolbar`** names the book — "Philemon (small-nt)" whole, "Philemon 1
   (small-nt)" clipped, "Philemon front (small-nt)" in the front matter — and
   every action on it is a `runCommand`. Its kebab holds Save, Save & Review,
-  Character inventory, Format book, Format project, Export as zip and Rename
+  Format book, Format project, Export as zip and Rename
   project. Those last four are NOT gated on `findCommand(id)`: `runCommand`
   already answers for an id the registry does not hold — an unknown command,
   or one whose `when()` refuses, is a documented no-op — so the menu names the
@@ -322,7 +322,7 @@ An Effect-returning command is run on the app runtime by the runner `registerShe
 
 ## Routes and tokens
 
-Top level: `/`, `/projects`, `/settings` (Settings with no project open: the device's preferences, without the project's own cards), `/start/create`, the dev-only `/dev/fixture`, and `/design` (outside the `_app` chrome). Under `/project/$slug`: the index (a redirect to the work, above), `book/$book`, `find`, `findings`, `history` (`?review=1` redirects to `review`), `inventory`, `terms`, `review`, `suggestions`, `settings` and `playground`. With a project open, Settings is under the project so reaching it never closes the project, and its project cards are that project's; with none, ⌘, and the app bar's Settings go to `/settings`, the same page (`src/app/ui/settings/SettingsPage.tsx`), since the preferences are the device's, for every project (Will, 2026-11-18). A project's slug is minted by `shell.slugFor(root)` and kept in the `projectSlugs` setting, so a bookmark keeps working (deleting a project forgets its slug, so an old link never opens a project made later in the same folder); slugs minted this session are also held in memory and read first by `rootForSlug`, because a setting only answers a new value once the settings file is written and a click mints and navigates in the same tick. `find` owns its search params and derives its whole state from them, so a link into it from the app bar or the toolbar changes the screen that is already mounted. File routes under `src/routes`; `src/routeTree.gen.ts` is generated — never edit it.
+Top level: `/`, `/projects`, `/settings` (Settings with no project open: the device's preferences, without the project's own cards), `/start/create`, the dev-only `/dev/fixture`, and `/design` (outside the `_app` chrome). Under `/project/$slug`: the index (a redirect to the work, above), `book/$book`, `find`, `findings`, `history` (`?review=1` redirects to `review`), `terms`, `review`, `suggestions`, `settings` and `playground`. With a project open, Settings is under the project so reaching it never closes the project, and its project cards are that project's; with none, ⌘, and the app bar's Settings go to `/settings`, the same page (`src/app/ui/settings/SettingsPage.tsx`), since the preferences are the device's, for every project (Will, 2026-11-18). A project's slug is minted by `shell.slugFor(root)` and kept in the `projectSlugs` setting, so a bookmark keeps working (deleting a project forgets its slug, so an old link never opens a project made later in the same folder); slugs minted this session are also held in memory and read first by `rootForSlug`, because a setting only answers a new value once the settings file is written and a click mints and navigates in the same tick. `find` owns its search params and derives its whole state from them, so a link into it from the app bar or the toolbar changes the screen that is already mounted. File routes under `src/routes`; `src/routeTree.gen.ts` is generated — never edit it.
 
 ### Share links: `/r/$owner/$repo/…`
 

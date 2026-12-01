@@ -144,61 +144,6 @@ const marksFor = (
   return marks;
 };
 
-export interface Quotation {
-  readonly before: string;
-  readonly hit: string;
-  readonly after: string;
-  readonly projected: boolean;
-}
-
-export interface QuoteWidth {
-  readonly before: number;
-  readonly after: number;
-}
-
-const QUOTE: QuoteWidth = { before: 26, after: 34 };
-
-const WINDOW = 240;
-
-const flat = (part: string): string => part.replace(/\s+/g, " ");
-
-const lead = (text: string, truncated: boolean): string => `${truncated ? "…" : ""}${text}`;
-
-export const quote = (
-  analysis: Analysis,
-  from: number,
-  to: number,
-  width: QuoteWidth = QUOTE,
-): Quotation => {
-  const start = Math.max(0, from - (width.before + WINDOW));
-  const end = Math.min(analysis.docLen, to + (width.after + WINDOW));
-  const projection = project(analysis, start, end);
-  const marks = marksFor(projection, [{ from, to }]);
-  const first = marks[0];
-  const last = marks[marks.length - 1];
-
-  if (first === undefined || last === undefined) {
-    const rawFrom = Math.max(0, from - width.before);
-    const rawTo = Math.min(analysis.docLen, to + width.after);
-    return {
-      before: lead(flat(analysis.text.slice(rawFrom, from)), rawFrom > 0),
-      hit: flat(analysis.text.slice(from, to)),
-      after: `${flat(analysis.text.slice(to, rawTo))}${rawTo < analysis.docLen ? "…" : ""}`,
-      projected: false,
-    };
-  }
-
-  const text = projection.text;
-  const beforeAt = Math.max(0, first.from - width.before);
-  const afterTo = Math.min(text.length, last.to + width.after);
-  return {
-    before: lead(text.slice(beforeAt, first.from), beforeAt > 0 || start > 0),
-    hit: text.slice(first.from, last.to),
-    after: `${text.slice(last.to, afterTo)}${afterTo < text.length || end < analysis.docLen ? "…" : ""}`,
-    projected: true,
-  };
-};
-
 export interface Extent {
   readonly up: number;
   readonly down: number;

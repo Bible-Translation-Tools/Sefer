@@ -5,7 +5,6 @@ import { createSignal, createStore, onCleanup, type Accessor } from "solid-js";
 
 import type { BookSummary } from "#core/analysis/projectAnalysis";
 import type { Finding } from "#core/findings/finding";
-import { EMPTY as EMPTY_INVENTORY, type Inventory } from "#core/findings/inventory";
 import type { Project } from "#core/project/project";
 
 import type { Services } from "./services";
@@ -48,7 +47,6 @@ export interface ShellStores {
   readonly findingCounts: Accessor<{ readonly errors: number; readonly warnings: number }>;
   readonly summaryOf: (bookId: BookId) => BookSummary | undefined;
   readonly bookCensus: Accessor<readonly BookSummary[]>;
-  readonly inventory: Accessor<Inventory>;
 }
 
 const createFindingsStore = (services: Services, open: () => Project | undefined) => {
@@ -58,9 +56,6 @@ const createFindingsStore = (services: Services, open: () => Project | undefined
     { errors: 0, warnings: 0 },
     { name: "findingTotals" },
   );
-  const [inventoryHeld, setInventoryHeld] = createSignal<Inventory>(EMPTY_INVENTORY, {
-    name: "inventory",
-  });
   const [censusHeld, setCensusHeld] = createStore<Record<BookId, BookSummary>>(
     {},
     { name: "census" },
@@ -71,7 +66,6 @@ const createFindingsStore = (services: Services, open: () => Project | undefined
     if (staticOpen === undefined) {
       setFindingsVersion((n) => n + 1);
       setFindingTotals({ errors: 0, warnings: 0 });
-      setInventoryHeld(EMPTY_INVENTORY);
       setCensusHeld((draft) => {
         for (const bookId of Object.keys(draft)) delete draft[bookId];
       });
@@ -82,7 +76,6 @@ const createFindingsStore = (services: Services, open: () => Project | undefined
     const rows = services.projectAnalysis.census(staticOpen);
     setFindingsVersion((n) => n + 1);
     setFindingTotals(totals);
-    setInventoryHeld(services.projectAnalysis.inventory());
     setCensusHeld((draft) => {
       const present = new Set<BookId>();
       for (const row of rows) {
@@ -113,8 +106,6 @@ const createFindingsStore = (services: Services, open: () => Project | undefined
     });
   };
 
-  const inventory = (): Inventory => inventoryHeld();
-
   return {
     publishFindings,
     setFindingsPending,
@@ -123,7 +114,6 @@ const createFindingsStore = (services: Services, open: () => Project | undefined
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
   };
 };
 
@@ -222,7 +212,6 @@ export const makeShellStores = (options: {
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
   } = createFindingsStore(services, open);
 
   const { refreshBooks, clearBooks, unsaved, saveState, stampOf, historyDepth } = createBooksStore(
@@ -286,6 +275,5 @@ export const makeShellStores = (options: {
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
   };
 };

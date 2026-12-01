@@ -18,7 +18,6 @@ This folder holds durable project guidance for humans and agents. Root `AGENTS.m
 - Parsing or proofreading USFM through the pinned engine: [Galley](./architecture/galley.md).
 - Editing USFM — the editing phases, the editor-backed Book, windows and satellites, the render window, two editors aligned by verse, and what a keystroke costs: [editor](./architecture/editor.md).
 - Reading a diagnostic or applying an offered repair: [findings and fixes](./architecture/findings.md).
-- Reading how the project uses a character, or the Sous pattern table: [character inventory](./architecture/inventory.md).
 - Reading the build-time environment and the per-channel endpoints: [configuration](./architecture/configuration.md).
 - The project list, import sources, the Catalogue, and Create: [the landing screens](./architecture/landing.md).
 - Key terms, the STET catalogue and guides: [key terms (STET)](./architecture/stet.md).

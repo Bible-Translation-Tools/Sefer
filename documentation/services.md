@@ -187,7 +187,7 @@ The pinned Scripture Kitchen WASM build (tagged git dependency, v0.1.15). Onion 
 
 ### Overview
 
-Sefer's whole-project consumer of Galley. It analyses every book when a project opens and re-analyses on a debounce. It holds the cross-book results, reference texts and the character inventory, each stamped for freshness. `rejudge()` is the door for a settings change: it marks every book stale and lets the one debounced pass republish, keeping the old publication until that one replaces it, so Findings dims rather than empties (`findingsPending`). References (the project's source) register on project open, and again when Copied source words is turned on. The Sous half of the findings is converted a book at a time, only when something asks (`crossBookOf`, `corpusReader`), and `findingTotals()` counts without converting, so a keystroke's publication no longer builds every finding in the project. `src/core/analysis/projectAnalysis.ts`. → [findings](architecture/findings.md), [inventory](architecture/inventory.md)
+Sefer's whole-project consumer of Galley. It analyses every book when a project opens and re-analyses on a debounce. It holds the cross-book results and reference texts, each stamped for freshness. `rejudge()` is the door for a settings change: it marks every book stale and lets the one debounced pass republish, keeping the old publication until that one replaces it, so Findings dims rather than empties (`findingsPending`). References (the project's source) register on project open, and again when Copied source words is turned on. The Sous half of the findings is converted a book at a time, only when something asks (`crossBookOf`, `corpusReader`), and `findingTotals()` counts without converting, so a keystroke's publication no longer builds every finding in the project. `src/core/analysis/projectAnalysis.ts`. → [findings](architecture/findings.md)
 
 ### Constraints and known bugs
 
@@ -239,7 +239,7 @@ A folder of books, with discovery (including RC `manifest.yaml` and Burrito meta
 
 What a typed place means and where a place is in one text. The answers are galley's (kitchen 0.1.21): `Citations` reads what was typed, `resolve` and `addressAt` (bound onto each `Analysis`, `packages/text/src/engine/places.ts`) place an Address, and `formatReference`/`showReference` spell one. `packages/text/src/location`: `address.ts` (the Address union and `Resolution`, types and constructors), `toc.ts` (the TOC rows as values); stepping is `Analysis.units`, galley's `places`, `bookName.ts` (what Sefer calls a book: the project's name, the book's heading, then canon's; the book table itself is the kitchen's `./canon`). `packages/text/src/engine/location.ts` adapts the engine's dish TOC into a `TocView`. `src/app/location.ts` is the per-project piece the shell exposes as `shell.location`: the `Citations` memo, the held books, and the display rule (the project's own book name, English otherwise). → [location](architecture/location.md)
 
-On it today: the palette, the sidebar's filter (`shell.location.books` for every book the words could mean, `read` for the chapter) and its chapter tiles (the engine's TOC from the held analysis, never a scan of the text), `showReference` (found / missing with its chapter / ambiguous, each reported), the inventory's site labels, the Key terms source card (Library's text through the engine), the sync plan's chapter rows, Search's hit Addresses (`addressAt` over an analysis the caller supplies), and Excerpts: each card's Address and label, and Key terms' and Find-in-references' mapping onto the project (`refOccurrences`, through `resolve`).
+On it today: the palette, the sidebar's filter (`shell.location.books` for every book the words could mean, `read` for the chapter) and its chapter tiles (the engine's TOC from the held analysis, never a scan of the text), `showReference` (found / missing with its chapter / ambiguous, each reported), the Key terms source card (Library's text through the engine), the sync plan's chapter rows, Search's hit Addresses (`addressAt` over an analysis the caller supplies), and Excerpts: each card's Address and label, and Key terms' and Find-in-references' mapping onto the project (`refOccurrences`, through `resolve`).
 
 ### Constraints and known bugs
 
@@ -312,15 +312,14 @@ One command across several books, with one history event per book and an undo th
 
 # Proofreading
 
-## Findings (with Inventory)
+## Findings
 
 ### Overview
 
-One `Finding` shape over engine diagnostics and project checks, with a semantic id and two stamps. Filters, the `/findings` panel, inline lint in the editor (marks, a hover popover with the fix, a left-edge mark per row for scanning, and a verse number's findings in its menu), and the `/inventory` character page. `src/core/findings`. → [findings](architecture/findings.md), [inventory](architecture/inventory.md)
+One `Finding` shape over engine diagnostics and project checks, with a semantic id and two stamps. Filters, the `/findings` panel (its sidebar the project's book picker, filtered to the books and chapters with findings), and inline lint in the editor (marks, a hover popover with the fix, a left-edge mark per row for scanning, and a verse number's findings in its menu). The Characters page (`/inventory`) was removed 2026-12-01. `src/core/findings`. → [findings](architecture/findings.md)
 
 ### Constraints and known bugs
 
-- The inventory only lists characters the engine made a claim about; it waits on the Sous census.
 - Suppressions (2026-10-20, branch `suppressions`): Fine here, Always allow and Turn off on a Sous finding, kept per device in `.sefer/sous-chef-suppressions.json` by kitchen's identities and left out of the list, the squiggles and the counts. Lint findings cannot be suppressed until kitchen ask 15. → [findings](architecture/findings.md#suppressions-this-is-fine)
 - A Sous finding's message is kitchen's descriptor rendered through its English ICU catalog (`src/core/findings/messages.ts`, `intl-messageformat`, locale `en`), the first time it is read. Onion's messages are still the engine's catalogue strings, and there is no second language yet.
 

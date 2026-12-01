@@ -18,7 +18,6 @@ import {
 
 import type { BookSummary } from "#core/analysis/projectAnalysis";
 import type { Finding } from "#core/findings/finding";
-import type { Inventory } from "#core/findings/inventory";
 import type { Rung } from "#core/findings/suppressions";
 import type { ProjectPhase } from "#core/project/lifecycle";
 import type { Project } from "#core/project/project";
@@ -145,8 +144,6 @@ export interface Shell {
   readonly summaryOf: (bookId: BookId) => BookSummary | undefined;
 
   readonly bookCensus: Accessor<readonly BookSummary[]>;
-
-  readonly inventory: Accessor<Inventory>;
 
   readonly stampOf: (bookId: BookId) => SourceStamp | undefined;
 
@@ -280,7 +277,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
   } = stores;
   const suppressions = makeSuppressionStore({ services, changed });
   const suppressedFindings = (): readonly Finding[] => {
@@ -426,7 +422,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
     stampOf,
     historyDepth: () => {
       const book = focused();
