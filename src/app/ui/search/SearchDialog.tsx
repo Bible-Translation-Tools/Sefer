@@ -21,13 +21,15 @@ const SHOWN = 200;
 
 const PREVIEW_WIDTH = 400;
 
-const PURPOSES: readonly FindingQueryPurpose[] = ["this", "alternative", "others"];
+// The engine also offers "others" (any other form the project writes); the
+// dialog does not show it. These checks ask whether the project is
+// consistent about this one form, so the answer is where it occurs and, when
+// there is one, what it should read instead; a "usually" column answers a
+// question nobody asked.
+const PURPOSES: readonly ("this" | "alternative")[] = ["this", "alternative"];
 
-const heading = (purpose: FindingQueryPurpose): string => {
-  if (purpose === "this") return m.search_here();
-  if (purpose === "alternative") return m.search_instead();
-  return m.search_usually();
-};
+const heading = (purpose: FindingQueryPurpose): string =>
+  purpose === "alternative" ? m.search_instead() : m.search_here();
 
 const visible = (escape: string, hex: string): string => {
   const mark = String.fromCodePoint(Number.parseInt(hex, 16));
@@ -81,19 +83,14 @@ function Shape(props: { readonly query: FindingQuery }) {
 export function SearchDialog(props: { readonly queries: readonly FindingQuery[] }) {
   const [open, setOpen] = createSignal(false, { name: "searchDialogOpen" });
 
-  // Two columns where there is an alternative: this place beside what it should
-  // read. "Usually" (any other form the project writes) was a third answer to a
-  // question nobody asked of a transposed pair, so it stays only where there is
-  // no alternative to show.
+  // Where this form occurs, beside what it should read when the finding has an
+  // alternative; with none, the one list of where it occurs.
   const columns = createMemo(
-    () => {
-      const alternative = props.queries.some((query) => query.purpose === "alternative");
-      return PURPOSES.flatMap((purpose) => {
-        if (purpose === "others" && alternative) return [];
+    () =>
+      PURPOSES.flatMap((purpose) => {
         const queries = props.queries.filter((query) => query.purpose === purpose);
         return queries.length === 0 ? [] : [{ purpose, queries }];
-      });
-    },
+      }),
     { name: "searchDialogColumns" },
   );
 
@@ -103,7 +100,7 @@ export function SearchDialog(props: { readonly queries: readonly FindingQuery[] 
   };
 
   return (
-    <>
+    <Show when={columns().some((column) => column.purpose === "this")}>
       <IconButton
         size="sm"
         label={m.search_search_the_project_for_form({ form: form() })}
@@ -121,7 +118,7 @@ export function SearchDialog(props: { readonly queries: readonly FindingQuery[] 
           <Results columns={columns()} onGo={() => setOpen(false)} />
         </Show>
       </Dialog>
-    </>
+    </Show>
   );
 }
 
@@ -138,8 +135,7 @@ function Results(props: { readonly columns: readonly ColumnOf[]; readonly onGo: 
     <div
       class={cx(
         "grid gap-4 md:divide-x md:divide-surface-border",
-        props.columns.length === 2 && "md:grid-cols-2",
-        props.columns.length >= 3 && "md:grid-cols-3",
+        props.columns.length > 1 && "md:grid-cols-2",
       )}
     >
       <For each={props.columns}>
@@ -148,9 +144,11 @@ function Results(props: { readonly columns: readonly ColumnOf[]; readonly onGo: 
             class="flex min-w-0 flex-col gap-4 md:not-first:ps-4"
             data-search-column={column.purpose}
           >
-            <h3 class="text-smallest font-medium tracking-wide text-on-surface-tertiary uppercase">
-              {heading(column.purpose)}
-            </h3>
+            <Show when={props.columns.length > 1}>
+              <h3 class="text-smallest font-medium tracking-wide text-on-surface-tertiary uppercase">
+                {heading(column.purpose)}
+              </h3>
+            </Show>
             <For each={column.queries}>
               {(query) => (
                 <Hits

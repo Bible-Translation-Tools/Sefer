@@ -367,7 +367,7 @@ Project find over the reading text, in JavaScript over the engine's mask map (`f
 ### Ideas / future
 
 - **Find's toggles in the URL.** `regex`, `case`, `word` and `markup` search params seeded into the toggles, plus Unicode for a pattern (a `unicode` param, or try `u` and fall back when it will not compile). About 30 lines; any Find becomes linkable and each `SearchDialog` column gets "Open in Find" back.
-- **Only offer a comparison where both sides are worth reading.** A casing finding that "appears only here" gives a Here column of the one verse already on screen and a Usually column of hundreds of ordinary spellings, which says nothing the sentence did not. Either filter casing out in `comparisonOf`, or hide the button for any lane when the here count is one; the second would also hide a one-off swapped pair, where the usual list may still help.
+- **Only offer a comparison that says more than the sentence.** A finding with no alternative whose form occurs only here opens a dialog of the one verse already on screen. Hide the magnifying glass when the `this` count is one and there is no `alternative`.
 
 ## Excerpts
 
