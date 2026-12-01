@@ -1,10 +1,10 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:09.314
+00:00:00.001 --> 00:00:15.496
 Type a word to find, and what should replace it
 
-00:00:09.314 --> 00:00:12.381
+00:00:15.496 --> 00:00:17.595
 Each click of Replace changes one match, no more
 
-00:00:12.381 --> 00:00:15.741
-Nothing else changes until you click again
+00:00:17.595 --> 00:00:23.339
+Changed your mind? Undo on the message puts it back

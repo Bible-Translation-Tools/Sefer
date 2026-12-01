@@ -3,742 +3,747 @@
     {
       "name": "open-a-project",
       "title": "Opening a project",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:29:05.272Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:08:16.394Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Projects already on this device are listed here",
           "end": 3.639
         },
         {
           "start": 3.639,
           "text": "Open one to start working on it",
-          "end": 6.611
+          "end": 6.596
         },
         {
-          "start": 6.611,
+          "start": 6.596,
           "text": "The books are on the left, the text beside them",
-          "end": 10.208
+          "end": 10.195
         },
         {
-          "start": 10.208,
+          "start": 10.195,
           "text": "Pick a chapter to go straight to it",
-          "end": 13.324
+          "end": 13.311
         }
       ]
     },
     {
       "name": "interface-language",
       "title": "Interface language",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:29:26.189Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:08:42.351Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Choose the language of Sefer's menus and buttons",
-          "end": 4.267
+          "end": 5.881
         },
         {
-          "start": 4.267,
+          "start": 5.881,
           "text": "It changes at once; your project's text does not",
-          "end": 11.452
+          "end": 13.111
         },
         {
-          "start": 11.452,
+          "start": 13.111,
           "text": "Change it back the same way",
-          "end": 15.944
+          "end": 20.371
         }
       ]
     },
     {
       "name": "wacs-sign-in",
       "title": "Signing in to WACS",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:29:56.113Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:21:43.309Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Sign in with your WACS account to share your work",
-          "end": 2.338
+          "end": 2.377
         },
         {
-          "start": 2.338,
+          "start": 2.377,
           "text": "Your username or email, and your password",
-          "end": 9.373
+          "end": 9.415
         },
         {
-          "start": 9.373,
+          "start": 9.415,
           "text": "The account button shows who is signed in",
-          "end": 13.008
+          "end": 13.047
         }
       ]
     },
     {
       "name": "wacs-download",
       "title": "Downloading a project from WACS",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:30:16.632Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:22:04.076Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Projects on WACS are listed here; search by language",
-          "end": 3.629
+          "end": 3.636
         },
         {
-          "start": 3.629,
+          "start": 3.636,
           "text": "Or paste the link a teammate sent you",
-          "end": 12.129
+          "end": 12.115
         },
         {
-          "start": 12.129,
+          "start": 12.116,
           "text": "It is now on this device, ready to open",
-          "end": 15.76
+          "end": 15.733
         }
       ]
     },
     {
       "name": "import-a-zip",
       "title": "Importing a project from a zip",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:30:34.619Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:09:53.449Z",
       "captions": [
         {
-          "start": 0.515,
+          "start": 0.517,
           "text": "A project in a zip file comes in from your computer",
-          "end": 3.966
+          "end": 3.954
         },
         {
-          "start": 3.966,
+          "start": 3.954,
           "text": "Choose the zip; no internet is needed",
-          "end": 8.235
+          "end": 8.229
         },
         {
-          "start": 8.235,
+          "start": 8.229,
           "text": "Sefer reads it and adds it to your projects",
-          "end": 14.001
+          "end": 13.987
         }
       ]
     },
     {
       "name": "move-around",
       "title": "Moving around a project",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:31:02.412Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:10:25.802Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.002,
           "text": "Open a book, then pick one of its chapters",
-          "end": 4.787
+          "end": 4.887
         },
         {
-          "start": 4.787,
+          "start": 4.887,
           "text": "Or type a book's name to find it",
-          "end": 11.903
+          "end": 12.104
         },
         {
-          "start": 11.903,
+          "start": 12.104,
           "text": "Ctrl+K opens the command palette; type a reference",
-          "end": 16.745
+          "end": 21.051
         },
         {
-          "start": 16.745,
+          "start": 21.051,
           "text": "Hide the book list to give the text more room",
-          "end": 21.955
+          "end": 26.305
         }
       ]
     },
     {
       "name": "edit-a-verse",
       "title": "Changing a verse",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:31:22.480Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:10:46.051Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Click in a verse and type, like any document",
-          "end": 2.772
+          "end": 2.858
         },
         {
-          "start": 2.772,
+          "start": 2.858,
           "text": "Sefer saves to this device as you type",
-          "end": 7.476
+          "end": 7.558
         },
         {
-          "start": 7.476,
+          "start": 7.558,
           "text": "Undo takes a change back",
-          "end": 10.415
+          "end": 10.525
         },
         {
-          "start": 10.415,
+          "start": 10.525,
           "text": "Redo, in the menu, brings it back",
-          "end": 14.865
+          "end": 15.015
         }
       ]
     },
     {
       "name": "line-types",
       "title": "Changing a line's type",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:31:44.275Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:11:07.811Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Right-click a line to see what it can become",
-          "end": 2.581
+          "end": 2.636
         },
         {
-          "start": 2.581,
+          "start": 2.636,
           "text": "Make it poetry, a heading, or another kind of line",
-          "end": 5.65
+          "end": 5.732
         },
         {
-          "start": 5.65,
+          "start": 5.732,
           "text": "Add paragraph starts a new paragraph at that point",
-          "end": 12.564
+          "end": 12.712
         },
         {
-          "start": 12.564,
+          "start": 12.712,
           "text": "No backslash markers needed; Undo takes either back",
-          "end": 14.966
+          "end": 15.115
         }
       ]
     },
     {
       "name": "add-a-footnote",
       "title": "Adding a footnote",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:32:05.124Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:11:28.766Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Right-click where the footnote belongs",
-          "end": 2.377
+          "end": 2.427
         },
         {
-          "start": 2.377,
+          "start": 2.427,
           "text": "Choose Footnote, type the note, and add it",
-          "end": 10.067
+          "end": 10.238
         },
         {
-          "start": 10.067,
+          "start": 10.238,
           "text": "Its mark now sits in the verse, where you put it",
-          "end": 14.106
+          "end": 14.269
         }
       ]
     },
     {
       "name": "verse-numbers",
       "title": "Correcting a verse number",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:32:25.055Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:11:49.494Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Here verse 5 is written twice",
-          "end": 3.393
+          "end": 3.388
         },
         {
-          "start": 3.393,
+          "start": 3.388,
           "text": "Click a verse number to change it",
-          "end": 5.652
+          "end": 5.699
         },
         {
-          "start": 5.652,
+          "start": 5.699,
           "text": "Type the right number and press Enter",
-          "end": 9.437
+          "end": 9.531
         },
         {
-          "start": 9.437,
+          "start": 9.531,
           "text": "Backspace never deletes a verse number by accident",
-          "end": 11.84
+          "end": 11.935
         }
       ]
     },
     {
       "name": "insert-a-verse",
       "title": "Inserting a missing verse",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:32:46.627Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:12:16.830Z",
       "captions": [
         {
           "start": 0,
           "text": "Verse 5 has no number: it runs into verse 4",
-          "end": 3.569
+          "end": 3.578
         },
         {
-          "start": 3.569,
+          "start": 3.578,
           "text": "Put the cursor where the verse starts",
-          "end": 5.133
+          "end": 5.164
         },
         {
-          "start": 5.133,
+          "start": 5.164,
           "text": "In the command palette, run Insert verse",
-          "end": 9.468
+          "end": 14.213
         },
         {
-          "start": 9.468,
+          "start": 14.213,
           "text": "Sefer gives it the next number",
-          "end": 13.218
+          "end": 18.06
         }
       ]
     },
     {
       "name": "usfm-mode",
       "title": "Working in USFM",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:33:12.738Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:12:42.728Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "USFM markers can be typed straight into the text",
-          "end": 4.368
+          "end": 4.553
         },
         {
-          "start": 4.368,
+          "start": 4.553,
           "text": "Sefer offers USFM mode, which shows every marker",
-          "end": 10.875
+          "end": 11.134
         },
         {
-          "start": 10.875,
+          "start": 11.134,
           "text": "The book's menu switches back to formatted text",
-          "end": 18.705
+          "end": 18.987
         }
       ]
     },
     {
       "name": "word-round-trip",
       "title": "Editing a book in Word",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:33:37.530Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:13:19.736Z",
       "captions": [
         {
           "start": 0,
           "text": "Export a book to Word to work on it there",
-          "end": 4.368
+          "end": 10.297
         },
         {
-          "start": 4.368,
+          "start": 10.297,
           "text": "Bring it back with Import from Word or LibreOffice",
-          "end": 10.442
+          "end": 22.481
         },
         {
-          "start": 10.442,
+          "start": 22.481,
           "text": "Changes shows what the import will do to the book",
-          "end": 14.159
+          "end": 26.23
         },
         {
-          "start": 14.159,
+          "start": 26.23,
           "text": "Import, and one Undo takes it all back",
-          "end": 17.428
+          "end": 29.527
         }
       ]
     },
     {
       "name": "word-template",
       "title": "A Word template for a new book",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:33:54.008Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:13:42.734Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Writing a new book in Word? Start from the template",
-          "end": 4.081
+          "end": 10.247
         },
         {
-          "start": 4.081,
+          "start": 10.247,
           "text": "Its styles carry every marker, so nothing is guessed",
-          "end": 8.046
+          "end": 14.235
         },
         {
-          "start": 8.046,
+          "start": 14.235,
           "text": "The book you have open can be exported the same way",
-          "end": 11.614
+          "end": 17.822
         }
       ]
     },
     {
       "name": "save-and-review",
       "title": "Saving and recording a version",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:34:24.418Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:14:13.675Z",
       "captions": [
         {
           "start": 0,
           "text": "Your edits are saved on this device as you type",
-          "end": 4.557
+          "end": 4.653
         },
         {
-          "start": 4.557,
+          "start": 4.653,
           "text": "Save shows every change since your last version",
-          "end": 7.685
+          "end": 7.804
         },
         {
-          "start": 7.685,
+          "start": 7.804,
           "text": "Keep each change, or take back the old wording",
-          "end": 11.048
+          "end": 11.187
         },
         {
-          "start": 11.048,
+          "start": 11.187,
           "text": "Save records a version, with your name and a note",
-          "end": 19.97
+          "end": 20.218
         },
         {
-          "start": 19.97,
+          "start": 20.218,
           "text": "The version is kept in History",
-          "end": 25.081
+          "end": 25.409
         }
       ]
     },
     {
       "name": "history",
       "title": "History",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:34:54.498Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:14:44.543Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "History lists every version recorded, newest first",
-          "end": 4.491
+          "end": 4.562
         },
         {
-          "start": 4.491,
+          "start": 4.562,
           "text": "Choose a version to see what changed in it",
-          "end": 7.942
+          "end": 8.068
         },
         {
-          "start": 7.942,
+          "start": 8.068,
           "text": "Yours differs shows your text now beside it",
-          "end": 11.615
+          "end": 11.764
         },
         {
-          "start": 11.615,
+          "start": 11.764,
           "text": "Adopt brings that version's wording back",
-          "end": 15.173
+          "end": 15.368
         }
       ]
     },
     {
       "name": "find-across-books",
       "title": "Finding a word across books",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:35:17.202Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:15:14.433Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Find in project searches every book at once",
-          "end": 7.101
+          "end": 13.554
         },
         {
-          "start": 7.101,
+          "start": 13.554,
           "text": "Each result is a verse card, grouped by book",
-          "end": 10.657
+          "end": 17.139
         },
         {
-          "start": 10.657,
+          "start": 17.139,
           "text": "Show more of the text around a result",
-          "end": 13.727
+          "end": 20.292
         },
         {
-          "start": 13.727,
+          "start": 20.292,
           "text": "Click the reference to open that verse in the book",
-          "end": 17.028
+          "end": 23.882
         }
       ]
     },
     {
       "name": "find-and-replace",
       "title": "Replacing one match at a time",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:35:38.154Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:15:43.261Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Type a word to find, and what should replace it",
-          "end": 9.314
+          "end": 15.496
         },
         {
-          "start": 9.314,
+          "start": 15.496,
           "text": "Each click of Replace changes one match, no more",
-          "end": 12.381
+          "end": 17.595
         },
         {
-          "start": 12.381,
-          "text": "Nothing else changes until you click again",
-          "end": 15.741
+          "start": 17.595,
+          "text": "Changed your mind? Undo on the message puts it back",
+          "end": 23.339
         }
       ]
     },
     {
       "name": "key-terms",
       "title": "Spiritual terms",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:35:56.762Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:16:02.106Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Spiritual terms lists the key terms to check",
-          "end": 3.094
+          "end": 3.161
         },
         {
-          "start": 3.094,
+          "start": 3.161,
           "text": "Choose a term: each verse it is in is a card",
-          "end": 6.437
+          "end": 6.575
         },
         {
-          "start": 6.437,
+          "start": 6.575,
           "text": "Read your verse beside the guide, then approve it",
-          "end": 9.562
+          "end": 9.717
         },
         {
-          "start": 9.562,
+          "start": 9.717,
           "text": "The count shows how many of its verses are approved",
-          "end": 13.183
+          "end": 13.38
         }
       ]
     },
     {
       "name": "proofreading-marks",
       "title": "Proofreading marks in the text",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:36:18.415Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:16:24.636Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Sefer underlines what may be a mistake",
-          "end": 3.585
+          "end": 3.574
         },
         {
-          "start": 3.585,
+          "start": 3.574,
           "text": "A dot at the left edge marks the line too",
-          "end": 5.387
+          "end": 5.377
         },
         {
-          "start": 5.387,
+          "start": 5.377,
           "text": "Rest the mouse on it to see why",
-          "end": 9.243
+          "end": 9.267
         },
         {
-          "start": 9.243,
+          "start": 9.267,
           "text": "Correct the text, and the mark goes away",
-          "end": 13.579
+          "end": 13.663
         }
       ]
     },
     {
       "name": "fine-here",
       "title": "Marking a finding fine",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:36:35.658Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:16:42.868Z",
       "captions": [
         {
-          "start": 0.001,
+          "start": 0,
           "text": "Not every mark is a mistake",
-          "end": 3.858
+          "end": 3.93
         },
         {
-          "start": 3.858,
+          "start": 3.93,
           "text": "Fine here hides it in this one place",
-          "end": 6.982
+          "end": 7.059
         },
         {
-          "start": 6.982,
+          "start": 7.059,
           "text": "It comes back if the text there changes",
-          "end": 9.584
+          "end": 9.661
         }
       ]
     },
     {
       "name": "findings-list",
       "title": "The Findings list",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:36:55.420Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:17:12.503Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Alerts lists every finding in the project",
-          "end": 4.459
+          "end": 4.546
         },
         {
-          "start": 4.459,
+          "start": 4.546,
           "text": "Pick a book on the left to go to its findings",
-          "end": 7.584
+          "end": 7.684
         },
         {
-          "start": 7.584,
+          "start": 7.684,
           "text": "Hide the notes, to see errors and warnings only",
-          "end": 10.969
+          "end": 11.265
         },
         {
-          "start": 10.969,
+          "start": 11.265,
           "text": "Or list them by the kind of problem",
-          "end": 14.475
+          "end": 14.976
+        },
+        {
+          "start": 14.976,
+          "text": "Codes picks which kinds to show; Clear all, then tick one",
+          "end": 23.823
         }
       ]
     },
     {
       "name": "apply-a-fix",
       "title": "Applying a fix",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:37:13.806Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:17:32.760Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Type in the filter to find one kind of finding",
-          "end": 3.33
+          "end": 4.237
         },
         {
-          "start": 3.33,
+          "start": 4.237,
           "text": "Where Sefer knows the answer, it offers a fix",
-          "end": 9.442
+          "end": 10.405
         },
         {
-          "start": 9.442,
+          "start": 10.405,
           "text": "It says what it will do; Apply does it",
-          "end": 12.995
+          "end": 14.067
         }
       ]
     },
     {
       "name": "findings-why",
       "title": "Comparing with the rest of the project",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:37:27.952Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:17:47.761Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Some marks compare this place with the whole project",
-          "end": 3.778
+          "end": 3.792
         },
         {
-          "start": 3.778,
+          "start": 3.792,
           "text": "The magnifying glass shows where each spelling is used",
-          "end": 8.925
+          "end": 9.062
         }
       ]
     },
     {
       "name": "wacs-put-online",
       "title": "Putting a project on WACS",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:37:49.915Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:22:26.493Z",
       "captions": [
         {
-          "start": 0.001,
+          "start": 0,
           "text": "This project is only on this device so far",
-          "end": 3.499
+          "end": 3.582
         },
         {
-          "start": 3.499,
+          "start": 3.582,
           "text": "Review and upload puts it in your WACS account",
-          "end": 7.579
+          "end": 7.668
         },
         {
-          "start": 7.579,
+          "start": 7.668,
           "text": "Now it is on WACS, at this address",
-          "end": 11.369
+          "end": 11.452
         }
       ]
     },
     {
       "name": "wacs-upload",
       "title": "Uploading your work",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:38:18.587Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:22:55.699Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Record a version of your work as usual",
-          "end": 10.193
+          "end": 10.32
         },
         {
-          "start": 10.193,
+          "start": 10.32,
           "text": "It is kept on this device; Send now uploads it",
-          "end": 16.114
+          "end": 16.295
         },
         {
-          "start": 16.114,
+          "start": 16.295,
           "text": "The connection chip says what is on WACS",
-          "end": 19.803
+          "end": 19.988
         }
       ]
     },
     {
       "name": "wacs-receive-updates",
       "title": "Receiving a teammate's work",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:38:47.398Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:23:25.159Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Sefer checks WACS for your team's work",
-          "end": 6.48
+          "end": 6.559
         },
         {
-          "start": 6.48,
+          "start": 6.559,
           "text": "Review the update before it comes into your text",
-          "end": 10.158
+          "end": 10.281
         },
         {
-          "start": 10.158,
+          "start": 10.281,
           "text": "Each change is yours to take or leave",
-          "end": 13.763
+          "end": 13.877
         },
         {
-          "start": 13.763,
+          "start": 13.877,
           "text": "Save brings in what you took",
-          "end": 20.131
+          "end": 20.269
         }
       ]
     },
     {
       "name": "wacs-suggestion",
       "title": "Reviewing a suggestion",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:39:10.263Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:23:48.402Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "A teammate working in their own copy offered changes",
-          "end": 8.984
+          "end": 9.066
         },
         {
-          "start": 8.984,
+          "start": 9.066,
           "text": "Review it; nothing changes until an editor accepts",
-          "end": 12.846
+          "end": 12.957
         },
         {
-          "start": 12.846,
+          "start": 12.957,
           "text": "Take each change, or keep what the project has",
-          "end": 16.688
+          "end": 16.745
         }
       ]
     },
     {
       "name": "settings-from-the-palette",
       "title": "Settings from the command palette",
-      "commit": "4464fc4054761f8fedc8a97c45cb86d6ef1f1c2c",
-      "recorded": "2026-12-01T20:39:31.582Z",
+      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
+      "recorded": "2026-12-01T22:19:59.282Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.001,
           "text": "Any setting can be changed from the command palette",
-          "end": 4.417
+          "end": 6.057
         },
         {
-          "start": 4.417,
+          "start": 6.057,
           "text": "Type part of its name, such as “empty par”",
-          "end": 8.104
+          "end": 13.236
         },
         {
-          "start": 8.104,
+          "start": 13.236,
           "text": "Every setting is also in Settings, in the menu",
-          "end": 13.191
+          "end": 18.364
         },
         {
-          "start": 13.191,
+          "start": 18.364,
           "text": "Display mode goes back to light here",
-          "end": 16.309
+          "end": 21.479
         }
       ]
     }
