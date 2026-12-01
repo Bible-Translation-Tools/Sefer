@@ -123,28 +123,28 @@
     {
       "name": "move-around",
       "title": "Moving around a project",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:10:25.802Z",
+      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
+      "recorded": "2026-12-01T22:40:58.522Z",
       "captions": [
         {
           "start": 0.002,
           "text": "Open a book, then pick one of its chapters",
-          "end": 4.887
+          "end": 4.863
         },
         {
-          "start": 4.887,
+          "start": 4.863,
           "text": "Or type a book's name to find it",
-          "end": 12.104
+          "end": 12.102
         },
         {
-          "start": 12.104,
+          "start": 12.102,
           "text": "Ctrl+K opens the command palette; type a reference",
-          "end": 21.051
+          "end": 17.631
         },
         {
-          "start": 21.051,
+          "start": 17.631,
           "text": "Hide the book list to give the text more room",
-          "end": 26.305
+          "end": 22.922
         }
       ]
     },
@@ -258,28 +258,28 @@
     {
       "name": "insert-a-verse",
       "title": "Inserting a missing verse",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:12:16.830Z",
+      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
+      "recorded": "2026-12-01T22:41:21.174Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.002,
           "text": "Verse 5 has no number: it runs into verse 4",
-          "end": 3.578
+          "end": 3.589
         },
         {
-          "start": 3.578,
+          "start": 3.589,
           "text": "Put the cursor where the verse starts",
-          "end": 5.164
+          "end": 5.171
         },
         {
-          "start": 5.164,
+          "start": 5.171,
           "text": "In the command palette, run Insert verse",
-          "end": 14.213
+          "end": 10.171
         },
         {
-          "start": 14.213,
+          "start": 10.171,
           "text": "Sefer gives it the next number",
-          "end": 18.06
+          "end": 14.022
         }
       ]
     },
@@ -309,51 +309,51 @@
     {
       "name": "word-round-trip",
       "title": "Editing a book in Word",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:13:19.736Z",
+      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
+      "recorded": "2026-12-01T22:41:47.015Z",
       "captions": [
         {
-          "start": 0,
+          "start": 0.002,
           "text": "Export a book to Word to work on it there",
-          "end": 10.297
+          "end": 5.11
         },
         {
-          "start": 10.297,
+          "start": 5.11,
           "text": "Bring it back with Import from Word or LibreOffice",
-          "end": 22.481
+          "end": 11.942
         },
         {
-          "start": 22.481,
+          "start": 11.942,
           "text": "Changes shows what the import will do to the book",
-          "end": 26.23
+          "end": 15.645
         },
         {
-          "start": 26.23,
+          "start": 15.645,
           "text": "Import, and one Undo takes it all back",
-          "end": 29.527
+          "end": 18.934
         }
       ]
     },
     {
       "name": "word-template",
       "title": "A Word template for a new book",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:13:42.734Z",
+      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
+      "recorded": "2026-12-01T22:42:04.409Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Writing a new book in Word? Start from the template",
-          "end": 10.247
+          "end": 4.902
         },
         {
-          "start": 10.247,
+          "start": 4.902,
           "text": "Its styles carry every marker, so nothing is guessed",
-          "end": 14.235
+          "end": 8.889
         },
         {
-          "start": 14.235,
+          "start": 8.889,
           "text": "The book you have open can be exported the same way",
-          "end": 17.822
+          "end": 12.473
         }
       ]
     },
@@ -421,28 +421,28 @@
     {
       "name": "find-across-books",
       "title": "Finding a word across books",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:15:14.433Z",
+      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
+      "recorded": "2026-12-01T22:42:28.486Z",
       "captions": [
         {
-          "start": 0.001,
+          "start": 0,
           "text": "Find in project searches every book at once",
-          "end": 13.554
+          "end": 8.105
         },
         {
-          "start": 13.554,
+          "start": 8.105,
           "text": "Each result is a verse card, grouped by book",
-          "end": 17.139
+          "end": 11.674
         },
         {
-          "start": 17.139,
+          "start": 11.674,
           "text": "Show more of the text around a result",
-          "end": 20.292
+          "end": 14.847
         },
         {
-          "start": 20.292,
+          "start": 14.847,
           "text": "Click the reference to open that verse in the book",
-          "end": 23.882
+          "end": 18.433
         }
       ]
     },
@@ -722,28 +722,28 @@
     {
       "name": "settings-from-the-palette",
       "title": "Settings from the command palette",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:19:59.282Z",
+      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
+      "recorded": "2026-12-01T22:42:51.119Z",
       "captions": [
         {
-          "start": 0.001,
+          "start": 0,
           "text": "Any setting can be changed from the command palette",
-          "end": 6.057
+          "end": 4.716
         },
         {
-          "start": 6.057,
+          "start": 4.716,
           "text": "Type part of its name, such as “empty par”",
-          "end": 13.236
+          "end": 9.025
         },
         {
-          "start": 13.236,
+          "start": 9.025,
           "text": "Every setting is also in Settings, in the menu",
-          "end": 18.364
+          "end": 14.153
         },
         {
-          "start": 18.364,
+          "start": 14.153,
           "text": "Display mode goes back to light here",
-          "end": 21.479
+          "end": 17.369
         }
       ]
     }
