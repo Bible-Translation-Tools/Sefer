@@ -589,7 +589,7 @@ export function FindingsPanel() {
         }
       />
 
-      <Card class="space-y-2" data-tour="findings-filters">
+      <Card class="space-y-2">
         <div class="flex items-start gap-2">
           <FindingsFilters
             class="min-w-0 flex-1"

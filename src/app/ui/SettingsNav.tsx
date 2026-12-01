@@ -84,21 +84,15 @@ export function createSettingsNav() {
   return { entries, current, pick, watch };
 }
 
-/** One row of the Settings side menu, `md` height; a tab is `page`, a section `location`. */
-export const NAV_ROW = cx(
+/** One row of the Settings side menu, `md` height; a section in view is `location`. */
+const NAV_ROW = cx(
   "flex h-12 items-center rounded-lg px-3 text-small no-underline transition-colors",
   "text-on-surface-tertiary hover:bg-button-tertiary-surface-hover hover:text-on-surface-secondary",
   "aria-[current]:font-medium aria-[current]:text-on-surface-primary",
 );
 
-/** The Preferences tab's section anchors, listed under its row in the side menu. */
-export function SettingsNav(props: {
-  readonly nav: ReturnType<typeof createSettingsNav>;
-  /** Before the jump: bring the sections' tab forward if another is showing. */
-  readonly onPick?: () => Promise<void>;
-  /** False while another tab is showing: no section is "where you are". */
-  readonly showing: boolean;
-}) {
+/** The section anchors listed in the Settings side menu. */
+export function SettingsNav(props: { readonly nav: ReturnType<typeof createSettingsNav> }) {
   return (
     <ul data-settings-sections>
       <For each={props.nav.entries()}>
@@ -106,19 +100,12 @@ export function SettingsNav(props: {
           <li>
             <a
               href={`#${entry.id}`}
-              aria-current={
-                props.showing && props.nav.current() === entry.id ? "location" : undefined
-              }
+              aria-current={props.nav.current() === entry.id ? "location" : undefined}
               class={NAV_ROW}
               onClick={(event) => {
                 event.preventDefault();
                 props.nav.pick(entry.id);
-                // The sections are hidden under another tab; jump once they show.
-                void Promise.resolve(props.onPick?.()).then(() =>
-                  requestAnimationFrame(() =>
-                    document.getElementById(entry.id)?.scrollIntoView({ block: "start" }),
-                  ),
-                );
+                document.getElementById(entry.id)?.scrollIntoView({ block: "start" });
               }}
             >
               {entry.title}

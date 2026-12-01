@@ -275,8 +275,7 @@ function ModeControl(props: {
   onChange: (next: Mode) => void;
 }) {
   return (
-    // The id is the line-by-line tour's anchor (tour/tours/lineByLine.ts).
-    <div id="app-mode-control" class="mx-auto w-full max-w-[30rem] max-md:w-auto">
+    <div class="mx-auto w-full max-w-[30rem] max-md:w-auto">
       <SegmentedControl<Mode>
         label={m.workspace_mode()}
         iconsWhenNarrow

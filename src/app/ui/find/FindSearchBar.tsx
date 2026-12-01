@@ -11,7 +11,7 @@ import type { FindQuery } from "./createFindQuery";
 
 export function FindSearchBar(props: { query: FindQuery; commit: () => void }) {
   return (
-    <div class="flex items-center gap-2" data-tour="find-search">
+    <div class="flex items-center gap-2">
       <Input
         ref={props.query.setBox}
         type="search"
