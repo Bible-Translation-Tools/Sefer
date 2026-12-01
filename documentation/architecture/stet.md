@@ -12,7 +12,7 @@ Will's decision on the gap list ([design direction](design-direction.md), "Decis
 - `terms` is Key terms, gated on `ShellGate` like every screen that needs services. Its search params are `term`, `q` and `locale`.
 - `find?mode=stet` is answered rather than dropped: `beforeLoad` on `find` reads the raw search string and throws `redirect({ to: "/project/$slug/terms", params, search: {} })`, so a saved link still lands somewhere sensible.
 
-What the two panes share is everything below the hits: `createExcerptFeed` (`src/app/ui/excerpts/feed.ts`) owns which books to analyse, how a card expands, what Edit seats, where Open in editor goes, and what happens after an accepted edit. Each route supplies only its own `Occurrence[]` — Find's from a search, Key terms' from a guide mapped onto the project.
+What the two panes share is everything below the hits: `createExcerptFeed` (`src/app/ui/excerpts/feed.ts`) owns which books to analyse, how a card expands, what Edit seats, where the card's title link opens the editor, and what happens after an accepted edit. Each route supplies only its own `Occurrence[]` — Find's from a search, Key terms' from a guide mapped onto the project.
 
 ## The catalogue port
 
@@ -78,7 +78,7 @@ Zero width is the honest span. A search hit knows which characters matched; a re
 
 References the book does not have are skipped rather than reported: a guide covers the whole canon and a project covers a few books. So is one `resolve` calls ambiguous (malformed text with two anchors for the verse), rather than guessing which card it belongs on. Two references landing on one anchor — both verses of a bridge — become one occurrence, because they are one card.
 
-Everything after that — grouping by verse sid, the outline with counts, Edit → satellite, Open in editor — is `group()` and `ExcerptList`, unchanged.
+Everything after that — grouping by verse sid, the outline with counts, Edit → satellite, the title opening the editor — is `group()` and `ExcerptList`, unchanged.
 
 ## What the source card shows
 

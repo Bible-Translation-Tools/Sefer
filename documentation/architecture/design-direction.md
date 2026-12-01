@@ -42,7 +42,7 @@ Heading "Spiritual Terms"; search field; toolbar (undo, redo, findings badge, Sa
 
 ## Key terms (STET) reuses the Find excerpt pattern
 
-STET is the same multibuffer: the list of excerpts is **prebaked on the source side** — for a term, the source occurrences (source book, verse sid, highlighted span) are the "hits", and each excerpt shows the target verse for that sid beside the source verse (the pair of cards in the mockup). Same per-sid header, same read-only default, same Edit → satellite on the target text, same Open in editor. Build one excerpt-list component and feed it from two producers (search hits, term occurrences).
+STET is the same multibuffer: the list of excerpts is **prebaked on the source side** — for a term, the source occurrences (source book, verse sid, highlighted span) are the "hits", and each excerpt shows the target verse for that sid beside the source verse (the pair of cards in the mockup). Same per-sid header, same read-only default, same Edit → satellite on the target text, same title link into the editor. Build one excerpt-list component and feed it from two producers (search hits, term occurrences).
 
 ## Find (multibuffer, read-only until asked)
 
@@ -50,10 +50,10 @@ Not a modal over the text. A pane beside the text. Results are a virtualized lis
 
 Differs from Zed's multibuffer deliberately:
 
-- Hits are grouped by the **verse sid from Onion's table of contents**; one excerpt per unique sid, however many hits fall inside it. Each excerpt has its own small header: the reference ("Philemon 1:4"), an **Edit** button, and an **Open in editor** action (aims the main editor at the hit).
+- Hits are grouped by the **verse sid from Onion's table of contents**; one excerpt per unique sid, however many hits fall inside it. Each excerpt has its own small header: the reference ("Philemon 1:4"), which is also the link that aims the main editor at the hit (2026-12-01: no separate icon; Find's card is the Key terms card).
 - Excerpts are **read-only by default**: the editor's own reading of the hit's unit plus one TOC step either side (a setting), hits highlighted — a small piece of the file, not a flattened quotation of it. No accidental edits from a results list. A footer carries the context control (one step up, the whole chapter, one step down) and a slot for the screen's own actions.
 - **Edit is a click, or a double-click.** Either swaps that one excerpt for a satellite editor (`packages/editor/src/surfaces/satellite.ts`) clipped to the same span, writing through the funnel to the canonical Book. Done (or leaving the excerpt) collapses it back to the read-only view. Only one satellite is live at a time.
-- An **outline** in the sidebar's place (the sidebar is a slot; see the shell chapter): one row per book with its hit count, in canonical order, and under it the hits reduced to chapters. Clicking a row scrolls the virtualized list to that book's first card, a chapter tile to its first card in that chapter; the row clicked is the one highlighted — it does not follow the scroll, because every card already says where it is. STET and Findings get the same outline.
+- An **outline** in the sidebar's place (the sidebar is a slot; see the shell chapter): one row per book with its hit count, in canonical order, and under it the hits reduced to chapters. Clicking a row scrolls the virtualized list to that book's first card, a chapter tile to its first card in that chapter; the row clicked is the one highlighted — it does not follow the scroll, because every card already says where it is. STET gets the same outline; Findings' sidebar is the project's own book picker instead (2026-12-01), so a reader looking for problems navigates by the books they know.
 - Cross-project find stays the `/find` route with the same list.
 
 ## No Replace in Find; Revert stays in Review
