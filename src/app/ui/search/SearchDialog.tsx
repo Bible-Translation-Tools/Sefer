@@ -81,12 +81,19 @@ function Shape(props: { readonly query: FindingQuery }) {
 export function SearchDialog(props: { readonly queries: readonly FindingQuery[] }) {
   const [open, setOpen] = createSignal(false, { name: "searchDialogOpen" });
 
+  // Two columns where there is an alternative: this place beside what it should
+  // read. "Usually" (any other form the project writes) was a third answer to a
+  // question nobody asked of a transposed pair, so it stays only where there is
+  // no alternative to show.
   const columns = createMemo(
-    () =>
-      PURPOSES.flatMap((purpose) => {
+    () => {
+      const alternative = props.queries.some((query) => query.purpose === "alternative");
+      return PURPOSES.flatMap((purpose) => {
+        if (purpose === "others" && alternative) return [];
         const queries = props.queries.filter((query) => query.purpose === purpose);
         return queries.length === 0 ? [] : [{ purpose, queries }];
-      }),
+      });
+    },
     { name: "searchDialogColumns" },
   );
 
