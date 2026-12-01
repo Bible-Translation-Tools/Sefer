@@ -63,7 +63,7 @@ If the local WACS is not answering, a WACS clip fails at once with "run pnpm wac
 | [`wacs-upload`](./wacs-upload.mp4)                             | Uploading your work                    | Online and WACS: record a version, Send now, the chip says what is on WACS (REQ-20, SC-06) | 21 s   | local WACS, alice/en_small-nt    |
 | [`wacs-receive-updates`](./wacs-receive-updates.mp4)           | Receiving a teammate's work            | Online and WACS: updates to receive, review, Save                                          | 21 s   | local WACS, wa-local/en_shared   |
 | [`wacs-suggestion`](./wacs-suggestion.mp4)                     | Reviewing a suggestion                 | Working in your own copy: the editor reviews a suggestion                                  | 18 s   | local WACS, alice/en_small-nt    |
-| [`settings-from-the-palette`](./settings-from-the-palette.mp4) | Settings from the command palette      | Settings and appearance: from the palette, Settings, display mode                          | 22 s   | small-nt                         |
+| [`settings-from-the-palette`](./settings-from-the-palette.mp4) | Settings from the command palette      | Settings and appearance: from the palette, Settings, display mode                          | 33 s   | small-nt                         |
 
 ## Not recorded yet
 

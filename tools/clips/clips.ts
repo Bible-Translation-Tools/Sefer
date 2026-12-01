@@ -225,8 +225,14 @@ export const clips: readonly Clip[] = [
     title: "Interface language",
     setup: openSmall,
     async run(t) {
+      const field = t.page.getByTestId("palette-input");
       await t.caption("Choose the language of Sefer's menus and buttons");
+      // "espa" finds Change language…, whose Enter opens the list of languages.
       await t.palette("espa");
+      await t.wait(700);
+      await t.key("Enter");
+      await t.wait(900);
+      await field.pressSequentially("espa", { delay: 90 });
       await t.wait(700);
       await t.key("Enter");
       await t.wait(2000);
@@ -234,8 +240,15 @@ export const clips: readonly Clip[] = [
       await t.ring(t.page.getByRole("navigation", { name: "Sefer" }), 2600);
       await t.ring(t.page.locator(EDITOR), 2200);
       await t.caption("Change it back the same way");
-      await t.palette("english");
+      await t.palette("idioma");
       await t.wait(700);
+      await t.key("Enter");
+      await t.wait(900);
+      await field.pressSequentially("english", { delay: 90 });
+      await t.wait(700);
+      // "Automático (English)" comes first; English itself is the next.
+      await t.key("ArrowDown");
+      await t.wait(400);
       await t.key("Enter");
       await t.wait(2000);
       await t.caption("");
@@ -860,14 +873,44 @@ export const clips: readonly Clip[] = [
     title: "Settings from the command palette",
     setup: openSmall,
     async run(t) {
+      const field = t.page.getByTestId("palette-input");
+      // Types into the open palette, the field emptied first.
+      const retype = async (text: string): Promise<void> => {
+        await field.fill("");
+        await field.pressSequentially(text, { delay: 90 });
+        await t.wait(700);
+      };
       await t.caption("Any setting can be changed from the command palette");
       await t.palette("dark");
       await t.wait(700);
       await t.key("Enter");
-      await t.wait(2200);
-      await t.caption("Type part of its name, such as “empty par”");
-      await t.palette("empty par");
       await t.wait(1800);
+      await t.caption("The palette stays open; the arrow keys move the choice");
+      await t.key("ArrowLeft");
+      await t.wait(1400);
+      await t.key("ArrowRight");
+      await t.wait(1600);
+      await t.caption("A switch flips where it is");
+      await retype("empty par");
+      await t.key("Enter");
+      await t.wait(1400);
+      await t.key("Enter");
+      await t.wait(1400);
+      await t.caption("A longer choice opens a list of its own");
+      await retype("lang");
+      await t.key("Enter");
+      await t.wait(2000);
+      await t.caption("Backspace goes back");
+      await t.key("Backspace");
+      await t.wait(1600);
+      await t.caption("One chapter at a time is always in the list");
+      await field.fill("");
+      await t.wait(1400);
+      await retype("one chapter");
+      await t.key("Enter");
+      await t.wait(1800);
+      await t.key("Enter");
+      await t.wait(1400);
       // The first Escape empties the palette's field; the second closes it.
       await t.key("Escape");
       await t.wait(200);

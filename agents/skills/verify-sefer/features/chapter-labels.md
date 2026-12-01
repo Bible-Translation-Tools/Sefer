@@ -18,6 +18,7 @@ whose number is not its chapter's.
 ## How to get to it (user POV)
 
 - Refine: click a chapter's title (the number, or its label).
+- The command palette: **Chapter labels…** (`chapterLabels.open`).
 
 ## Driving it with agent-browser
 

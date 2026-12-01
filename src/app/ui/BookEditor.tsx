@@ -30,7 +30,6 @@ import { findBox } from "./find/findState";
 import { LineMenu, type LineMenuAt } from "./LineMenu";
 import { sousSentenceNode } from "./panels/SousSentence";
 import { toasts } from "./primitives";
-import { ChapterLabelsDialog } from "./rules/ChapterLabels";
 import { findingMessage } from "./rules/labelMessages";
 import { useAlignedGroup } from "./workspace/aligned";
 import { nameBlock } from "./workspace/blockNames";
@@ -227,7 +226,6 @@ export function BookEditor(props: BookEditorProps) {
   const [lineMenu, setLineMenu] = createSignal<LineMenuAt | undefined>(undefined, {
     name: "lineMenu",
   });
-  const [labelsOpen, setLabelsOpen] = createSignal(false, { name: "chapterLabelsOpen" });
   const [host, setHost] = createSignal<HTMLDivElement | undefined>(undefined, {
     name: "editorHost",
   });
@@ -272,7 +270,7 @@ export function BookEditor(props: BookEditorProps) {
       });
 
       const { watching, unsuppressing } = watchCorpus(shell, editor, book, () =>
-        setLabelsOpen(true),
+        shell.setChapterLabelsOpen(true),
       );
 
       const { ghosting, pairing, shortcuts, indenting } = watchSettings(shell, editor);
@@ -293,7 +291,7 @@ export function BookEditor(props: BookEditorProps) {
       if (remembered !== undefined) editor.resume(remembered);
 
       // A chapter's title opens its labels, project-wide (ui/rules/ChapterLabels.tsx).
-      const untitle = editor.onChapterTitle(() => setLabelsOpen(true));
+      const untitle = editor.onChapterTitle(() => shell.setChapterLabelsOpen(true));
 
       setBound(editor);
 
@@ -394,10 +392,6 @@ export function BookEditor(props: BookEditorProps) {
       </Show>
       <Show when={bound() !== undefined && host() !== undefined && findBox.open()}>
         <FindBox editor={bound()!} book={props.book} host={host()!} />
-      </Show>
-      {/* Mounted only while open: each opening starts from the books as they are. */}
-      <Show when={labelsOpen()}>
-        <ChapterLabelsDialog open onOpenChange={setLabelsOpen} />
       </Show>
     </div>
   );

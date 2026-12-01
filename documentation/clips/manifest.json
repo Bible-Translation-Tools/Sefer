@@ -31,23 +31,23 @@
     {
       "name": "interface-language",
       "title": "Interface language",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:08:42.351Z",
+      "commit": "a58c77eae3069e52ea124d1b941063419d79103c-dirty",
+      "recorded": "2026-12-01T23:47:00.899Z",
       "captions": [
         {
           "start": 0.001,
           "text": "Choose the language of Sefer's menus and buttons",
-          "end": 5.881
+          "end": 6.52
         },
         {
-          "start": 5.881,
+          "start": 6.52,
           "text": "It changes at once; your project's text does not",
-          "end": 13.111
+          "end": 13.656
         },
         {
-          "start": 13.111,
+          "start": 13.656,
           "text": "Change it back the same way",
-          "end": 20.371
+          "end": 21.019
         }
       ]
     },
@@ -722,28 +722,48 @@
     {
       "name": "settings-from-the-palette",
       "title": "Settings from the command palette",
-      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
-      "recorded": "2026-12-01T22:42:51.119Z",
+      "commit": "a58c77eae3069e52ea124d1b941063419d79103c-dirty",
+      "recorded": "2026-12-01T23:47:40.084Z",
       "captions": [
         {
           "start": 0,
           "text": "Any setting can be changed from the command palette",
-          "end": 4.716
+          "end": 4.163
         },
         {
-          "start": 4.716,
-          "text": "Type part of its name, such as “empty par”",
-          "end": 9.025
+          "start": 4.163,
+          "text": "The palette stays open; the arrow keys move the choice",
+          "end": 7.184
         },
         {
-          "start": 9.025,
+          "start": 7.184,
+          "text": "A switch flips where it is",
+          "end": 11.828
+        },
+        {
+          "start": 11.828,
+          "text": "A longer choice opens a list of its own",
+          "end": 15.089
+        },
+        {
+          "start": 15.089,
+          "text": "Backspace goes back",
+          "end": 16.786
+        },
+        {
+          "start": 16.786,
+          "text": "One chapter at a time is always in the list",
+          "end": 23.818
+        },
+        {
+          "start": 23.818,
           "text": "Every setting is also in Settings, in the menu",
-          "end": 14.153
+          "end": 28.933
         },
         {
-          "start": 14.153,
+          "start": 28.933,
           "text": "Display mode goes back to light here",
-          "end": 17.369
+          "end": 32.021
         }
       ]
     }

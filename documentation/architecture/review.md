@@ -416,8 +416,8 @@ invisible, but a card never switches mode by itself; it once did, and a
 view that changes under the reader unasked reads as a bug.
 
 **Next and previous change** — the arrows, `Alt-F5` / `Alt-Shift-F5` (VS
-Code's own, as `Alt-F8` is for findings), or the palette (`review.change.next`,
-`review.change.previous`). Cards step from the card last stepped to while it is
+Code's own, as `Alt-F8` is for findings), or `runCommand` (`review.change.next`,
+`review.change.previous`, not listed in the palette). Cards step from the card last stepped to while it is
 still on screen, else from the one at the top of the list (from the top card
 alone, the last few cards — on screen together, with nothing below to scroll
 to — could never be reached); the card stepped to is outlined. The book steps from where

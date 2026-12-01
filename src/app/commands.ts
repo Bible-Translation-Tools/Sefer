@@ -10,6 +10,7 @@ import { applyFormat, applyOverlay, formatBook, overlayBook } from "#core/fixes/
 import { makeMultiBook } from "#core/multibook/multibook";
 import { Observability, type ObservabilityService } from "#core/observability";
 import type { Project } from "#core/project/project";
+import { sourceOf } from "#core/project/shareLink";
 import { headerChanges, headerOf, isHeaderEdit } from "#core/rules/bookNames";
 import {
   chapterLabelsOf,
@@ -20,7 +21,6 @@ import {
 } from "#core/rules/chapterLabels";
 
 import { personAuthor } from "./author";
-import { contentHostFor } from "./endpoints";
 import type { Message } from "./i18n";
 import { textDirection } from "./language";
 import { queuedBookNames, recordVersion } from "./recordVersion";
@@ -33,6 +33,7 @@ import { syncPreferences } from "./syncSettings";
 import { syncWatch } from "./syncWatch";
 import { sendOutcomeCopy } from "./ui/cloud/copy";
 import { openFind } from "./ui/find/findState";
+import type { RowState } from "./ui/primitives";
 import { bookName } from "./ui/workspace/books";
 import { metadataOf } from "./ui/workspace/project";
 import { exportBookToWord } from "./wordExport";
@@ -50,13 +51,26 @@ export interface CommandSpec {
   readonly when?: () => boolean;
   readonly keys?: string;
   /**
-   * Left out of the palette's list until the query is two letters or more and
-   * every word of it begins a word of the title or `keywords`, in any order:
-   * the settings commands (`settingCommands.ts`), too many to list unasked.
+   * The palette's three levels. Listed, the default. `hiddenUntilTyped`: left
+   * out of the list until the query is two letters or more and every word of
+   * it begins a word of the title or `keywords`, in any order (the settings
+   * commands, too many to list unasked). `palette: false`: never in the
+   * palette, while its `keys` and `runCommand` work as ever, for a command a
+   * button or a chord says better (Save, Next finding). Taking a command out
+   * of the palette never takes its shortcut away.
    */
   readonly hiddenUntilTyped?: boolean;
+  readonly palette?: false;
   /** More words such a command is found by, said in the language of the moment. */
   readonly keywords?: () => readonly string[];
+  /**
+   * For a command that holds a state (the settings commands): what its row
+   * draws besides the title, a switch, segments or a page of options
+   * (`RowState`, ui/primitives/CommandMenu.tsx). Running such a row leaves the
+   * palette open. Read as the row is drawn, so a choice can move from its row
+   * to a page when its labels grow in another language.
+   */
+  readonly state?: () => RowState;
 }
 
 export interface Command extends CommandSpec {
@@ -81,6 +95,11 @@ export interface ShellBridge {
   readonly setPaletteOpen: (open: boolean) => void;
   readonly setImportOpen: (open: boolean) => void;
   readonly setBookNamesOpen: (open: boolean) => void;
+  readonly setChapterLabelsOpen: (open: boolean) => void;
+  /** Opens the app bar's Account popover: the sign-in form, or who is signed in. */
+  readonly openAccount: () => void;
+  /** Whole book or one chapter, saved and applied at once (`setChapterScope`, shell/reader.ts). */
+  readonly setChapterScope: (one: boolean) => void;
   readonly sidebarOpen: () => boolean;
   readonly setSidebarOpen: (open: boolean) => void;
   readonly aim: (bookId: string, from: number, to?: number) => void;
@@ -212,6 +231,7 @@ type Helpers = {
     title: Message,
     keys: string | undefined,
     action: EditorAction,
+    palette?: false,
   ) => ReturnType<typeof registerCommand>;
   readonly multibook: ReturnType<typeof makeMultiBook>;
 };
@@ -280,11 +300,18 @@ const shellHelpers = (bridge: ShellBridge): Helpers => {
     return book === undefined ? undefined : services.seated(book.id);
   };
 
-  const insertion = (id: string, title: Message, keys: string | undefined, action: EditorAction) =>
+  const insertion = (
+    id: string,
+    title: Message,
+    keys: string | undefined,
+    action: EditorAction,
+    palette?: false,
+  ) =>
     registerCommand({
       id,
       title,
       ...(keys === undefined ? {} : { keys }),
+      ...(palette === undefined ? {} : { palette }),
       when: () => seated() !== undefined,
       run: () => {
         seated()?.perform(action);
@@ -301,6 +328,8 @@ const paletteCommands = (bridge: ShellBridge) => {
       id: "palette.open",
       title: m.command_command_palette,
       keys: "Mod-k",
+      // Inside the palette it says nothing the palette is not already doing.
+      palette: false,
       run: () => {
         bridge.setPaletteOpen(true);
       },
@@ -325,7 +354,14 @@ const paletteCommands = (bridge: ShellBridge) => {
     registerCommand({
       id: "project.copyLink",
       title: m.command_copy_a_link_to_this,
-      when: () => bridge.project() !== undefined,
+      // Offered only when there is a link to copy: a share link names the
+      // project's shared copy (its `origin`, read by the sync survey) and
+      // `sourceOf` must make an owner and a repository of it, as the link
+      // builder does (`shareLinks.ts`).
+      when: () => {
+        const origin = syncWatch.facts(bridge.project()?.root)?.reading.origin;
+        return origin !== undefined && sourceOf(origin) !== undefined;
+      },
       run: () => {
         const root = bridge.project()?.root;
         return root === undefined ? undefined : copyPlaceLink(bridge.services, root);
@@ -378,6 +414,8 @@ const saveCommands = (bridge: ShellBridge, h: Helpers) => {
       id: "book.save",
       title: m.status_save,
       keys: "Mod-s",
+      // Saving is automatic; the chord stays for the habit, the palette need not offer it.
+      palette: false,
       when: hasProject,
       run: () => {
         void bridge.services.run(bridge.services.autosave.flush);
@@ -419,9 +457,11 @@ const saveCommands = (bridge: ShellBridge, h: Helpers) => {
       },
     }),
 
+    // The app bar's button and ⌘Z say it better; found when typed.
     registerCommand({
       id: "book.undo",
       title: m.common_undo,
+      hiddenUntilTyped: true,
       when: () => bridge.historyDepth().undo > 0,
       run: () => {
         bridge.focused()?.history()?.undo();
@@ -431,6 +471,7 @@ const saveCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "book.redo",
       title: m.common_redo,
+      hiddenUntilTyped: true,
       when: () => bridge.historyDepth().redo > 0,
       run: () => {
         bridge.focused()?.history()?.redo();
@@ -454,6 +495,7 @@ const importCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "export.word",
       title: m.word_export_command,
+      hiddenUntilTyped: true,
       when: hasBook,
       run: () => {
         const book = bridge.focused();
@@ -536,6 +578,7 @@ const chapterCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "editor.chapter.next",
       title: m.command_clip_to_next_chapter,
+      palette: false,
       when: () => hasBook() && bridge.chapterCount() > 0,
       run: () => {
         const count = bridge.chapterCount();
@@ -548,6 +591,7 @@ const chapterCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "editor.chapter.previous",
       title: m.command_clip_to_previous_chapter,
+      palette: false,
       when: () => hasBook() && bridge.chapterCount() > 0,
       run: () => {
         const count = bridge.chapterCount();
@@ -560,6 +604,7 @@ const chapterCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "editor.chapter.whole",
       title: m.command_show_the_whole_book,
+      palette: false,
       when: () => hasBook() && bridge.chapter() !== null,
       run: () => {
         bridge.setChapter(null);
@@ -574,6 +619,7 @@ const findingCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "findings.next",
       title: m.command_next_finding,
+      palette: false,
       keys: "Alt-F8",
       when: hasProject,
       run: () => {
@@ -584,6 +630,7 @@ const findingCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "findings.previous",
       title: m.command_previous_finding,
+      palette: false,
       keys: "Alt-Shift-F8",
       when: hasProject,
       run: () => {
@@ -594,50 +641,25 @@ const findingCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "findings.applyFix",
       title: m.command_apply_the_offered_fix,
+      palette: false,
       when: hasProject,
       run: () => {
         bridge.applyFix();
       },
     }),
-
-    registerCommand({
-      id: "git.commit",
-      title: m.command_record_a_version,
-      when: hasProject,
-      run: () => {
-        void bridge.navigate({
-          to: "/project/$slug/history",
-          params: { slug: bridge.slug() },
-          search: { review: true },
-        });
-      },
-    }),
   ];
 };
 
-const remoteCommands = (bridge: ShellBridge) => {
-  const { services } = bridge;
-  return [
-    registerCommand({
-      id: "remote.login",
-      title: m.command_sign_in_to_the_cloud,
-      run: () => {
-        const host = contentHostFor(services.settings);
-        if (host === null) {
-          bridge.report(m.command_no_wacs_server_is_set());
-          return;
-        }
-        const project = bridge.project();
-        if (project === undefined) {
-          void bridge.navigate({ to: "/projects" });
-          return;
-        }
-        void bridge.navigate({ to: "/project/$slug", params: { slug: bridge.slug() } });
-        bridge.report(m.command_sign_in_to_host_from({ host }));
-      },
-    }),
-  ];
-};
+// The Account popover is the one sign-in; it says so itself when this build has no server.
+const remoteCommands = (bridge: ShellBridge) => [
+  registerCommand({
+    id: "remote.login",
+    title: m.command_sign_in_to_the_cloud,
+    run: () => {
+      bridge.openAccount();
+    },
+  }),
+];
 
 const syncCommands = (bridge: ShellBridge, h: Helpers) => {
   const { hasProject } = h;
@@ -654,6 +676,8 @@ const syncCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "remote.push",
       title: m.common_send_my_changes,
+      // Sending goes through the full screen (the sync popover's Send); not in the palette.
+      palette: false,
       // An upload without a WACS sign-in always fails, so it is not offered.
       when: () => hasProject() && syncWatch.sync(bridge.project()?.root)?.reading.signedIn === true,
       run: () => {
@@ -706,36 +730,48 @@ const insertCommands = (h: Helpers) => {
       "Mod-Shift-n",
       "insert.footnote",
     ),
+    // Tables are not used in the projects Sefer serves; the editor still binds them.
     insertion(
       "editor.table.rowAbove",
       m.command_table_insert_row_above,
       undefined,
       "table.rowAbove",
+      false,
     ),
     insertion(
       "editor.table.rowBelow",
       m.command_table_insert_row_below,
       undefined,
       "table.rowBelow",
+      false,
     ),
-    insertion("editor.table.deleteRow", m.command_table_delete_row, undefined, "table.deleteRow"),
+    insertion(
+      "editor.table.deleteRow",
+      m.command_table_delete_row,
+      undefined,
+      "table.deleteRow",
+      false,
+    ),
     insertion(
       "editor.table.columnBefore",
       m.command_table_insert_column_before,
       undefined,
       "table.columnBefore",
+      false,
     ),
     insertion(
       "editor.table.columnAfter",
       m.command_table_insert_column_after,
       undefined,
       "table.columnAfter",
+      false,
     ),
     insertion(
       "editor.table.deleteColumn",
       m.command_table_delete_column,
       undefined,
       "table.deleteColumn",
+      false,
     ),
   ];
 };
@@ -980,9 +1016,17 @@ const overlayProject = (
  * older than its text. One cross-book edit, so one Undo.
  */
 const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
+  // The palette's one way in; the three below are the dialog's own actions.
+  registerCommand({
+    id: "chapterLabels.open",
+    title: m.command_chapter_labels,
+    when: h.hasProject,
+    run: () => bridge.setChapterLabelsOpen(true),
+  }),
   registerCommand({
     id: "chapterLabels.standardize",
     title: m.command_standardize_chapter_labels,
+    palette: false,
     when: h.hasProject,
     run: (argument) => {
       if (!(argument instanceof Map)) return;
@@ -1016,6 +1060,7 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
   registerCommand({
     id: "chapterLabels.fix",
     title: m.command_fix_chapter_label,
+    palette: false,
     when: h.hasProject,
     run: (argument) => {
       if (typeof argument !== "object" || argument === null) return;
@@ -1065,6 +1110,7 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
   registerCommand({
     id: "chapterLabels.removeKept",
     title: m.command_remove_kept_chapter_labels,
+    palette: false,
     when: h.hasProject,
     run: (argument) => {
       const given: unknown =
@@ -1118,6 +1164,7 @@ const bookNameCommands = (bridge: ShellBridge, h: Helpers) => [
   registerCommand({
     id: "bookNames.save",
     title: m.command_save_book_names,
+    palette: false,
     when: h.hasProject,
     run: (argument) => {
       if (!(argument instanceof Map)) return;

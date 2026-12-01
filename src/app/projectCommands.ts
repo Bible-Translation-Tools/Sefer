@@ -106,6 +106,7 @@ export const registerProjectCommands = (bridge: ProjectCommandsBridge): (() => v
     registerCommand({
       id: "project.rename",
       title: m.command_rename_project,
+      hiddenUntilTyped: true,
       when: open,
       run: () => {
         const root = bridge.root();

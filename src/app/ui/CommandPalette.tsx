@@ -3,7 +3,7 @@ import { createMemo, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 
-import { availableCommands, runCommand } from "../commands";
+import { availableCommands, findCommand, runCommand } from "../commands";
 import { useShell } from "../ProjectContext";
 import { CommandMenu, type CommandRow } from "./primitives";
 
@@ -22,22 +22,25 @@ const words = (text: string): readonly string[] =>
 const GO_TO = "palette:go-to";
 
 /**
- * Mod-k. Commands by title; the settings commands (`hiddenUntilTyped`) only
- * once two letters are typed, matched at word starts against their title and
- * keywords; and "Go to Psalms 23" for a reference typed, pinned first, when no
- * plain command matches. Enter runs the first row showing.
+ * Mod-k. Commands by title; the `hiddenUntilTyped` ones (Undo, most settings)
+ * only once two letters are typed, matched at word starts against their title
+ * and keywords; never a `palette: false` one, whose chord still works; and
+ * "Go to Psalms 23" for a reference typed, pinned first, when no plain command
+ * matches. Enter runs the first row showing. A row with a state (a switch,
+ * segments) runs and stays: the palette stays open and the row redraws.
  */
 export function CommandPalette(props: PaletteProps) {
   const shell = useShell();
   const [query, setQuery] = createSignal("", { name: "paletteQuery" });
 
   const plain = (command: Commands[number]): boolean =>
+    command.palette !== false &&
     command.hiddenUntilTyped !== true &&
     command.title().toLowerCase().includes(query().trim().toLowerCase());
 
   // After the place, so a reference typed is not shadowed by a setting that shares a word.
   const typed = (command: Commands[number]): boolean => {
-    if (command.hiddenUntilTyped !== true) return false;
+    if (command.hiddenUntilTyped !== true || command.palette === false) return false;
     const wanted = words(query());
     if (wanted.join("").length < 2) return false;
     const held = words([command.title(), ...(command.keywords?.() ?? [])].join(" "));
@@ -55,12 +58,16 @@ export function CommandPalette(props: PaletteProps) {
 
   const rows = createMemo((): readonly CommandRow[] => {
     const found = place();
-    const commands = availableCommands();
-    const row = (command: Commands[number]): CommandRow => ({
-      value: command.id,
-      title: command.title(),
-      ...(command.keys === undefined ? {} : { keys: command.keys }),
-    });
+    const commands = availableCommands().filter((command) => command.palette !== false);
+    const row = (command: Commands[number]): CommandRow => {
+      const state = command.state?.();
+      return {
+        value: command.id,
+        title: command.title(),
+        ...(command.keys === undefined ? {} : { keys: command.keys }),
+        ...(state === undefined ? {} : { state }),
+      };
+    };
     return [
       ...(found === undefined
         ? []
@@ -84,6 +91,23 @@ export function CommandPalette(props: PaletteProps) {
   };
 
   const run = (value: string): void => {
+    const state = findCommand(value)?.state?.();
+    if (state?.kind === "segments") {
+      // "dark" then Enter means Dark, not the option after the one in force.
+      const wanted = words(query());
+      const named = state
+        .options()
+        .find((option) =>
+          wanted.every((word) => words(option.label).some((held) => held.startsWith(word))),
+        );
+      if (named !== undefined && wanted.length > 0) state.choose(named.value);
+      else runCommand(value);
+      return;
+    }
+    if (state?.kind === "switch") {
+      runCommand(value);
+      return;
+    }
     const found = place();
     props.onClose();
     setQuery("");
@@ -104,6 +128,7 @@ export function CommandPalette(props: PaletteProps) {
       query={query()}
       onQuery={setQuery}
       onRun={run}
+      withValue={(setting, action) => m.palette_setting_action({ setting, action })}
     />
   );
 }

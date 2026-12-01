@@ -1,4 +1,8 @@
 import { Schema } from "effect";
+import Moon from "lucide-solid/icons/moon";
+import Sun from "lucide-solid/icons/sun";
+import SunMoon from "lucide-solid/icons/sun-moon";
+import type { Component } from "solid-js";
 
 import { PRODUCERS, SEVERITIES } from "#core/findings/filter";
 import type { SettingKey, SettingsService } from "#core/host/settings";
@@ -51,7 +55,17 @@ export interface NumberSetting extends Described {
 export interface ChoiceSetting extends Described {
   readonly kind: "choice";
   readonly key: SettingKey<string>;
-  readonly options: readonly { readonly value: string; readonly label: string }[];
+  /**
+   * `icon` and `swatch` are for the command palette, which draws a short
+   * choice in its row (`settingCommands.ts`): an icon, or the two colours of a
+   * diff palette, instead of the label.
+   */
+  readonly options: readonly {
+    readonly value: string;
+    readonly label: string;
+    readonly icon?: Component<{ readonly size?: number }>;
+    readonly swatch?: string;
+  }[];
   /** A sample drawn under the row that shows the choice in force. */
   readonly preview?: "diff";
   /** A dropdown instead of the segmented toggle, for a list that grows (languages). */
@@ -268,9 +282,9 @@ const appearanceRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     kind: "choice",
     group: "appearance",
     options: [
-      { value: "system", label: m.settings_system() },
-      { value: "light", label: m.settings_light() },
-      { value: "dark", label: m.settings_dark() },
+      { value: "system", label: m.settings_system(), icon: SunMoon },
+      { value: "light", label: m.settings_light(), icon: Sun },
+      { value: "dark", label: m.settings_dark(), icon: Moon },
     ],
   },
   {
@@ -308,8 +322,8 @@ const diffRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     kind: "choice",
     group: "appearance",
     options: [
-      { value: "standard", label: m.settings_red_and_green() },
-      { value: "blue-orange", label: m.settings_blue_and_orange() },
+      { value: "standard", label: m.settings_red_and_green(), swatch: "standard" },
+      { value: "blue-orange", label: m.settings_blue_and_orange(), swatch: "blue-orange" },
     ],
   },
   {

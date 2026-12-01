@@ -5,7 +5,7 @@ export { Checkbox } from "./Checkbox";
 export { PageDoor } from "./pageLeading";
 export { cx } from "./cx";
 export { DelayedSpinner, PENDING_MS } from "./DelayedSpinner";
-export { CommandMenu, type CommandRow } from "./CommandMenu";
+export { CommandMenu, type CommandRow, type RowOption, type RowState } from "./CommandMenu";
 export { Dialog } from "./Dialog";
 export { EmptyState } from "./EmptyState";
 export { IconButton } from "./IconButton";
