@@ -42,16 +42,13 @@ export function createFindTriggers(inputs: TriggersInputs) {
     },
   );
 
+  // A string, and nothing read off the URL: an array is new on every run, and
+  // reading `scope()` re-ran this on every navigation. Then `commit` read the
+  // box's text before the effect above had set it to the new `q`, sent the old
+  // one back to the URL, and the two `q`s chased each other forever.
   let toggled = false;
   createEffect(
-    () => [
-      matchCase(),
-      matchAccents(),
-      wholeWord(),
-      regex(),
-      markup(),
-      scope() === "custom" ? custom() : 0,
-    ],
+    () => JSON.stringify([matchCase(), matchAccents(), wholeWord(), regex(), markup(), custom()]),
     () => {
       if (!toggled) {
         toggled = true;
