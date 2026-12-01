@@ -41,6 +41,9 @@ left out.
 - [Import from Word or LibreOffice](./import-document.md): a `.docx` or `.odt`
   into the open book, previewed, one Undo. The fixture is enough with a
   generated document.
+- [Settings from the palette](./settings-from-the-palette.md): any setting by
+  typing part of its name, switches, choices, and the rows that open Settings.
+  The fixture is enough.
 
 Not mapped yet: Findings, Key terms (`/terms`), Suggestions, Cloud sync
 (needs a WACS account), import from a folder or zip, the character inventory.

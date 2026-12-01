@@ -31,6 +31,7 @@ import { createLocation, type Location } from "./location";
 import { watchOnboarding } from "./onboarding";
 import { registerProjectCommands } from "./projectCommands";
 import { composeServices, fixtureRequested, type Services } from "./services";
+import { registerSettingCommands } from "./settingCommands";
 import { shellKeys, type LastLocation } from "./settings";
 import { createFindingsNav } from "./shell/findingsNav";
 import { createLifecycle } from "./shell/lifecycle";
@@ -477,6 +478,7 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
   };
 
   onCleanup(registerShellCommands(bridge));
+  onCleanup(registerSettingCommands(bridge));
   onCleanup(
     registerProjectCommands({
       services,

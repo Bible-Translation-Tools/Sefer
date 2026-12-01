@@ -49,6 +49,14 @@ export interface CommandSpec {
   readonly run: (argument?: unknown) => CommandResult;
   readonly when?: () => boolean;
   readonly keys?: string;
+  /**
+   * Left out of the palette's list until the query is two letters or more and
+   * every word of it begins a word of the title or `keywords`, in any order:
+   * the settings commands (`settingCommands.ts`), too many to list unasked.
+   */
+  readonly hiddenUntilTyped?: boolean;
+  /** More words such a command is found by, said in the language of the moment. */
+  readonly keywords?: () => readonly string[];
 }
 
 export interface Command extends CommandSpec {
@@ -327,7 +335,7 @@ const paletteCommands = (bridge: ShellBridge) => {
 };
 
 /** Settings under the open project, or `/settings` when none is open. */
-const openSettings = (bridge: ShellBridge): void => {
+export const openSettings = (bridge: ShellBridge): void => {
   if (bridge.slug() === "") void bridge.navigate({ to: "/settings" });
   else void bridge.navigate({ to: "/project/$slug/settings", params: { slug: bridge.slug() } });
 };
