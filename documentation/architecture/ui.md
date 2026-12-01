@@ -132,7 +132,8 @@ import from the directory, never from a file inside it.
 | `EmptyState`         | `icon`, `title`, `description`, one `action`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `DelayedSpinner`     | No props. Any wait: blank for `PENDING_MS` (750ms), then a spinner, never a word.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `createHeld`         | `createHeld(question, load, same?)` → `{ value, answered, failure, late }`. The ONE way a pane consumes a resource handle: a new question interrupts the Effect in flight, the last answer stays on screen undimmed, `answered` is the question that answer is for (label with it, not with the live question), `failure` is the typed error or a `HeldDefect` when the load died, and `late` turns true after `PENDING_MS` for a `DelayedSpinner`. A pane that wrote its own loading state would flicker differently from the next. |
-| `FilterList`         | `items`, `match(item, query)`, `key`, `children(item)`, `onPick`, `current`, `placeholder`, `label`, and optionally `onQuery` (what was typed, for a caller that searches elsewhere) and `searching` (says "Searching…" rather than "Nothing matches" while that runs). A list you can type at: a filter box that takes focus, arrows, Enter. The book and chapter pickers and the palette are its shape.                                                                                                                            |
+| `CommandMenu`        | `open`, `onClose`, `label`, `placeholder`, `empty`, `rows` (`{ value, title, keys?, testId? }`, in display order), `shows(value)` (the caller's visibility rule, ui-sdk's `filter`), `query`/`onQuery`, `onRun`. The command palette's frame: ui-sdk's Command in a modal dialog; Enter runs the highlighted row, the first showing until the arrows move.                                                                                                                                                                           |
+| `FilterList`         | `items`, `match(item, query)`, `key`, `children(item)`, `onPick`, `current`, `placeholder`, `label`, and optionally `onQuery` (what was typed, for a caller that searches elsewhere) and `searching` (says "Searching…" rather than "Nothing matches" while that runs). A list you can type at: a filter box that takes focus, arrows, Enter. The book and chapter pickers are its shape.                                                                                                                                            |
 | `VirtualList`        | `sections` (each a key plus keyed rows with a height estimate), `row(item, key)` — `item` is an ACCESSOR, because a row outlives the model it was built from — `pinned`, `focus`, `empty`, `role`, `ref(goTo)`: a section key goes to its first row, a row key to that row. A windowed list with no section headers: every card names its own place.                                                                                                                                                                                 |
 | `toasts` + `Toaster` | `info`/`success`/`error`/`progress`/`update`/`advance`/`dismiss`, the one facade over ui-sdk's toast queue; `<Toaster />` is the region, mounted once in `src/routes/_app.tsx`.                                                                                                                                                                                                                                                                                                                                                      |
 
@@ -195,6 +196,17 @@ What has moved, and what each one kept:
   came from. A popover or tooltip opened inside stacks above it by opening
   later. The toaster is a `persistentElements` entry, so its buttons stay
   usable while a dialog is open.
+- **The command palette** (`CommandMenu`, used by `src/app/ui/CommandPalette.tsx`)
+  — ui-sdk's Command inside a modal ui-sdk dialog, so it is in the top layer
+  like every other popup instead of a `fixed` overlay below them. What shows
+  is still ours: the palette lists "Go to Psalms 23" first when the query
+  reads as a reference and no plain command matches, then the commands whose
+  title contains the query, then the settings commands (`hiddenUntilTyped`)
+  once two letters are typed, matched at word starts against title and
+  keywords. That rule is Command's custom `filter`; the rows keep the order
+  they are listed in. Shortcuts show through `CommandShortcut` (⌘⇧S, not
+  `Mod-Shift-s`) and are never bound there, since the app's key handler
+  already runs them.
 - **`toasts` and `Toaster`** — `toasts.*` is still the only way to post one,
   over a ui-sdk queue of our own (`createToaster()`, not ui-sdk's shared
   `toast`). `progress` is a `loading` toast (a spinner, no timer); `update`
@@ -247,7 +259,7 @@ The rules it keeps:
   copies and the components throw.
 - **Popups use the browser's top layer**, not a portal and a z-index. A
   tooltip inside a popover, or a popover inside a dialog, stacks by open
-  order; a hand-rolled `fixed` overlay (the palette, the line menu) sits
+  order; a hand-rolled `fixed` overlay (the line menu's frame, the Cmd+F find box) sits
   below any open ui-sdk popup.
 
 Before writing one, read `node_modules/@ui-sdk/solid/docs/llms.txt`, and each
