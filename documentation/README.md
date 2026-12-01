@@ -28,7 +28,7 @@ This folder holds durable project guidance for humans and agents. Root `AGENTS.m
 - How edits reach the file on their own (autosave) and when a version is recorded: [review](./architecture/review.md), "Save".
 - Comparing against the saved baseline or running one command across books: [diff and multibook](./architecture/diff-and-multibook.md).
 - Asking "where in scripture": what somebody typed, the place it means, and where it is in one text: [location](./architecture/location.md).
-- Finding text across the project, and Replace all behind its Advanced setting: [search](./architecture/search.md).
+- Finding text across the project, and replacing one clicked result at a time: [search](./architecture/search.md).
 - Committing receipts, reading history, project admin: [git](./architecture/git.md).
 - Sharing a project online, reading the two clocks, or deciding what a Receive would change: [cloud sync](./architecture/sync.md).
 - Composing the services, adding a command, a route, or a design token: [application shell](./architecture/shell.md).

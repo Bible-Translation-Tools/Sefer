@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/solid-router";
 import SearchIcon from "lucide-solid/icons/search";
-import { Show } from "solid-js";
+import { Show, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 import { useShell } from "#app/ProjectContext";
@@ -11,18 +11,19 @@ import { createFindExpect } from "#app/ui/find/createFindExpect";
 import { createFindMatches } from "#app/ui/find/createFindMatches";
 import { createFindPairing } from "#app/ui/find/createFindPairing";
 import { createFindQuery } from "#app/ui/find/createFindQuery";
-import { createFindReplace } from "#app/ui/find/createFindReplace";
 import { createFindResults } from "#app/ui/find/createFindResults";
 import { createFindSearch } from "#app/ui/find/createFindSearch";
 import { createFindSources } from "#app/ui/find/createFindSources";
 import { createFindTriggers } from "#app/ui/find/createFindTriggers";
 import { FindExpectCard } from "#app/ui/find/FindExpectCard";
-import { FindReplaceCard } from "#app/ui/find/FindReplaceCard";
 import { FindScopeRow } from "#app/ui/find/FindScopeRow";
 import { FindSearchBar } from "#app/ui/find/FindSearchBar";
 import type { FindSearch, Scope } from "#app/ui/find/helpers";
-import { Card, EmptyState, PanelHeader } from "#app/ui/primitives";
+import { replaceMatches } from "#app/ui/find/replace";
+import type { CardAction } from "#app/ui/multibuffer/CardAction";
+import { Card, EmptyState, Input, PanelHeader } from "#app/ui/primitives";
 import { ShellGate } from "#app/ui/ShellGate";
+import type { Excerpt } from "#core/excerpts/excerpts";
 
 type Params = ReturnType<typeof Route.useSearch>;
 
@@ -48,7 +49,6 @@ function createFindModel(
   const sources = createFindSources({ shell, scope, rerunHelps: () => void search.run() });
   const books = createFindBooks({ shell, scope, markup: query.markup });
   const search = createFindSearch({ shell, scope, query, results, sources, books });
-  const replace = createFindReplace({ shell, scope, query, results, books, run: search.run });
   const { commit } = createFindTriggers({
     asked,
     scope,
@@ -82,9 +82,37 @@ function createFindModel(
 
   const mode = (): "regular" | "usfm" => (shell.mode() === "usfm" ? "usfm" : "regular");
 
+  // The default replace term: nothing changes until a result's own Replace is clicked.
+  const [replacement, setReplacement] = createSignal("", { name: "findReplacement" });
+  const replaces = (): boolean => scope() !== "reference" && scope() !== "helps";
+  const replaceResult = (excerpt: Excerpt): void => {
+    const mine = results
+      .hits()
+      .filter(
+        (hit) =>
+          hit.bookId === excerpt.bookId &&
+          excerpt.hits.some((own) => own.from === hit.from && own.to === hit.to),
+      );
+    if (mine.length > 0 && replaceMatches(shell, mine, replacement()))
+      search.retake(excerpt.bookId);
+  };
+  const replaceActions = (excerpt: Excerpt): readonly CardAction[] =>
+    replacement() === "" || !replaces()
+      ? []
+      : [
+          {
+            kind: "button",
+            id: "replace",
+            label: m.find_replace_with_term({ replacement: replacement() }),
+            emphasis: "secondary",
+            onPress: () => replaceResult(excerpt),
+          },
+        ];
+
   const card = excerptCard(
     { kind: "steps", step: feed.expand },
     { kind: "editor", to: feed.openInEditor },
+    { actions: replaceActions },
   );
 
   return {
@@ -97,7 +125,9 @@ function createFindModel(
     results,
     sources,
     books,
-    replace,
+    replacement,
+    setReplacement,
+    replaces,
     commit,
     expect,
     feedHits,
@@ -118,6 +148,15 @@ function FindControls(props: { readonly model: FindModel }) {
     <Card>
       <div class="flex flex-col gap-3">
         <FindSearchBar query={props.model.query} commit={props.model.commit} />
+        <Show when={props.model.replaces()}>
+          <Input
+            data-testid="find-replacement"
+            aria-label={m.find_replace_with()}
+            placeholder={m.find_replace_placeholder()}
+            value={props.model.replacement()}
+            onInput={(event) => props.model.setReplacement(event.currentTarget.value)}
+          />
+        </Show>
         <FindScopeRow
           shell={props.model.shell}
           scope={props.model.scope}
@@ -142,20 +181,6 @@ function FindNotices(props: { readonly model: FindModel }) {
           params={props.model.params}
           updateSearch={props.model.updateSearch}
           expect={props.model.expect}
-        />
-      </Show>
-
-      <Show
-        when={
-          props.model.replace.replaceEnabled() &&
-          props.model.scope() !== "reference" &&
-          props.model.scope() !== "helps"
-        }
-      >
-        <FindReplaceCard
-          scope={props.model.scope}
-          results={props.model.results}
-          replace={props.model.replace}
         />
       </Show>
 

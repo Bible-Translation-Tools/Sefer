@@ -123,8 +123,6 @@ export interface ShellKeys {
   readonly preferChapterView: SettingKey<boolean>;
   readonly lineByLine: SettingKey<boolean>;
   readonly annotateEmptyParagraphs: SettingKey<boolean>;
-  /** Enables the destructive multi-match action in Find. */
-  readonly enableReplaceAll: SettingKey<boolean>;
   readonly showGatewayProjects: SettingKey<boolean>;
   /** Tech and project manager mode: the Writer migration screens, which are slow and confusing for a translator. */
   readonly techMode: SettingKey<boolean>;
@@ -204,7 +202,6 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
       Schema.Boolean,
       true,
     ),
-    enableReplaceAll: settings.register("find.enableReplaceAll", Schema.Boolean, false),
     showGatewayProjects: settings.register("projects.showGateways", Schema.Boolean, false),
     techMode: settings.register("shell.techMode", Schema.Boolean, false),
     excerptContext: settings.register("excerpts.context", Schema.Number, 0),
@@ -445,13 +442,6 @@ const advancedRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     max: 10000,
     step: 100,
     unit: "ms",
-  },
-  {
-    key: keys.enableReplaceAll,
-    label: m.settings_enable_replace_all(),
-    description: m.settings_allow_find_to_replace_every(),
-    kind: "boolean",
-    group: "advanced",
   },
   {
     key: keys.showGatewayProjects,

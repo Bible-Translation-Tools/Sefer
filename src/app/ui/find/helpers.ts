@@ -32,12 +32,6 @@ export interface Over {
   readonly text?: string;
 }
 
-export interface ReplacePreview {
-  readonly signature: string;
-  readonly hits: readonly Search.Hit[];
-  readonly insert: string;
-}
-
 export const fileName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 
 export const verseKeys = (address: Address): readonly string[] => {

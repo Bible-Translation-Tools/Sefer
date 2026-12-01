@@ -527,7 +527,7 @@ const isFresh = (hit: Hit, book: Book): boolean =>
 const stale = (description: string): Refusal =>
   new Refusal({ rule: "search.replace", reason: "Stale", description });
 
-export const planReplace = (
+const planReplace = (
   book: Book,
   hits: readonly Hit[],
   insert: string,

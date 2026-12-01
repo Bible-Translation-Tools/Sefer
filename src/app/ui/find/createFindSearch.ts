@@ -143,12 +143,11 @@ function scanBooks(inputs: SearchInputs, scan: Scan): void {
 function createRun(inputs: SearchInputs, readings: Scan["readings"]) {
   const { shell, scope, results, sources, books: bookScopes } = inputs;
   const { markup, query } = inputs.query;
-  const { setSearched, setPreview, searched } = results;
+  const { setSearched, searched } = results;
   let latest = 0;
   return async (over?: Over): Promise<void> => {
     const generation = (latest += 1);
     const previous = untrack(searched);
-    setPreview(undefined);
     setSearched("");
     const project = shell.project();
     if (project === undefined) return;

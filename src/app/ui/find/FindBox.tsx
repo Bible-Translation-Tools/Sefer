@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/solid-router";
 import type { BookEditorMount, EditorBook } from "@wycliffeassociates/sefer-editor";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
-import * as TextResult from "@wycliffeassociates/sefer-text/result";
 import { Result } from "effect";
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import ChevronUp from "lucide-solid/icons/chevron-up";
@@ -14,8 +13,9 @@ import { useShell } from "#app/ProjectContext";
 import { createFreshReadings, createReadings, type Readings } from "#core/search/reading";
 import * as Search from "#core/search/search";
 
-import { Button, IconButton, Input, toasts } from "../primitives";
+import { Button, IconButton, Input } from "../primitives";
 import { findBox } from "./findState";
+import { replaceMatches } from "./replace";
 
 const WIDTH = 360;
 const MARGIN = 16;
@@ -332,15 +332,8 @@ export function FindBox(props: {
       goTo(current);
       return;
     }
-    const book = shell.project()?.book(hit.bookId);
-    if (book === undefined) return;
     const insert = findBox.replacement();
-    const done = Search.replaceInBook(book, [hit], insert);
-    if (TextResult.isFailure(done)) {
-      toasts.error({ title: m.find_box_replace_refused() });
-      return;
-    }
-    shell.changed({ kind: "book.apply", books: [hit.bookId] });
+    if (!replaceMatches(shell, [hit], insert)) return;
     // The new words stay in the list, highlighted, so going back shows what changed.
     const shift = insert.length - (hit.to - hit.from);
     findBox.setReplaced((held) => [

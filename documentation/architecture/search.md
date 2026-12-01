@@ -68,9 +68,12 @@ A resource that is not scripture — Translation Notes today — is searched by 
 
 ## Replace
 
-Find offers Replace all behind the Advanced setting `find.enableReplaceAll`, off by default. The user enters literal replacement text, previews the scope and count, then explicitly applies. `src/app/ui/find/createFindReplace.ts` preflights every book with `planReplace`, then loops the books itself, one `replaceInBook` each, and reports the actual count if a later book refuses. Reference searches are read-only.
+There is no Replace all, and no setting that turns one on (the product owner's rule, 2026-12-01): nothing is replaced that the person did not click on. Both doors share one function, `replaceMatches` (`src/app/ui/find/replace.ts`): `replaceInBook` on the clicked matches of one book, `shell.changed`, and a toast when a match runs across markup.
 
-- `planReplace(book, hits, insert) → readonly Change[] | null` — the change list for several hits of **one** book, in before-text coordinates and ascending order. `null` when the plan cannot be made: no hits, a hit from another book, a moved stamp, two overlapping hits, or a hit that spans markup.
+- The Cmd+F box replaces its current match, one at a time.
+- `/find` has a **replace term** field under the query. While it holds text, each result card offers **Replace with “…”**, which replaces that card's own matches; the search is then retaken for that book, so the card drops out. Reference searches are read-only and show no field.
+
+- `planReplace(book, hits, insert) → readonly Change[] | null` (internal to `replaceInBook`) — the change list for several hits of **one** book, in before-text coordinates and ascending order. `null` when the plan cannot be made: no hits, a hit from another book, a moved stamp, two overlapping hits, or a hit that spans markup.
 - `replaceInBook(book, hits, insert) → Result<Receipt, Refusal>` — applies that plan as a single edit, or refuses `Refusal { rule: "search.replace", reason: "Stale" }`.
 
 Every replacement goes through `book.apply(changes, "replace", UNTRUSTED)` — the one write path. Search does not judge markup: an untrusted replacement is examined by the editing phases exactly like a keystroke, so one that would break markup comes back as their `Refusal`.
