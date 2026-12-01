@@ -133,7 +133,8 @@ import from the directory, never from a file inside it.
 | `DelayedSpinner`     | No props. Any wait: blank for `PENDING_MS` (750ms), then a spinner, never a word.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `createHeld`         | `createHeld(question, load, same?)` → `{ value, answered, failure, late }`. The ONE way a pane consumes a resource handle: a new question interrupts the Effect in flight, the last answer stays on screen undimmed, `answered` is the question that answer is for (label with it, not with the live question), `failure` is the typed error or a `HeldDefect` when the load died, and `late` turns true after `PENDING_MS` for a `DelayedSpinner`. A pane that wrote its own loading state would flicker differently from the next. |
 | `CommandMenu`        | `open`, `onClose`, `label`, `placeholder`, `empty`, `rows` (`{ value, title, keys?, testId? }`, in display order), `shows(value)` (the caller's visibility rule, ui-sdk's `filter`), `query`/`onQuery`, `onRun`. The command palette's frame: ui-sdk's Command in a modal dialog; Enter runs the highlighted row, the first showing until the arrows move.                                                                                                                                                                           |
-| `FilterList`         | `items`, `match(item, query)`, `key`, `children(item)`, `onPick`, `current`, `placeholder`, `label`, and optionally `onQuery` (what was typed, for a caller that searches elsewhere) and `searching` (says "Searching…" rather than "Nothing matches" while that runs). A list you can type at: a filter box that takes focus, arrows, Enter. The book and chapter pickers are its shape.                                                                                                                                            |
+| `MultiSelect`        | `items`, `key`, `children(item)` (the row, with its count), `selected`, `onToggle`, `onSelectMany` (the "Select all" row), `label`, `summary` (the trigger's "all" / "3 of 19"), `narrowed`, `match` (the filter box), `placeholder`, `single`, `look` chip/field, `trigger` (a field's text), `testId`, `empty`. A pick-list in a popup: a drawn checkbox per row, the filter box focused on open.                                                                                                                                  |
+| `FilterList`         | `items`, `match(item, query)`, `key`, `children(item)`, `onPick`, `current`, `placeholder`, `label`, and optionally `onQuery` (what was typed, for a caller that searches elsewhere) and `searching` (says "Searching…" rather than "Nothing matches" while that runs). A list you can type at: a filter box that keeps focus, arrows move a highlight, Enter picks. The book and chapter pickers are its shape.                                                                                                                     |
 | `VirtualList`        | `sections` (each a key plus keyed rows with a height estimate), `row(item, key)` — `item` is an ACCESSOR, because a row outlives the model it was built from — `pinned`, `focus`, `empty`, `role`, `ref(goTo)`: a section key goes to its first row, a row key to that row. A windowed list with no section headers: every card names its own place.                                                                                                                                                                                 |
 | `toasts` + `Toaster` | `info`/`success`/`error`/`progress`/`update`/`advance`/`dismiss`, the one facade over ui-sdk's toast queue; `<Toaster />` is the region, mounted once in `src/routes/_app.tsx`.                                                                                                                                                                                                                                                                                                                                                      |
 
@@ -207,6 +208,27 @@ What has moved, and what each one kept:
   they are listed in. Shortcuts show through `CommandShortcut` (⌘⇧S, not
   `Mod-Shift-s`) and are never bound there, since the app's key handler
   already runs them.
+- **`MultiSelect`** — ui-sdk's Select, `multiple` unless `single`, with a
+  search field (`SelectInput`) when there is a `match` and a "Select all"
+  row (`SelectSelectAll`) when there is an `onSelectMany`. The Findings
+  "Codes" picker is the shape every multi-select keeps: the filter box takes
+  focus on open (ui-sdk would put it on the first chosen row, and there every
+  row starts chosen, so the primitive focuses the box once the popup is up),
+  each row a drawn checkbox (`CheckMark`) and the caller's count badge, a
+  summary on the trigger. "Select all" picks every row the filter shows and,
+  once they are all picked, reads "Clear all" and clears them; the caller
+  gets the whole selection after it (`onSelectMany`), because picking rows
+  one by one would read a selection Solid has not written yet. Producer,
+  Codes and Books (Findings and Find's custom books) all have it; Producer
+  and Findings' Books are listed by count like Codes. The two single pickers
+  (Book names, Find's source text) keep a plain check. A `field` trigger is
+  the Book names dialog's: the trigger is ui-sdk's own button, so a caller
+  hands it text, not a button of its own.
+- **`FilterList`** — ui-sdk's Command, inline: the filter is the caller's
+  `match`, Enter picks the highlighted row.
+- **The landing tables** (`WacsProjects`, `WriterLanguages`) stay ours: they
+  are sortable tables (rows and cells, sort headers) over `VirtualList`, and
+  ui-sdk's Listbox would make them options in a list and bring no windowing.
 - **`toasts` and `Toaster`** — `toasts.*` is still the only way to post one,
   over a ui-sdk queue of our own (`createToaster()`, not ui-sdk's shared
   `toast`). `progress` is a `loading` toast (a spinner, no timer); `update`

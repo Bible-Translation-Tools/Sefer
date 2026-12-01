@@ -1,9 +1,14 @@
 import type { JSX } from "@solidjs/web";
-import { For, Show, createMemo, createSignal } from "solid-js";
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@ui-sdk/solid/command";
+import { For, createMemo, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
-
-import { Input } from "./Input";
 
 export interface FilterListProps<T> {
   readonly items: readonly T[];
@@ -18,80 +23,63 @@ export interface FilterListProps<T> {
   readonly label: string;
 }
 
+/**
+ * A list you can type at, on ui-sdk's Command: the filter box keeps focus,
+ * the arrows move a highlight through the rows that match, Enter picks the
+ * highlighted one (the first until the arrows move). Which rows match is the
+ * caller's `match`, handed to Command as its `filter`; the rows keep their
+ * order.
+ */
 export function FilterList<T>(props: FilterListProps<T>) {
   const [query, setQuery] = createSignal("", { name: "filterListQuery" });
-  const [cursor, setCursor] = createSignal(0, { name: "filterListCursor" });
-
-  const shown = createMemo(() => {
-    const needle = query().trim();
-    return needle === "" ? props.items : props.items.filter((item) => props.match(item, needle));
-  });
+  const byKey = createMemo(() => new Map(props.items.map((item) => [props.key(item), item])));
 
   const retype = (value: string): void => {
     setQuery(value);
-    setCursor(0);
     props.onQuery?.(value.trim());
   };
 
-  const take = (item: T | undefined): void => {
-    if (item !== undefined) props.onPick(item, query().trim());
-  };
-
-  const keys = (event: KeyboardEvent): void => {
-    const rows = shown();
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setCursor((at) => Math.min(at + 1, rows.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setCursor((at) => Math.max(at - 1, 0));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      take(rows[cursor()]);
-    }
-  };
-
   return (
-    <div class="flex min-h-0 flex-col gap-2">
-      <Input
-        size="sm"
+    <Command
+      query={query()}
+      onQueryChange={(next) => retype(next)}
+      filter={(entry, text) => {
+        const item = byKey().get(String(entry.value));
+        return item !== undefined && (text.trim() === "" || props.match(item, text.trim()));
+      }}
+      autoHighlight
+      onAction={(value) => {
+        const item = byKey().get(value);
+        if (item !== undefined) props.onPick(item, query().trim());
+      }}
+      class="flex min-h-0 flex-col gap-2"
+    >
+      <CommandInput
         autofocus
         aria-label={props.label}
         placeholder={props.placeholder ?? m.common_filter()}
-        value={query()}
-        onInput={(event) => retype(event.currentTarget.value)}
-        onKeyDown={keys}
+        class="h-7 w-full shrink-0 rounded-md border border-surface-border bg-surface-primary px-2.5 text-smallest text-on-surface-primary transition-colors placeholder:text-on-surface-tertiary hover:border-brand/40 focus:border-brand focus:outline-none"
       />
-      <Show
-        when={shown().length > 0}
-        fallback={
-          <p class="px-2 py-3 text-center text-smallest text-on-surface-tertiary">
-            {props.searching === true
-              ? m.common_searching()
-              : m.common_nothing_matches_query({ query: query() })}
-          </p>
-        }
-      >
-        <ul class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-          <For each={shown()}>
-            {(item, index) => (
-              <li>
-                <button
-                  type="button"
-                  data-testid={`filter-row-${props.key(item)}`}
-                  data-current={props.key(item) === props.current ? "" : undefined}
-                  data-cursor={index() === cursor() ? "" : undefined}
-                  class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start text-small text-on-surface-primary transition-colors hover:bg-surface-secondary data-cursor:bg-surface-secondary data-current:bg-brand-light data-current:font-semibold data-current:text-brand"
-                  onMouseEnter={() => setCursor(index())}
-                  onClick={() => props.onPick(item, query().trim())}
-                >
-                  {props.children(item)}
-                </button>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-    </div>
+      <CommandEmpty class="hidden px-2 py-3 text-center text-smallest text-on-surface-tertiary data-empty:block">
+        {props.searching === true
+          ? m.common_searching()
+          : m.common_nothing_matches_query({ query: query() })}
+      </CommandEmpty>
+      <CommandList class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+        <For each={props.items}>
+          {(item) => (
+            <CommandItem
+              value={props.key(item)}
+              label={props.key(item)}
+              data-testid={`filter-row-${props.key(item)}`}
+              data-current={props.key(item) === props.current ? "" : undefined}
+              class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-start text-small text-on-surface-primary transition-colors data-current:bg-brand-light data-current:font-semibold data-current:text-brand data-highlighted:bg-surface-secondary"
+            >
+              {props.children(item)}
+            </CommandItem>
+          )}
+        </For>
+      </CommandList>
+    </Command>
   );
 }
