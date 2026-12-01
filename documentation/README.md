@@ -35,6 +35,7 @@ This folder holds durable project guidance for humans and agents. Root `AGENTS.m
 - Building a screen, a reusable component, or reaching for a colour: [the UI layer](./architecture/ui.md).
 - Writing any interface copy, or touching the interface language: [interface language](./architecture/i18n.md).
 - Prototyping a screen, deploying the design build, or pointing at a pixel and saying what is wrong with it: [the design surface](./architecture/design.md); the visual direction it works toward: [design direction](./architecture/design-direction.md); setting a designer's machine up: [designer setup](./agents/designer-setup.md).
+- Watching how Sefer is used, one short recorded clip per task, or recording one again after its screen changed: [clips](./clips/README.md). What volunteers check before V1: [volunteer testing](./volunteer-testing.md).
 - Finding a route that is only in dev builds, or what to show a product owner on the `dev` channel: [dev-only routes](./dev-only-routes.md).
 - Using shared product terms: [glossary](./glossary.md).
 - Adding logs, spans, or agent-visible runtime evidence: [observability shorthand](./architecture/observability.md).

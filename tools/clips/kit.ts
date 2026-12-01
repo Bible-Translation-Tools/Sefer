@@ -16,6 +16,12 @@ export interface Cue {
 export interface Clip {
   /** The file name and the chapter's id. */
   readonly name: string;
+  /**
+   * Which dev server the clip runs on. "fixture" (the default) is the plain
+   * dev server; "wacs" is the one `pnpm dev:wacs` starts, talking to the
+   * local WACS (`pnpm wacs:up`). Both start on `/projects?fixture=1`.
+   */
+  readonly server?: "fixture" | "wacs";
   /** The chapter's title in the stitched video. */
   readonly title: string;
   /**
@@ -38,6 +44,12 @@ export interface Kit {
   /** Circles the element (and dims the rest) for `ms`, without clicking. */
   ring(target: Target, ms?: number): Promise<void>;
   click(target: Target, waitAfterMs?: number): Promise<void>;
+  /** A right-click, for the editor's Line type menu. */
+  rightClick(target: Target, waitAfterMs?: number): Promise<void>;
+  /** Glides there and rests the real mouse on it, so hover popups open. */
+  hover(target: Target, waitAfterMs?: number): Promise<void>;
+  /** Opens the command palette (Ctrl/Cmd+K) and types into it; Enter is the caller's. */
+  palette(text: string): Promise<void>;
   type(target: Target, text: string): Promise<void>;
   key(name: string): Promise<void>;
   wait(ms: number): Promise<void>;
@@ -97,16 +109,39 @@ export const makeKit = (
     return found;
   };
 
-  const glide = async (target: Target): Promise<{ x: number; y: number }> => {
-    await overlay();
-    const b = await box(target);
-    const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    await page.evaluate(({ x, y }) => {
+  const moveCursor = (at: Point): Promise<void> =>
+    page.evaluate(({ x, y }) => {
       const cursor = document.getElementById("clip-cursor");
       if (cursor !== null)
         Object.assign(cursor.style, { left: `${String(x)}px`, top: `${String(y)}px` });
     }, at);
+
+  // Waits (up to 2 s) for the target to stop moving: a menu still opening
+  // or a group still expanding reports where it is passing through.
+  const centre = async (target: Target): Promise<Point> => {
+    let b = await box(target);
+    for (let tries = 0; tries < 20; tries++) {
+      await page.waitForTimeout(100);
+      const next = await box(target);
+      const still = Math.abs(next.x - b.x) + Math.abs(next.y - b.y) < 1;
+      b = next;
+      if (still) break;
+    }
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+
+  // Measured again once the cursor arrives: a menu that was still opening or
+  // a group still expanding has moved the target in the meantime.
+  const glide = async (target: Target): Promise<Point> => {
+    await overlay();
+    const first = await centre(target);
+    await moveCursor(first);
     await page.waitForTimeout(GLIDE_MS + 100);
+    const at = await centre(target);
+    if (Math.abs(at.x - first.x) + Math.abs(at.y - first.y) > 2) {
+      await moveCursor(at);
+      await page.waitForTimeout(GLIDE_MS);
+    }
     return at;
   };
 
@@ -161,9 +196,32 @@ export const makeKit = (
     async click(target, waitAfterMs = 900) {
       const at = await glide(target);
       await press("0.75");
-      await page.mouse.click(at.x, at.y);
+      // An element is clicked through Playwright, which finds it where it is
+      // now; only a bare point (a caret in the text) is clicked by position.
+      if (typeof target === "object" && "x" in target) await page.mouse.click(at.x, at.y);
+      else await locate(target).click();
       await press("1");
       await page.waitForTimeout(waitAfterMs);
+    },
+    async rightClick(target, waitAfterMs = 900) {
+      const at = await glide(target);
+      await press("0.75");
+      await page.mouse.click(at.x, at.y, { button: "right" });
+      await press("1");
+      await page.waitForTimeout(waitAfterMs);
+    },
+    async hover(target, waitAfterMs = 1500) {
+      const at = await glide(target);
+      await page.mouse.move(at.x, at.y);
+      await page.waitForTimeout(waitAfterMs);
+    },
+    async palette(text) {
+      await page.keyboard.press("ControlOrMeta+k");
+      const input = page.getByTestId("palette-input");
+      await input.waitFor();
+      await page.waitForTimeout(400);
+      await input.pressSequentially(text, { delay: KEY_DELAY_MS });
+      await page.waitForTimeout(700);
     },
     async type(target, text) {
       await kit.click(target, 200);
