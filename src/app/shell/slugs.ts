@@ -31,10 +31,8 @@ export const createSlugs = (
     return root === undefined ? "" : slugFor(root);
   };
 
-  const fixtureFor = (slug: string): string | undefined => {
-    const fixture = services.fixtureProject;
-    return fixture !== undefined && slugFor(fixture) === slug ? fixture : undefined;
-  };
+  const fixtureFor = (slug: string): string | undefined =>
+    services.fixtureRoots.find((root) => slugFor(root) === slug);
 
   const rootForSlug = (slug: string): string | undefined =>
     justMinted.get(slug) ?? services.settings.get(keys.projectSlugs)[slug] ?? fixtureFor(slug);

@@ -141,6 +141,8 @@ export interface Services {
    */
   readonly libraryRoot: string;
   readonly fixtureProject: string | undefined;
+  /** Every fixture project's root (empty without the fixture), for resolving a cold address. */
+  readonly fixtureRoots: readonly string[];
   readonly hostFacts: HostFacts;
   readonly logFiles: LogFiles;
   readonly dispose: () => Promise<void>;
@@ -447,6 +449,7 @@ export const composeServices = async (
     inMemoryTransfer:
       tauri === undefined ? inMemoryTransferFor(resolved.settings, build) : undefined,
     fixtureProject: fixture?.SMALL_NT_ROOT,
+    fixtureRoots: fixture?.fixtureRoots(projectsRoot) ?? [],
     hostFacts,
     logFiles,
     dispose: async () => {

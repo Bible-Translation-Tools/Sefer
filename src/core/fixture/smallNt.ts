@@ -33,6 +33,12 @@ export const FixtureFileSystemLive: Layer.Layer<FileSystem.FileSystem> =
  * projects folder, the English ULB New Testament with its seeded mistakes:
  * enough text for the checks that compare a place with the rest of the project.
  */
+/** Every project the fixture holds, so each can be opened straight from its address. */
+export const fixtureRoots = (projectsRoot: string): readonly string[] => [
+  SMALL_NT_ROOT,
+  `${projectsRoot}/${EN_ULB_SEEDED}`,
+];
+
 export const fixtureFileSystem = (projectsRoot: string): Layer.Layer<FileSystem.FileSystem> => {
   const ulb: Record<string, string> = {};
   for (const [name, text] of Object.entries(enUlbSeededFiles()))
