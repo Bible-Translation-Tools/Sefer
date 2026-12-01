@@ -981,7 +981,7 @@
   "history_first_version": "primeira versão",
   "history_no_versions_yet": "Nenhuma versão ainda.",
   "history_reading_the_history": "Lendo o histórico…",
-  "history_this_version_changed_no_books": "Esta versão não alterou o texto de nenhum livro.",
+  "history_this_version_changed_no_books": "Esta versão alterou apenas arquivos do projeto, como o manifesto ou as configurações, e não o texto de nenhum livro, então não há nada para mostrar aqui.",
   "history_history_is_read_from_the": "O histórico é lido do repositório do próprio projeto.",
   "history_this_version_when": "Esta versão · {when}",
   "history_before_it": "Antes dela",

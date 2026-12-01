@@ -1064,7 +1064,7 @@
   "history_first_version": "first version",
   "history_no_versions_yet": "No versions yet.",
   "history_reading_the_history": "Reading the history…",
-  "history_this_version_changed_no_books": "This version changed no book's text.",
+  "history_this_version_changed_no_books": "This version changed only project files, such as the manifest or settings, not the text of any book, so there is nothing to show here.",
   "history_history_is_read_from_the": "History is read from the project's own repository.",
   "history_this_version_when": "This version · {when}",
   "history_before_it": "Before it",
