@@ -21,18 +21,11 @@ allowBuilds:
   msgpackr-extract: false
   workerd: true
 # pnpm settings for this project (honored even for a single-package project —
-# this file marks the workspace root). The Solid packages release in lockstep
-# and templates track them closely; exclude the whole family from any
-# minimumReleaseAge policy so fresh Solid releases install immediately.
-#
-# NOTE: this exclusion is a temporary measure for the Solid 2.0 prerelease
-# cycle (frequent lockstep releases where new floors would otherwise fail
-# under an age policy). It should be removed once Solid 2.0 is stable —
-# at that point a caret range nearly always contains an age-satisfying
-# release and the policy can protect these packages like any other.
+# this file marks the workspace root). Solid 2.0 is stable, so the Solid family
+# is no longer excluded from pnpm's minimumReleaseAge: a caret range nearly
+# always holds an age-satisfying release, and the policy protects these
+# packages like any other.
 minimumReleaseAgeExclude:
-  - solid-js
-  - '@solidjs/*'
   - lucide-solid@1.46.0
   - ondine@0.0.3
   # Our own packages (scripture-kitchen and its galley), published from our own CI to our own
@@ -50,15 +43,15 @@ minimumReleaseAgeExclude:
 # is what actually makes it run.
 peerDependencyRules:
   allowedVersions:
-    "@corvu-next/dialog>solid-js": "2.0.0-rc.6"
-    "@corvu-next/dialog>@solidjs/web": "2.0.0-rc.6"
-    "@corvu-next/popover>solid-js": "2.0.0-rc.6"
-    "@corvu-next/popover>@solidjs/web": "2.0.0-rc.6"
-    "@corvu-next/resizable>solid-js": "2.0.0-rc.6"
-    "@corvu-next/resizable>@solidjs/web": "2.0.0-rc.6"
-    "@corvu-next/tooltip>solid-js": "2.0.0-rc.6"
-    "@corvu-next/tooltip>@solidjs/web": "2.0.0-rc.6"
-    "lucide-solid>solid-js": "2.0.0-rc.6"
+    "@corvu-next/dialog>solid-js": "^2.0.0"
+    "@corvu-next/dialog>@solidjs/web": "^2.0.0"
+    "@corvu-next/popover>solid-js": "^2.0.0"
+    "@corvu-next/popover>@solidjs/web": "^2.0.0"
+    "@corvu-next/resizable>solid-js": "^2.0.0"
+    "@corvu-next/resizable>@solidjs/web": "^2.0.0"
+    "@corvu-next/tooltip>solid-js": "^2.0.0"
+    "@corvu-next/tooltip>@solidjs/web": "^2.0.0"
+    "lucide-solid>solid-js": "^2.0.0"
 
 # isomorphic-git's merge-base walk ran on to the root once two tips met, so a
 # push of one commit read a migrated Bible's ~28,000 commits; the patch stops

@@ -84,7 +84,7 @@ signals, DOM measurement where CSS would do, deep prop drilling past
 `useComposition()`/`useShell()`, 700-line components that are three
 components. Read [Solid](../../../documentation/architecture/solid.md) and the
 [shell](../../../documentation/architecture/shell.md)'s single Solid/Book
-subscription rule; Solid 2 RC, not React — React habits (`useEffect`-shaped
+subscription rule; Solid 2, not React — React habits (`useEffect`-shaped
 code, destructured props) are the usual source.
 
 **Is it instrumented?** User actions and anything that can fail go through our

@@ -1,6 +1,6 @@
 # Working in Sefer
 
-Sefer is a local-first scripture editor whose source of truth is exact USFM text. It uses Solid 2 release-candidate packages, not React. Use pnpm.
+Sefer is a local-first scripture editor whose source of truth is exact USFM text. It uses Solid 2 (the stable 2.0.x line), not React. Use pnpm.
 
 Loadable skills live in `agents/skills/` (`.claude/skills` is a symlink to it):
 
