@@ -29,10 +29,6 @@
     // The Rust side registers the plugin for "reveal in Finder"; the JS
     // binding is installed ahead of the first screen that calls it.
     "@tauri-apps/plugin-opener",
-    // ui-sdk is installed ahead of the first primitive built on it (the plan
-    // in documentation/architecture/ui.md, "ui-sdk replaces corvu"). Delete
-    // this entry in the commit that first imports it from src/app/ui/primitives/.
-    "@ui-sdk/solid",
     // The desktop WebdriverIO runner: `wdio` is spawned as a binary by
     // tools/verify/desktopTest.ts, and the rest are named as strings in
     // e2e-desktop/wdio.conf.ts (runner, framework, reporter, service).

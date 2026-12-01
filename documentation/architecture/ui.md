@@ -171,8 +171,24 @@ only thing that puts the class on an element; the colours are the
 behaviour is going: it replaces corvu and, over time, the behaviour we wrote by
 hand (`Menu`'s roving focus, `SegmentedControl`'s arrows, `Switch`, the
 toasts). The swap happens one primitive at a time and BEHIND THE SAME PRIMITIVE
-APIs, so a screen never notices. Nothing is migrated yet; the packages are
-installed and nothing imports them.
+APIs, so a screen never notices.
+
+Why ui-sdk: the behaviour of a popup, a list or a menu (focus in and back,
+roles, arrows and typeahead, dismissal, placement, the top layer) is a great
+deal of careful code that is the same in every product, and we would rather
+own the look and the decisions than that code. corvu covered three popups,
+pinned Solid to a beta and wrote its own signals from inside effects (the
+`EFFECT_WRITES_OWN_SOURCE` warnings); ui-sdk is written for Solid 2, covers
+lists, menus, commands, toasts and the resizable split too, and is unstyled,
+so our tokens stay the whole look.
+
+What has moved, and what each one kept:
+
+- **`Tooltip`** — ui-sdk's tooltip. The trigger is our `inline-flex` span
+  around the caller's element (hover and focus reach it from inside), with
+  the content inside the span too, so the caller's siblings are unchanged.
+  250 ms to open, 80 ms to close, a press leaves it up (`closeOnPress={false}`),
+  and `side` passes through; it flips when there is no room.
 
 The rules it keeps:
 
@@ -196,9 +212,9 @@ component's page under `docs/components/`.
 
 ### corvu lives only inside `primitives/`
 
-`Tooltip.tsx`, `Popover.tsx`, `Dialog.tsx` and `Coachmark.tsx` are the only
+`Popover.tsx`, `Dialog.tsx` and `Coachmark.tsx` are the only
 files in the repository that import `@corvu-next/*`. The library is thin and is
-being swapped (above); these wrappers are the seam, so a swap is four files
+being swapped (above); these wrappers are the seam, so a swap is a few files
 rather than every toolbar in the product. Nothing outside the directory
 imports corvu, and `pnpm lint` keeps it that way. `Menu` is built on our
 `Popover`, not on corvu: corvu has no menu, and what a menu adds (roles, the
@@ -342,9 +358,10 @@ replaces all of them, and then there is no place left to hold.
   scope Solid 2 refuses (`PRIMITIVE_IN_FORBIDDEN_SCOPE`) and the page dies. Pass
   a plain variable for anything a library reads late — see `staticOrientation`
   in `Resizable.tsx`.
-- **`display: contents` has no box.** corvu's tooltip measures the trigger's
-  rect to build the pointer's safe area, so a contents-display wrapper measures
-  zero and the tooltip never opens. `Tooltip` wraps in `inline-flex` instead.
+- **`display: contents` has no box.** A tooltip or popover places itself
+  against its trigger's rect (and corvu built the pointer's safe area from
+  it), so a contents-display wrapper measures zero and the popup has nowhere
+  to go. Our trigger wrappers are `inline-flex` instead.
 
 ## Icons: one glyph, one command
 
