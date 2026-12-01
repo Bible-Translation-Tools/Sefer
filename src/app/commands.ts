@@ -22,6 +22,7 @@ import {
 import { personAuthor } from "./author";
 import { contentHostFor } from "./endpoints";
 import type { Message } from "./i18n";
+import { textDirection } from "./language";
 import { queuedBookNames, recordVersion } from "./recordVersion";
 import type { Domain, Services } from "./services";
 import { shellKeys } from "./settings";
@@ -33,6 +34,8 @@ import { syncWatch } from "./syncWatch";
 import { sendOutcomeCopy } from "./ui/cloud/copy";
 import { openFind } from "./ui/find/findState";
 import { bookName } from "./ui/workspace/books";
+import { metadataOf } from "./ui/workspace/project";
+import { exportBookToWord } from "./wordExport";
 
 export type CommandResult =
   | Effect.Effect<unknown, unknown, Domain | Scope.Scope>
@@ -430,7 +433,7 @@ const saveCommands = (bridge: ShellBridge, h: Helpers) => {
 
 // The palette only, until the designer places it (2026-10-29).
 const importCommands = (bridge: ShellBridge, h: Helpers) => {
-  const { hasProject } = h;
+  const { hasProject, hasBook } = h;
   return [
     registerCommand({
       id: "import.document",
@@ -438,6 +441,22 @@ const importCommands = (bridge: ShellBridge, h: Helpers) => {
       // Any book in the project takes it; none need be open.
       when: hasProject,
       run: () => bridge.setImportOpen(true),
+    }),
+    // The way there for the round trip the import brings back.
+    registerCommand({
+      id: "export.word",
+      title: m.word_export_command,
+      when: hasBook,
+      run: () => {
+        const book = bridge.focused();
+        if (book === undefined) return;
+        return exportBookToWord(
+          bridge.services,
+          book.id,
+          book.source().text,
+          textDirection(metadataOf(bridge.project())),
+        );
+      },
     }),
   ];
 };
