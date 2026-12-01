@@ -28,6 +28,7 @@ import { allow, checkLabel, fineHere, flaggedText, turnOff } from "../suppressAn
 import { FindBox } from "./find/FindBox";
 import { findBox } from "./find/findState";
 import { LineMenu, type LineMenuAt } from "./LineMenu";
+import { sousSentenceNode } from "./panels/SousSentence";
 import { toasts } from "./primitives";
 import { ChapterLabelsDialog } from "./rules/ChapterLabels";
 import { findingMessage } from "./rules/labelMessages";
@@ -132,7 +133,16 @@ function watchCorpus(
   const corpus = (): void => {
     const list: CorpusFinding[] = [];
     for (const finding of shell.services.projectAnalysis.crossBookOf(book.id))
-      if (!stale(finding, book)) list.push({ ...finding, actions: answersTo(finding) });
+      if (!stale(finding, book)) {
+        const described = finding.described;
+        list.push({
+          ...finding,
+          ...(described === undefined
+            ? {}
+            : { renderMessage: () => sousSentenceNode(described, "headline") }),
+          actions: answersTo(finding),
+        });
+      }
     for (const finding of shell.services.projectAnalysis.chapterLabelsIn(book.id))
       if (!stale(finding, book))
         list.push({

@@ -10,7 +10,7 @@ export { EmptyState } from "./EmptyState";
 export { IconButton } from "./IconButton";
 export { FilterList } from "./FilterList";
 export { Input } from "./Input";
-export { Kbd } from "./Kbd";
+export { Kbd, KBD_CLASS } from "./Kbd";
 export { MultiSelect } from "./MultiSelect";
 export { Menu, MenuCheckbox, MenuItem, MenuLabel, MenuRadio, MenuSeparator } from "./Menu";
 export { Popover } from "./Popover";
