@@ -164,13 +164,43 @@ instead of dropping the fill for a frame. `Button variant="primary"` is the
 only thing that puts the class on an element; the colours are the
 `--button-primary-*` tokens, light and dark, like every other surface.
 
+### ui-sdk replaces corvu, behind the same primitives
+
+[ui-sdk](https://ui-sdk.dev) (`@ui-sdk/solid` over the framework-free
+`@ui-sdk/core`, pinned exactly while it is a beta) is where the primitives'
+behaviour is going: it replaces corvu and, over time, the behaviour we wrote by
+hand (`Menu`'s roving focus, `SegmentedControl`'s arrows, `Switch`, the
+toasts). The swap happens one primitive at a time and BEHIND THE SAME PRIMITIVE
+APIs, so a screen never notices. Nothing is migrated yet; the packages are
+installed and nothing imports them.
+
+The rules it keeps:
+
+- **Only `primitives/` imports it**, like corvu. `pnpm lint` fails an import
+  of `@ui-sdk/*` or `@corvu-next/*` anywhere else in `src/`.
+- **Its parts are unstyled.** They carry `data-slot` and state attributes
+  (`data-pressed`, `data-highlighted`, `data-side`, …); a primitive styles them
+  with Tailwind over the tokens. `@ui-sdk/core/web.css`, its default look, is
+  never imported. `app.css` declares the `ui-sdk` cascade layer first, so the
+  little CSS ui-sdk adds for its behaviours is the weakest layer on the page.
+- **One core in development.** `vite.config.ts` leaves `@ui-sdk/core` out of
+  dependency pre-bundling; otherwise the app and `@ui-sdk/solid` load two
+  copies and the components throw.
+- **Popups use the browser's top layer**, not a portal and a z-index. A
+  tooltip inside a popover, or a popover inside a dialog, stacks by open
+  order; a hand-rolled `fixed` overlay (the palette, the line menu) sits
+  below any open ui-sdk popup.
+
+Before writing one, read `node_modules/@ui-sdk/solid/docs/llms.txt`, and each
+component's page under `docs/components/`.
+
 ### corvu lives only inside `primitives/`
 
-`Tooltip.tsx`, `Popover.tsx` and `Dialog.tsx` are the only files in the
-repository that may import `@corvu-next/*`. The library is thin and will
-probably be swapped; these three wrappers are the seam, so a swap is three
-files rather than every toolbar in the product. Nothing outside the directory
-imports corvu, and nothing outside it should. `Menu` is built on our
+`Tooltip.tsx`, `Popover.tsx`, `Dialog.tsx` and `Coachmark.tsx` are the only
+files in the repository that import `@corvu-next/*`. The library is thin and is
+being swapped (above); these wrappers are the seam, so a swap is four files
+rather than every toolbar in the product. Nothing outside the directory
+imports corvu, and `pnpm lint` keeps it that way. `Menu` is built on our
 `Popover`, not on corvu: corvu has no menu, and what a menu adds (roles, the
 arrow keys, focus on open) is ours either way.
 

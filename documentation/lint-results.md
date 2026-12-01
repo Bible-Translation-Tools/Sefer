@@ -33,7 +33,7 @@ The generated half looks after itself; the judgement half does not. When a gate 
 
 **fallow `ignore` comments.** Each says why in the comment itself (listed below): a deliberate stub, a test contract registered nowhere on purpose, and the editor test harness kept for the tests that return once behaviour locks.
 
-**fallow config exceptions.** Entries fallow cannot find by itself (the Solid plugin's convention files, a shim loaded through a Vite alias) and dependencies used outside any import (a CLI spawned as a binary, a plugin the Vite plugin loads, a Tauri binding ahead of its screen). Reasons are beside each in `.fallowrc.jsonc`.
+**fallow config exceptions.** Entries fallow cannot find by itself (the Solid plugin's convention files, a shim loaded through a Vite alias) and dependencies used outside any import (a CLI spawned as a binary, a plugin the Vite plugin loads, a Tauri binding ahead of its screen, ui-sdk ahead of its first primitive). Reasons are beside each in `.fallowrc.jsonc`.
 
 **Duplication (~1.9%).** Mostly the dev playground's two experiments and the standalone tool scripts, where a few duplicated lines are cheaper than a shared module. Product-code duplication worth extracting is tracked in the component-size work, not here.
 
@@ -79,6 +79,6 @@ None.
 From `.fallowrc.jsonc`, where each one's reason is written beside it.
 
 - **Extra entries:** `src/App.tsx`, `src/Document.tsx`, `tools/vite/lucideSolidShim.ts`, `e2e-desktop/wdio.conf.ts`, `e2e-desktop/**/*.desktop.ts`, `packages/editor/bench/vite.config.ts`, `packages/editor/bench/main.ts`
-- **Dependencies it cannot see used:** `@inlang/plugin-icu1`, `@tauri-apps/cli`, `@solidjs/diagnostics`, `@tauri-apps/plugin-opener`, `@wdio/cli`, `@wdio/local-runner`, `@wdio/mocha-framework`, `@wdio/spec-reporter`, `@wdio/tauri-service`
+- **Dependencies it cannot see used:** `@inlang/plugin-icu1`, `@tauri-apps/cli`, `@solidjs/diagnostics`, `@tauri-apps/plugin-opener`, `@ui-sdk/solid`, `@wdio/cli`, `@wdio/local-runner`, `@wdio/mocha-framework`, `@wdio/spec-reporter`, `@wdio/tauri-service`
 
 <!-- lint-results:end -->

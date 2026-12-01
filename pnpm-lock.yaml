@@ -163,6 +163,12 @@ importers:
       '@tauri-apps/plugin-updater':
         specifier: ^2.12.0
         version: 2.12.0
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.20
+        version: 0.1.0-beta.20
+      '@ui-sdk/solid':
+        specifier: 0.1.0-beta.20
+        version: 0.1.0-beta.20(@solidjs/web@2.0.4(solid-js@2.0.4))(@ui-sdk/core@0.1.0-beta.20)(solid-js@2.0.4)
       '@wycliffeassociates/scripture-kitchen':
         specifier: 0.1.24
         version: 0.1.24
@@ -3327,6 +3333,16 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
+
+  '@ui-sdk/core@0.1.0-beta.20':
+    resolution: {integrity: sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==}
+
+  '@ui-sdk/solid@0.1.0-beta.20':
+    resolution: {integrity: sha512-HkABmRYA4VG9xx+8c4kE7mH+jyMXe7jFs8VwQAkQZ4AcwhXT1rIrJ6rNwwpcG5+oZGXLjpN4PnabTBF9o4vd7A==}
+    peerDependencies:
+      '@solidjs/web': ^2.0.0
+      '@ui-sdk/core': ^0.1.0-beta.20
+      solid-js: ^2.0.0
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -9642,6 +9658,14 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
+
+  '@ui-sdk/core@0.1.0-beta.20': {}
+
+  '@ui-sdk/solid@0.1.0-beta.20(@solidjs/web@2.0.4(solid-js@2.0.4))(@ui-sdk/core@0.1.0-beta.20)(solid-js@2.0.4)':
+    dependencies:
+      '@solidjs/web': 2.0.4(solid-js@2.0.4)
+      '@ui-sdk/core': 0.1.0-beta.20
+      solid-js: 2.0.4
 
   '@ungap/structured-clone@1.4.0': {}
 
