@@ -127,7 +127,7 @@ import from the directory, never from a file inside it.
 | `Popover`            | `trigger`, `children`, `label`, `side`, `align`, `variant` panel/menu, optional `open`/`onOpenChange`, `triggerClass`, `fitViewport`.                                                                                                                                                                                                                                                                                                                                                                                                |
 | `Menu`               | `label`, `trigger`, `size` md/lg, and `Popover`'s placement props; rows `MenuItem` (acts, closes; `keepOpen` and `expanded` for a row that unfolds part of the menu), `MenuRadio` (chooses, closes), `MenuCheckbox` (toggles, stays open), `MenuLabel`, `MenuSeparator`. Arrows, Home/End, typeahead, focus on open.                                                                                                                                                                                                                 |
 | `Dialog`             | `open`, `onOpenChange`, `title` (required), `description`, `footer`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `Resizable`          | `.Root` (`orientation`, `onSizesChange`), `.Panel` (`initialSize`, `minSize`, `maxSize`, `onCollapse` + `collapseHint`: drag well past the minimum to close), `.Handle` (`label`, `edge`: sits on the panel's border).                                                                                                                                                                                                                                                                                                               |
+| `Resizable`          | `.Root` (`orientation`, `onSizesChange`), `.Panel` (`initialSize`, `minSize`, `maxSize` as fractions, `minPixels`/`maxPixels` read at each press, `onCollapse` + `collapseHint`: drag well past the minimum to close), `.Handle` (`label`, `edge`: sits on the panel's border, `quiet`).                                                                                                                                                                                                                                             |
 | `Kbd`                | A keycap. Show the chord exactly as `src/app/commands.ts` spells it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `EmptyState`         | `icon`, `title`, `description`, one `action`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `DelayedSpinner`     | No props. Any wait: blank for `PENDING_MS` (750ms), then a spinner, never a word.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -287,15 +287,30 @@ The rules it keeps:
 Before writing one, read `node_modules/@ui-sdk/solid/docs/llms.txt`, and each
 component's page under `docs/components/`.
 
-### `Resizable` is ours, for now
+### `Resizable`: ui-sdk's split, our bounds and our close
 
-corvu is gone (2026-12-01). `Resizable` was never on it:
-`@corvu-next/resizable` does not survive Solid 2 RC — it fills its panel index
-inside a signal updater, Solid 2 runs that updater lazily, and the handle then
-asks for a size at index `-1` and dies. The package is not installed; the file
-keeps corvu's `Root`/`Panel`/`Handle` shape so that swapping back later is one
-import. Collapsing is the caller's: `onCollapse` asks, and the workspace hides the
-panel with a class rather than shrinking it to zero, so its width comes back.
+`Resizable` is ui-sdk's resizable (the drag, the arrow keys, Home/End, Enter
+to close a panel that can close, the separator's `aria-valuenow` and the
+page-wide cursor) behind the `Root`/`Panel`/`Handle` shape it always had.
+Three things ui-sdk does differently stay ours, built on top of it:
+
+- **Bounds in fractions and pixels.** A panel's `minSize`/`maxSize` is a
+  fraction and its `minPixels`/`maxPixels` a measure (the editor's floor is
+  the text's measure in its own font). The tighter of the two goes to ui-sdk
+  in pixels once the split has a width, and the pixel functions are read again
+  at each press on a handle, as they always were.
+- **Closing is the caller's.** A panel with `onCollapse` is `collapsible` to
+  ui-sdk, which would shrink it to nothing. The close is refused
+  (`details.cancel()` in `onLayoutChange`), the sizes go back to where the
+  drag began, and `onCollapse` asks; the workspace hides the panel with a
+  class rather than shrinking it to zero, so its width comes back.
+- **The collapse hint.** ui-sdk holds a panel at its minimum until the drag
+  passes halfway to closed and does not say how far past the minimum the
+  pointer is, so the handle measures that from the pointer itself.
+
+ui-sdk lays panels out with an inline `flex` shorthand, so a caller's `grow`
+or `shrink` class on a panel loses to it; say it with `!` (the sidebar's rail
+is `shrink-0!`), as the `flex-basis` overrides already did.
 
 ### Cards: one frame, one editor, one list (`src/app/ui/multibuffer/`)
 

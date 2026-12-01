@@ -80,7 +80,7 @@ function Workspace() {
           title: m.shell_keep_dragging_to_close_the(),
           detail: m.shell_release_to_keep_it_open(),
         }}
-        class={showing() ? undefined : rail() ? "shrink-0 [flex-basis:auto]!" : "hidden"}
+        class={showing() ? undefined : rail() ? "shrink-0! [flex-basis:auto]!" : "hidden"}
       >
         <div class={cx("flex h-full flex-col", !showing() && "bg-surface-canvas")}>
           <Show when={rail()}>
