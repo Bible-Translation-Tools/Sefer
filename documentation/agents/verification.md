@@ -49,7 +49,7 @@ Defer Lightpanda for editor verification. Its lack of real rendering makes it un
 4. Inspect the UI and relevant side effects. For save, compare actual persisted bytes and reopen behavior, not just the displayed success message.
 5. Preserve evidence in a per-run local artifact directory. Record the actual directory in the report. Clean up only processes and scratch resources owned by the run; retain the proof.
 
-`pnpm verify:launch` covers the fixture case: a dev server on a free port against `/dev/fixture`, artifacts in `.verify/<runId>/`. Any route also takes `?fixture=1`, which composes over the seeded in-memory `fixtures/small-nt` instead of OPFS — enough to prove a screen renders, not enough to measure one.
+`pnpm verify:launch` covers the fixture case: a dev server on a free port against `/dev/fixture`, artifacts in `.verify/<runId>/`. Any route also takes `?fixture=1`, which composes over the seeded in-memory `fixtures/small-nt` instead of OPFS — enough to prove a screen renders, not enough to measure one. The same fixture lists `en-ulb-seeded`, the whole English ULB New Testament with seeded mistakes ([fixtures](../../fixtures/README.md)): enough text for the statistical checks, with a table of which seed raises which finding.
 
 ## The editor bench
 

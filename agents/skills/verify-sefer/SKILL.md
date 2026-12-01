@@ -44,7 +44,10 @@ person reaches it, how to drive it, and what proves it worked.
 ## Driving conventions (Web)
 
 - **The fixture** (`?fixture=1`) is `fixtures/small-nt`, in memory: Psalms
-  and three NT books. It resets on every **reload**, so move inside the app
+  and three NT books. Beside it the projects list shows "English"
+  (`en-ulb-seeded`), the whole ULB New Testament with seeded mistakes, for
+  checks that need a big project; open it from the list, its slug does not
+  resolve cold ([fixtures](../../../fixtures/README.md)). It resets on every **reload**, so move inside the app
   after it loads (clicks, keys, or
   `history.pushState({}, "", "<path>?fixture=1"); dispatchEvent(new PopStateEvent("popstate"))`),
   and keep `?fixture=1` on every path.

@@ -6,6 +6,7 @@ import thirdJohn from "../../../fixtures/small-nt/65-3JN.usfm?raw";
 import jude from "../../../fixtures/small-nt/66-JUD.usfm?raw";
 import malformed from "../../../fixtures/small-nt/99-BAD.usfm?raw";
 import { MemoryFileSystemLive, type MemorySeed } from "../fileSystem/memory";
+import { EN_ULB_SEEDED, enUlbSeededFiles } from "./enUlbSeeded";
 
 export const SMALL_NT = "small-nt";
 
@@ -26,3 +27,15 @@ export const smallNtFileNames = (): readonly string[] =>
 
 export const FixtureFileSystemLive: Layer.Layer<FileSystem.FileSystem> =
   MemoryFileSystemLive(smallNtSeed());
+
+/**
+ * small-nt at its own root, and beside it, as an ordinary project in the
+ * projects folder, the English ULB New Testament with its seeded mistakes:
+ * enough text for the checks that compare a place with the rest of the project.
+ */
+export const fixtureFileSystem = (projectsRoot: string): Layer.Layer<FileSystem.FileSystem> => {
+  const ulb: Record<string, string> = {};
+  for (const [name, text] of Object.entries(enUlbSeededFiles()))
+    ulb[`${projectsRoot}/${EN_ULB_SEEDED}/${name}`] = text;
+  return MemoryFileSystemLive({ ...smallNtSeed(), ...ulb });
+};

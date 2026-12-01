@@ -246,12 +246,14 @@ const domainLayer = (
   build: string,
   fixture: FixtureHost | undefined,
   paths: HostPaths,
+  projectsRoot: string,
   tauri: TauriHost | undefined,
 ): Layer.Layer<Exclude<Domain, Observability>, EngineFailure> => {
   const hostInfo = tauri === undefined ? WebHostInfoLive(build) : tauri.TauriHostInfoLive(build);
 
   const platformFileSystem = tauri === undefined ? OpfsFileSystemLive : tauri.TauriFileSystemLive;
-  const fileSystem = fixture !== undefined ? fixture.FixtureFileSystemLive : platformFileSystem;
+  const fileSystem =
+    fixture !== undefined ? fixture.fixtureFileSystem(projectsRoot) : platformFileSystem;
 
   const account = accountLayer(build, tauri);
 
@@ -386,7 +388,11 @@ export const composeServices = async (
       : undefined;
   const tauri: TauriHost | undefined = detectHost() === "tauri" ? await loadTauriHost() : undefined;
   const paths = tauri === undefined ? WEB_PATHS : await tauri.tauriPaths();
-  const layer = Layer.provideMerge(domainLayer(build, fixture, paths, tauri), composition.layer);
+  const projectsRoot = tauri === undefined ? PROJECTS_ROOT : `${paths.appData}/projects`;
+  const layer = Layer.provideMerge(
+    domainLayer(build, fixture, paths, projectsRoot, tauri),
+    composition.layer,
+  );
   const runtime = ManagedRuntime.make(layer);
 
   const run = <A, E>(effect: Effect.Effect<A, E, Domain | Scope.Scope>): Promise<A> =>
@@ -436,7 +442,7 @@ export const composeServices = async (
     seat,
     seated,
     storage: storageKind,
-    projectsRoot: tauri === undefined ? PROJECTS_ROOT : `${paths.appData}/projects`,
+    projectsRoot,
     libraryRoot: libraryRootIn(paths.appData),
     inMemoryTransfer:
       tauri === undefined ? inMemoryTransferFor(resolved.settings, build) : undefined,

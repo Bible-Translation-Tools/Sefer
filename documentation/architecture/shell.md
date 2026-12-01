@@ -15,7 +15,7 @@ Wiring facts that carry meaning, not taste:
 - The `seat` (`src/app/services.ts`) is how a plain Book becomes an `EditorBook`. It records each one it makes, which is how the shell reaches an `EditorBook` from a `Book` port with no type assertion. It gives each book a fresh `galley.memoize()`, and adds the **mountable** half of the editor (`commandsLayer`, `viewLayer()`, `usfmLinter()`, `lintHoverGrace()`, `findingMarks()`, `noteEditing()`) so a view can be constructed straight over `book.state`.
 - Composition **rejects** if the engine will not load. There is no useful Sefer without Galley, and `ShellGate` renders that failure instead of an editor that refuses every parse.
 
-`?fixture=1` composes over the seeded `fixtures/small-nt` memory FileSystem instead of OPFS — the shortest route to a real project on screen. It is honoured in any build that carries the design surface (`__SEFER_DESIGN__`), so the deployed `dev` channel has it too.
+`?fixture=1` composes over the seeded `fixtures/small-nt` memory FileSystem instead of OPFS — the shortest route to a real project on screen. The same FileSystem holds `fixtures/en-ulb-seeded`, the English ULB New Testament with seeded mistakes, as an ordinary project in the projects folder ([fixtures](../../fixtures/README.md)). It is honoured in any build that carries the design surface (`__SEFER_DESIGN__`), so the deployed `dev` channel has it too.
 
 ## State: `src/app/ProjectContext.tsx`
 
