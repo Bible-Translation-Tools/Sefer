@@ -8,6 +8,7 @@ import { m } from "#app/paraglide/messages";
 import { tocViewOf } from "#core/galley";
 
 import type { useShell } from "../../ProjectContext";
+import { Badge } from "../primitives";
 
 /** One chapter tile: its number in the book (0 is the intro) and what it shows. */
 export interface ChapterTile {
@@ -56,6 +57,10 @@ export function BookChaptersRow(props: {
   readonly onChapter: (chapter: ChapterTile, event: MouseEvent) => void;
   /** Tiles toggle a choice (aria-pressed), rather than go somewhere. */
   readonly toggles?: boolean;
+  /** A count the book's row wears as a badge (Findings: how many there). */
+  readonly count?: number | undefined;
+  /** A count a tile wears beside its number. */
+  readonly chapterCount?: ((chapter: ChapterTile) => number | undefined) | undefined;
   readonly bookTestId?: string;
   readonly chapterTestId?: (chapter: ChapterTile) => string;
 }) {
@@ -72,6 +77,13 @@ export function BookChaptersRow(props: {
       >
         <BookIcon size={20} aria-hidden="true" class="shrink-0" />
         <span class="min-w-0 flex-1 truncate">{props.name}</span>
+        <Show when={props.count}>
+          {(count) => (
+            <Badge tone="muted" class="shrink-0 tabular-nums">
+              {count()}
+            </Badge>
+          )}
+        </Show>
         <span aria-hidden="true" class="shrink-0">
           <Show when={props.open} fallback={<ChevronRight size={14} />}>
             <ChevronDown size={14} />
@@ -96,6 +108,13 @@ export function BookChaptersRow(props: {
                   onClick={(event) => props.onChapter(chapter, event)}
                 >
                   {chapter.label}
+                  <Show when={props.chapterCount?.(chapter)}>
+                    {(count) => (
+                      <sup class="ms-0.5 text-smallest font-normal text-on-surface-tertiary">
+                        {count()}
+                      </sup>
+                    )}
+                  </Show>
                 </button>
               </li>
             )}

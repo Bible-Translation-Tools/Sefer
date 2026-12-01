@@ -35,6 +35,7 @@ import { findingMessage } from "../rules/labelMessages";
 import { createFindSource } from "../search/findSource";
 import { SearchDialog } from "../search/SearchDialog";
 import { SousSettingsPanel } from "../SousSettingsPanel";
+import { claimSidebar } from "../workspace/sidebarSlot";
 import { codeLabel } from "./findingLabels";
 import {
   createFindingsFeed,
@@ -51,6 +52,7 @@ import {
   type FindingsView,
 } from "./findingsFilter";
 import { FindingsFilters } from "./FindingsFilters";
+import { FindingsSidebar } from "./FindingsSidebar";
 import { SousSentence } from "./SousSentence";
 import { SuppressActions } from "./SuppressActions";
 import { usfmFixLabel } from "./usfmWords";
@@ -544,13 +546,15 @@ export function FindingsPanel() {
 
   const sections: OutlineSpec = {
     rowKey: (group, excerpt) => `${group.bookId}|${excerpt.sid}`,
-    title: m.findings_groups_with_findings(),
-    label: (row) => {
-      const head = feed.head(row.bookId);
-      if (head === undefined) return row.bookId;
-      return head.front ? m.findings_book_front({ book: head.label }) : head.label;
-    },
   };
+
+  let goTo: ((key: string) => void) | undefined;
+  onCleanup(
+    claimSidebar(() => <FindingsSidebar rows={feed.rows()} onGo={(key) => goTo?.(key)} />, {
+      show: m.sidebar_show_results(),
+      hide: m.sidebar_hide_results(),
+    }),
+  );
 
   const card = createFindingsCard(feed, offer, disclosure, isStale);
 
@@ -655,6 +659,10 @@ export function FindingsPanel() {
             <ExcerptList
               goneLabel={m.findings_resolved()}
               resultsKey={JSON.stringify(filters.filter())}
+              claimsSidebar={false}
+              goTo={(go) => {
+                goTo = go;
+              }}
               groups={feed.groups()}
               views={feed.excerpts.views}
               outline={feed.outline()}

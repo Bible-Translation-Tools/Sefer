@@ -17,14 +17,6 @@ export interface FindingsRow {
   readonly front: boolean;
 }
 
-export interface FindingsHead {
-  readonly key: string;
-  readonly label: string;
-  readonly detail?: string;
-  readonly count: number;
-  readonly front: boolean;
-}
-
 export interface FindingsFeedOptions {
   readonly findings: Accessor<readonly Finding[]>;
   readonly view: Accessor<FindingsView>;
@@ -35,7 +27,6 @@ export interface FindingsFeed {
   readonly outline: Accessor<readonly OutlineRow[]>;
   readonly rows: Accessor<readonly FindingsRow[]>;
   readonly row: (key: string) => FindingsRow | undefined;
-  readonly head: (key: string) => FindingsHead | undefined;
   readonly toneOf: (source: number | undefined, excerpt: Excerpt) => MarkTone | undefined;
   readonly excerpts: ExcerptFeed;
 }
@@ -200,7 +191,6 @@ const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
   const groups: BookExcerpts[] = [];
   const outline: OutlineRow[] = [];
   const rows: FindingsRow[] = [];
-  const heads = new Map<string, FindingsHead>();
   const byKey = new Map<string, FindingsRow>();
 
   for (const bucket of buckets) {
@@ -226,16 +216,9 @@ const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
       count,
     });
     outline.push({ bookId: bucket.key, name: bucket.label, count });
-    heads.set(bucket.key, {
-      key: bucket.key,
-      label: bucket.label,
-      ...(bucket.detail === undefined ? {} : { detail: bucket.detail }),
-      count,
-      front: bucket.front,
-    });
   }
 
-  return { groups, outline, rows, heads, byKey };
+  return { groups, outline, rows, byKey };
 };
 
 export const createFindingsFeed = (options: FindingsFeedOptions): FindingsFeed => {
@@ -263,7 +246,6 @@ export const createFindingsFeed = (options: FindingsFeedOptions): FindingsFeed =
     outline: () => model().outline,
     rows: () => model().rows,
     row: (key) => model().byKey.get(key),
-    head: (key) => model().heads.get(key),
     toneOf: (source, excerpt) =>
       source === undefined ? undefined : tones().get(excerpt.bookId)?.get(source),
     excerpts,

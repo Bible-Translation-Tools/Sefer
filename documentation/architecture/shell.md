@@ -224,9 +224,13 @@ the application's Mod-K for an application it is not part of.
   for as long as it is mounted (`claimSidebar` in
   `src/app/ui/workspace/sidebarSlot.ts`; the last claim wins and releasing
   restores the one before), and `ProjectSidebar` is what shows when nobody
-  has. Find, Key terms and Findings claim it through `ExcerptList` for their
-  results outline (`ResultsOutline`): one row per section with its count, and
-  under a book its hits reduced to chapter tiles. On those screens the reader
+  has. Find claims it through `ExcerptList` for its results outline
+  (`ResultsOutline`): one row per section with its count, and under a book its
+  hits reduced to chapter tiles; Key terms draws its own list. Findings claims
+  it with `FindingsSidebar`, which is the project sidebar's own book list
+  (`workspace/BookPicker.tsx`, the books named as the project names them)
+  given only the books and chapters that hold a shown finding, their counts as
+  badges, and tiles that scroll the list instead of opening the editor. On those screens the reader
   is navigating the results, not the project, and an outline column inside the
   page beside a book list outside it was the same answer in two columns. With
   the sidebar hidden, the list draws its own narrow column instead.
