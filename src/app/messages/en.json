@@ -1807,5 +1807,7 @@
   "reference_check_updates": "Check for updates",
   "reference_export_language": "Export language",
   "reference_remove_nothing": "Nothing in {name} to remove: its texts here are your own projects, which stay on this device.",
-  "reference_remove_language": "Remove language"
+  "reference_remove_language": "Remove language",
+  "find_replaced_one": "Replaced one match.",
+  "find_replace_undo_refused": "The book changed since, so this replace can't be undone here. Use History to compare."
 }

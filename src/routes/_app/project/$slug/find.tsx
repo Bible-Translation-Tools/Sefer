@@ -100,7 +100,10 @@ function createFindModel(
         (earliest, hit) => (earliest === undefined || hit.from < earliest.from ? hit : earliest),
         undefined,
       );
-    if (first !== undefined && replaceMatch(shell, first, replacement()))
+    if (
+      first !== undefined &&
+      replaceMatch(shell, first, replacement(), () => search.retake(excerpt.bookId))
+    )
       search.retake(excerpt.bookId);
   };
   const replaceActions = (excerpt: Excerpt): readonly CardAction[] =>

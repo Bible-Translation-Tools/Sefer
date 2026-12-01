@@ -1617,5 +1617,7 @@
   "reference_check_updates": "Verificar atualizações",
   "reference_export_language": "Exportar idioma",
   "reference_remove_nothing": "Nada em {name} para remover: os textos aqui são seus próprios projetos, que ficam neste dispositivo.",
-  "reference_remove_language": "Remover idioma"
+  "reference_remove_language": "Remover idioma",
+  "find_replaced_one": "Uma ocorrência foi substituída.",
+  "find_replace_undo_refused": "O livro mudou desde então, por isso esta substituição não pode ser desfeita aqui. Use o Histórico para comparar."
 }
