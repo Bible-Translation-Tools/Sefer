@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.459
+Alerts lists every finding in the project
+
+00:00:04.459 --> 00:00:07.584
+Pick a book on the left to go to its findings
+
+00:00:07.584 --> 00:00:10.969
+Hide the notes, to see errors and warnings only
+
+00:00:10.969 --> 00:00:14.475
+Or list them by the kind of problem
