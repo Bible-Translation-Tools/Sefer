@@ -8,7 +8,7 @@
 - `find(books, query, options?)` — the raw scan of canonical USFM, for a search deliberately aimed at the markup.
 - `findInReferences(readings, references, query, options?)` — the same scan as `findInReading`, over the project's bound source and reference resources.
 
-What is matched against (reading or raw) and what is matched with (literal or regex) are two switches, so all four combinations work. Matching is a JS `RegExp` — a literal is escaped into one — with the `i` flag unless `caseSensitive`, and `wholeWord` is checked on the characters either side of the match (`\p{L}\p{N}_`), so it works for literals and regexes alike and for non-ASCII scripts, where `\b` would not.
+What is matched against (reading or raw) and what is matched with (literal or regex) are two switches, so all four combinations work. Matching is a JS `RegExp` — a literal is escaped into one — with the `i` flag unless `caseSensitive`, and `wholeWord` is checked on the characters either side of the match (`\p{L}\p{N}_`), so it works for literals and regexes alike and for non-ASCII scripts, where `\b` would not. `/find` shows its Regular expression switch only in tech and project manager mode (`shell.techMode`): a translator does not know what a regex is. The Cmd+F box has none.
 
 The engine's own `find`/`findAll` ([Galley](galley.md)) are not used: they rebuild and re-fold every projection on every call and cannot run a regex or search the markup.
 
