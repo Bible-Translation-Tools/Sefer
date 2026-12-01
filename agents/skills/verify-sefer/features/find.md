@@ -25,8 +25,6 @@ Preconditions:
 - **Search.** From the fixture's book, move inside the app to
   `/project/small-nt/find?q=Blessed&fixture=1`. The element with
   `[data-count]` reads a number above `0`.
-- **Notes.** With notes held, go to `?q=believe&scope=helps`.
-  `[data-tour=find-helps]` is on and `[data-count]` is above `0`.
 - **Proof.** Screenshot the results and record `data-count`. `errors()` is `[]`.
 
 ## Gotchas
@@ -34,5 +32,4 @@ Preconditions:
 - `[data-count]` is `0` while a search runs; wait for it to settle.
 - Typing in the query box searches as you go; the URL may lag the box.
 
-Last walked end to end: the `helps` path by the Translation Notes tour,
-before 2026-10-26. Not walked with this file yet.
+Not walked end to end with this file yet.

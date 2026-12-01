@@ -26,7 +26,7 @@ Preconditions:
 
 - **A project.** Open
   `<url>/r/Will_Kelly/leb-x-bisa_reg/book/JHN?host=content.bibletranslationtools.org`.
-  Press the download button (`[data-tour=open-by-link-download]`); the
+  Press the **Download** button (ARIA name "Download"); the
   editor (`[data-testid=editor-host]`) appears when the project arrives.
 - **The column.** Turn on **Show reference**. `aside[data-references]` and
   `[data-testid=gateway-picker]` appear: `[data-testid=gateway-language]` on the
@@ -55,6 +55,5 @@ Preconditions:
   empty" passes before anyone has clicked. Check that it changes.
 - In zsh, a variable holding "x y" is one word: use `mouse move ${=P}`.
 
-Last walked end to end: 2026-10-27, Web, through the `notes` tour, fixed
-the same day (`.verify/2026-10-27T16-20-09-158Z-0a0f1cf7/`). The download took
+Last walked end to end: 2026-10-27, Web, fixed the same day (`.verify/2026-10-27T16-20-09-158Z-0a0f1cf7/`). The download took
 about 25 s. Not walked: `remove`, desktop.

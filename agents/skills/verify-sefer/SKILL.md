@@ -52,10 +52,8 @@ person reaches it, how to drive it, and what proves it worked.
   (`/r/<owner>/<repo>/book/<BOOK>?host=content.bibletranslationtools.org`) downloads
   one into the session's own browser storage. A fresh agent-browser session
   starts with nothing on it.
-- **Stable handles first**: `data-testid`, `data-tour`, `data-review-*`, ARIA
-  names (`agent-browser --session verify snapshot -i` lists them with refs).
-  The tours in `src/app/tour/tours/` use the same handles. When a tour's step
-  and this map disagree, one of them is stale: check the app and fix both.
+- **Stable handles first**: `data-testid`, `data-review-*`, ARIA names
+  (`agent-browser --session verify snapshot -i` lists them with refs).
 - **Placing a caret** in the editor needs a real mouse event at a point,
   not `.click()`. Measure the point with a DOM `Range`, then
   `mouse move <x> <y>`, `mouse down`, `mouse up` (recipe in
