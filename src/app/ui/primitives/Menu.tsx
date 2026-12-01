@@ -90,10 +90,11 @@ export function Menu(props: MenuProps) {
         <MenuTrigger
           ref={trigger.ref}
           class={cx("inline-flex", props.triggerClass)}
-          // ui-sdk makes a non-button trigger a button with a tab stop; the
-          // caller's control inside already is one, so the span stays plain.
           render={(part) => (
-            <span {...part} role={undefined} tabindex={undefined}>
+            // ui-sdk makes a non-button trigger a button with a tab stop; the
+            // caller's control inside already is one, so the span keeps no role
+            // and leaves the Tab order (-1, which its roving check still accepts).
+            <span {...part} role={undefined} tabindex={-1}>
               {props.trigger}
             </span>
           )}

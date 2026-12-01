@@ -16,7 +16,6 @@ const CORE_FORBIDDEN = [
   "#dev/**",
   "@wycliffeassociates/sefer-editor",
   "@wycliffeassociates/sefer-editor/*",
-  "@corvu-next/**",
   "@ui-sdk/**",
 ];
 const CORE_MESSAGE =
@@ -24,9 +23,9 @@ const CORE_MESSAGE =
 
 // The UI component libraries, which only `src/app/ui/primitives/` may import.
 // `**`, not `*`: the pattern has to reach deep entries like `@ui-sdk/solid/slider`.
-const UI_LIBRARIES = ["@corvu-next/**", "@ui-sdk/**"];
+const UI_LIBRARIES = ["@ui-sdk/**"];
 const UI_LIBRARIES_MESSAGE =
-  "corvu and ui-sdk live only inside src/app/ui/primitives/; import the primitive from #app/ui/primitives instead.";
+  "ui-sdk lives only inside src/app/ui/primitives/; import the primitive from #app/ui/primitives instead.";
 
 export default defineConfig({
   jsPlugins: ["eslint-plugin-solid", "./tools/oxlint/anti-slop/index.ts"],

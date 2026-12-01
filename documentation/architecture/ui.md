@@ -189,6 +189,12 @@ What has moved, and what each one kept:
   the content inside the span too, so the caller's siblings are unchanged.
   250 ms to open, 80 ms to close, a press leaves it up (`closeOnPress={false}`),
   and `side` passes through; it flips when there is no room.
+- **`Dialog`** — ui-sdk's dialog, modal: the page behind is inert and does
+  not scroll, Tab stays inside, Escape or a press on the backdrop
+  (`DialogBackdrop`, our overlay) closes it, and focus goes back where it
+  came from. A popover or tooltip opened inside stacks above it by opening
+  later. The toaster is a `persistentElements` entry, so its buttons stay
+  usable while a dialog is open.
 - **`Popover`** — ui-sdk's popover, non-modal (`modal={false}`): the page
   stays usable, and focus or a press leaving the panel closes it. The trigger
   is the same `inline-flex` span (`triggerClass` still styles it); a click or
@@ -216,8 +222,9 @@ What has moved, and what each one kept:
 
 The rules it keeps:
 
-- **Only `primitives/` imports it**, like corvu. `pnpm lint` fails an import
-  of `@ui-sdk/*` or `@corvu-next/*` anywhere else in `src/`.
+- **Only `primitives/` imports it.** `pnpm lint` fails an import of
+  `@ui-sdk/*` anywhere else in `src/`; the wrappers are the seam, so a
+  library swap is a few files rather than every toolbar in the product.
 - **Its parts are unstyled.** They carry `data-slot` and state attributes
   (`data-pressed`, `data-highlighted`, `data-side`, …); a primitive styles them
   with Tailwind over the tokens. `@ui-sdk/core/web.css`, its default look, is
@@ -234,14 +241,9 @@ The rules it keeps:
 Before writing one, read `node_modules/@ui-sdk/solid/docs/llms.txt`, and each
 component's page under `docs/components/`.
 
-### corvu lives only inside `primitives/`
+### `Resizable` is ours, for now
 
-`Dialog.tsx` is the only file left that imports `@corvu-next/*`. The library is thin and is
-being swapped (above); these wrappers are the seam, so a swap is a few files
-rather than every toolbar in the product. Nothing outside the directory
-imports corvu, and `pnpm lint` keeps it that way.
-
-`Resizable` is the exception in the other direction: it is ours.
+corvu is gone (2026-12-01). `Resizable` was never on it:
 `@corvu-next/resizable` does not survive Solid 2 RC — it fills its panel index
 inside a signal updater, Solid 2 runs that updater lazily, and the handle then
 asks for a size at index `-1` and dies. The package is not installed; the file

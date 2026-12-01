@@ -29,6 +29,7 @@ export function Toaster() {
     <div
       role="status"
       aria-live="polite"
+      data-toaster
       class="pointer-events-none fixed bottom-4 end-4 z-50 flex w-[min(24rem,90vw)] flex-col gap-2"
     >
       <For each={toastList()}>
