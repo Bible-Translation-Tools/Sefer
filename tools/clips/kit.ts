@@ -1,0 +1,200 @@
+// The recording kit: what a clip script can do on the page, and the overlay
+// that shows it. The overlay is two elements injected into the page — a
+// cursor that glides to each control, and a ring that circles one — so the
+// app itself carries nothing for recording. Captions are never drawn on the
+// page: each caption() is a cue, written beside the video as WebVTT, so the
+// words can be translated without recording again.
+
+import type { Locator, Page } from "playwright";
+
+export interface Cue {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+}
+
+export interface Clip {
+  /** The file name and the chapter's id. */
+  readonly name: string;
+  /** The chapter's title in the stitched video. */
+  readonly title: string;
+  /**
+   * Gets from the common start (the fixture's projects page) to where the
+   * clip begins. Not in the video: it is trimmed off with the loading.
+   */
+  readonly setup?: (page: Page) => Promise<void>;
+  readonly run: (kit: Kit) => Promise<void>;
+}
+
+export interface Kit {
+  readonly page: Page;
+  /**
+   * Starts a caption cue; the previous one ends here. An empty string ends it
+   * without a new one. Drawn on the page only when recording with --captions.
+   */
+  caption(text: string): Promise<void>;
+  /** Glides the cursor to the element without clicking. */
+  point(target: Target): Promise<void>;
+  /** Circles the element (and dims the rest) for `ms`, without clicking. */
+  ring(target: Target, ms?: number): Promise<void>;
+  click(target: Target, waitAfterMs?: number): Promise<void>;
+  type(target: Target, text: string): Promise<void>;
+  key(name: string): Promise<void>;
+  wait(ms: number): Promise<void>;
+  /** The point just after `text` inside `container`, for placing a caret. */
+  after(container: string, text: string): Promise<Point>;
+}
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+type Target = string | Locator | Point;
+
+const ACCENT = "#e0457b";
+const GLIDE_MS = 450;
+const KEY_DELAY_MS = 70;
+
+const OVERLAY = ({ accent, glide }: { accent: string; glide: number }): void => {
+  if (document.getElementById("clip-cursor") !== null) return;
+  const cursor = document.createElement("div");
+  cursor.id = "clip-cursor";
+  cursor.style.cssText = `position:fixed;z-index:2147483647;left:-40px;top:-40px;width:22px;height:22px;border-radius:50%;background:${accent}d9;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-50%);transition:left ${String(glide)}ms ease,top ${String(glide)}ms ease,transform .15s`;
+  const ring = document.createElement("div");
+  ring.id = "clip-ring";
+  ring.style.cssText = `position:fixed;z-index:2147483646;pointer-events:none;border:3px solid ${accent};border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);opacity:0;transition:opacity .25s,left .3s,top .3s,width .3s,height .3s`;
+  const caption = document.createElement("div");
+  caption.id = "clip-caption";
+  caption.style.cssText = `position:fixed;z-index:2147483647;left:50%;bottom:28px;transform:translateX(-50%);max-width:80%;padding:10px 18px;border-radius:10px;background:rgba(15,15,20,.85);color:#fff;font:600 20px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s`;
+  document.body.append(ring, cursor, caption);
+};
+
+export const makeKit = (
+  page: Page,
+  now: () => number,
+  cues: Cue[],
+  burn: boolean,
+): { readonly kit: Kit; readonly finish: () => void } => {
+  let open: { start: number; text: string } | undefined;
+  const closeCue = (): void => {
+    if (open !== undefined) cues.push({ ...open, end: now() });
+    open = undefined;
+  };
+
+  const locate = (target: string | Locator): Locator =>
+    typeof target === "string" ? page.locator(target).first() : target.first();
+
+  const overlay = (): Promise<void> => page.evaluate(OVERLAY, { accent: ACCENT, glide: GLIDE_MS });
+
+  const box = async (target: Target) => {
+    if (typeof target === "object" && "x" in target) return { ...target, width: 0, height: 0 };
+    const element = locate(target);
+    await element.waitFor({ state: "visible" });
+    await element.scrollIntoViewIfNeeded();
+    const found = await element.boundingBox();
+    if (found === null) throw new Error(`no box for ${String(target)}`);
+    return found;
+  };
+
+  const glide = async (target: Target): Promise<{ x: number; y: number }> => {
+    await overlay();
+    const b = await box(target);
+    const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    await page.evaluate(({ x, y }) => {
+      const cursor = document.getElementById("clip-cursor");
+      if (cursor !== null)
+        Object.assign(cursor.style, { left: `${String(x)}px`, top: `${String(y)}px` });
+    }, at);
+    await page.waitForTimeout(GLIDE_MS + 100);
+    return at;
+  };
+
+  const press = (scale: string): Promise<void> =>
+    page.evaluate((s) => {
+      const cursor = document.getElementById("clip-cursor");
+      if (cursor !== null) cursor.style.transform = `translate(-50%,-50%) scale(${s})`;
+    }, scale);
+
+  const kit: Kit = {
+    page,
+    async caption(text) {
+      closeCue();
+      if (text !== "") open = { start: now(), text };
+      if (!burn) return;
+      await overlay();
+      await page.evaluate((words) => {
+        const bar = document.getElementById("clip-caption");
+        if (bar === null) return;
+        if (words !== "") bar.textContent = words;
+        bar.style.opacity = words === "" ? "0" : "1";
+      }, text);
+    },
+    async point(target) {
+      await glide(target);
+    },
+    async ring(target, ms = 1800) {
+      await glide(target);
+      const b = await box(target);
+      const pad = 6;
+      await page.evaluate(
+        ({ x, y, w, h }) => {
+          const ring = document.getElementById("clip-ring");
+          if (ring === null) return;
+          Object.assign(ring.style, {
+            left: `${String(x)}px`,
+            top: `${String(y)}px`,
+            width: `${String(w)}px`,
+            height: `${String(h)}px`,
+            opacity: "1",
+          });
+        },
+        { x: b.x - pad, y: b.y - pad, w: b.width + pad * 2, h: b.height + pad * 2 },
+      );
+      await page.waitForTimeout(ms);
+      await page.evaluate(() => {
+        const ring = document.getElementById("clip-ring");
+        if (ring !== null) ring.style.opacity = "0";
+      });
+      await page.waitForTimeout(300);
+    },
+    async click(target, waitAfterMs = 900) {
+      const at = await glide(target);
+      await press("0.75");
+      await page.mouse.click(at.x, at.y);
+      await press("1");
+      await page.waitForTimeout(waitAfterMs);
+    },
+    async type(target, text) {
+      await kit.click(target, 200);
+      await page.keyboard.type(text, { delay: KEY_DELAY_MS });
+    },
+    async key(name) {
+      await page.keyboard.press(name);
+    },
+    wait: (ms) => page.waitForTimeout(ms),
+    async after(container, text) {
+      const found = await page.evaluate(
+        ({ container, text }) => {
+          const root = document.querySelector(container);
+          if (root === null) return undefined;
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+            const at = node.textContent?.indexOf(text) ?? -1;
+            if (at < 0) continue;
+            const range = document.createRange();
+            range.setStart(node, at + text.length);
+            range.setEnd(node, at + text.length);
+            const rect = range.getBoundingClientRect();
+            return { x: rect.x + 1, y: rect.y + rect.height / 2 };
+          }
+          return undefined;
+        },
+        { container, text },
+      );
+      if (found === undefined) throw new Error(`no "${text}" in ${container}`);
+      return found;
+    },
+  };
+  return { kit, finish: closeCue };
+};

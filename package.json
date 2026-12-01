@@ -38,6 +38,7 @@
     "test:unit": "vitest run --project core",
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/app/paraglide --emit-ts-declarations --strategy baseLocale --output-structure message-modules",
     "typecheck": "pnpm i18n && tsc --noEmit",
+    "clips": "node tools/clips/record.ts",
     "fixture:ulb-zip": "node tools/fixtures/enUlbZip.ts",
     "verify:chrome": "node tools/verify/chrome.ts",
     "verify:design": "node tools/verify/designBundle.ts",
