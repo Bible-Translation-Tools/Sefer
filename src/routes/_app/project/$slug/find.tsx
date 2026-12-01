@@ -109,10 +109,13 @@ function createFindModel(
           },
         ];
 
+  // The key terms card: one click edits in place, the gutter widens the
+  // context (from the "Context around a result" setting) up to the chapter,
+  // and the title opens the place in the editor.
   const card = excerptCard(
-    { kind: "steps", step: feed.expand },
+    { kind: "chapter", from: feed.initial, step: feed.expand },
     { kind: "editor", to: feed.openInEditor },
-    { actions: replaceActions },
+    { edit: { kind: "direct" }, actions: replaceActions },
   );
 
   return {

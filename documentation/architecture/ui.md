@@ -217,9 +217,10 @@ Two more pieces make a card's behaviour composable rather than special-cased:
 - **The card spec** (`excerpts/cardSpec.ts`) — what a screen's cards DO, each
   behaviour a union: `marks` (hits, or toned), `edit` (none, or a satellite),
   `usfm` (never, or when a card has a reason), `context` (none, or the steps),
-  `open` (none, or to the editor), plus the `title`, `info`, `notes` and
+  `open` (none, or to the editor: the card's title becomes the link), plus the `title`, `info`, `notes` and
   `actions` slots as functions of the card and its view. `excerptCard(...)` is
-  Find's card; Findings names only what differs. The outline's options are a
+  the default; Find and Key terms both edit in place with chapter context;
+  Findings names only what differs. The outline's options are a
   separate `OutlineSpec`, because they describe the list, not a card.
 
 ### The multibuffer: `virtual-core`, and why not `solid-virtual`
