@@ -22,19 +22,6 @@ export interface Places<Entry> {
   readonly of: (entry: Entry) => readonly Address[];
 }
 
-export interface HaystackDocument {
-  readonly id: string;
-  readonly text: string;
-  readonly addresses: readonly Address[];
-}
-
-export interface Documents {
-  readonly list: (
-    books: readonly BookId[],
-    context?: PlaceContext,
-  ) => Effect.Effect<readonly HaystackDocument[], Unavailable>;
-}
-
 export interface Edit {
   readonly fileAt: (address: Address) => Effect.Effect<string, Unavailable>;
 }
@@ -49,7 +36,6 @@ export interface HandleInfo {
 export interface ResourceHandle<Entry> {
   readonly info: HandleInfo;
   readonly places?: Places<Entry>;
-  readonly documents?: Documents;
   readonly edit?: Edit;
   readonly release: Effect.Effect<void>;
 }

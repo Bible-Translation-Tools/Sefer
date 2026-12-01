@@ -61,7 +61,7 @@ A link that arrives with `scope=reference` searches again once the project's sou
 
 ## Translation Notes are not searched
 
-Find searches the project and its bound source and reference texts, nothing else. Its "Search Translation Notes" switch (scope `helps`) and the `findInDocuments` matcher behind it were removed on 2026-12-01: searching the notes is not a feature (Will). A kind's handle still declares its `documents` haystack ([resources](resources.md)); nothing reads it now.
+Find searches the project and its bound source and reference texts, nothing else. Searching the notes is not a feature (Will): the switch that did it went, and so did the text index each Translation Notes handle kept for it, which was speculative. The notes are read beside a verse in the reference column ([resources](resources.md)), not searched.
 
 ## Replace
 
