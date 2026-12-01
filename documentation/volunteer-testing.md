@@ -235,7 +235,7 @@ Check each of these shows as formatted text, with no backslash markers in the no
 - [ ] Search the source text, and see the matching verse beside yours
 - [ ] Expect…: give the word your text should use where the source has another; Sefer lists the verses with it and without it
 - [ ] Type a replacement: each result card offers Replace, which changes one match per click (a verse with two matches needs two clicks); nothing changes until you click it
-  - [ ] Undo after a Replace
+  - [ ] Undo on the "Replaced one match" message puts the old words back
 
 ## Source texts and Translation Notes (REQ-09, REQ-26)
 
