@@ -45,12 +45,8 @@ peerDependencyRules:
   allowedVersions:
     "@corvu-next/dialog>solid-js": "^2.0.0"
     "@corvu-next/dialog>@solidjs/web": "^2.0.0"
-    "@corvu-next/popover>solid-js": "^2.0.0"
-    "@corvu-next/popover>@solidjs/web": "^2.0.0"
     "@corvu-next/resizable>solid-js": "^2.0.0"
     "@corvu-next/resizable>@solidjs/web": "^2.0.0"
-    "@corvu-next/tooltip>solid-js": "^2.0.0"
-    "@corvu-next/tooltip>@solidjs/web": "^2.0.0"
     "lucide-solid>solid-js": "^2.0.0"
 
 # isomorphic-git's merge-base walk ran on to the root once two tips met, so a

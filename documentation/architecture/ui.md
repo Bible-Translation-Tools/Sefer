@@ -125,7 +125,7 @@ import from the directory, never from a file inside it.
 | `PanelHeader`        | `title`, `subtitle`, `actions`, `level` 2/3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `Tooltip`            | `label`, `side`, `children` (the element it wraps).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `Popover`            | `trigger`, `children`, `label`, `side`, `align`, `variant` panel/menu, optional `open`/`onOpenChange`, `triggerClass`, `fitViewport`.                                                                                                                                                                                                                                                                                                                                                                                                |
-| `Menu`               | `label`, `trigger`, `size` md/lg, and `Popover`'s placement props; rows `MenuItem` (acts, closes), `MenuRadio` (chooses, closes), `MenuCheckbox` (toggles, stays open), `MenuLabel`, `MenuSeparator`. Arrows, Home/End, focus on open.                                                                                                                                                                                                                                                                                               |
+| `Menu`               | `label`, `trigger`, `size` md/lg, and `Popover`'s placement props; rows `MenuItem` (acts, closes; `keepOpen` and `expanded` for a row that unfolds part of the menu), `MenuRadio` (chooses, closes), `MenuCheckbox` (toggles, stays open), `MenuLabel`, `MenuSeparator`. Arrows, Home/End, typeahead, focus on open.                                                                                                                                                                                                                 |
 | `Dialog`             | `open`, `onOpenChange`, `title` (required), `description`, `footer`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `Resizable`          | `.Root` (`orientation`, `onSizesChange`), `.Panel` (`initialSize`, `minSize`, `maxSize`, `onCollapse` + `collapseHint`: drag well past the minimum to close), `.Handle` (`label`, `edge`: sits on the panel's border).                                                                                                                                                                                                                                                                                                               |
 | `Kbd`                | A keycap. Show the chord exactly as `src/app/commands.ts` spells it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -189,6 +189,30 @@ What has moved, and what each one kept:
   the content inside the span too, so the caller's siblings are unchanged.
   250 ms to open, 80 ms to close, a press leaves it up (`closeOnPress={false}`),
   and `side` passes through; it flips when there is no room.
+- **`Popover`** — ui-sdk's popover, non-modal (`modal={false}`): the page
+  stays usable, and focus or a press leaving the panel closes it. The trigger
+  is the same `inline-flex` span (`triggerClass` still styles it); a click or
+  Enter on the caller's element inside reaches it. The span takes no focus, so
+  `wrappedTrigger()` copies `aria-expanded`/`aria-controls` onto the element
+  inside and sends focus back to that element on close. `fitViewport` is
+  `max-h-(--available-height)`, ui-sdk's measure of the room beside the
+  trigger. `restoreFocus={false}` is `finalFocus="none"`.
+  `keepOpenForPasswordManagers` cancels a close (`details.cancel()`) whose
+  outside press or focus move landed in an iframe or a custom element.
+- **`Menu`** — ui-sdk's menu, over the same trigger span: arrows, Home/End and
+  typeahead are ui-sdk's, and our hand-written `rove` is gone. Two differences
+  from ours, both the menu pattern's: a disabled row can take the keyboard (it
+  shows where you are and does nothing), and a menu opened with the mouse
+  focuses the menu rather than its first row. `MenuRadio` is a one-item radio
+  group, because callers set `checked` per row and mix radios among plain
+  rows (the line menu's kinds); it closes on pick (`closeOnSelect`) as ours
+  always did. A menu rendered open — the editor's right-click menu — moves
+  focus to its first row itself, since ui-sdk only does that for its trigger.
+- **`Coachmark`** — ui-sdk's popover, controlled and not dismissible, with
+  no trigger at all: the wrapper is only its `anchor`, so the control inside
+  keeps its own presses and keys. It takes no focus when it appears, and keeps
+  its settle timer, its `ResizeObserver` and its `aria-describedby` on the
+  control. The arrow is a `PopoverArrow` square on the edge facing the control.
 
 The rules it keeps:
 
@@ -212,13 +236,10 @@ component's page under `docs/components/`.
 
 ### corvu lives only inside `primitives/`
 
-`Popover.tsx`, `Dialog.tsx` and `Coachmark.tsx` are the only
-files in the repository that import `@corvu-next/*`. The library is thin and is
+`Dialog.tsx` is the only file left that imports `@corvu-next/*`. The library is thin and is
 being swapped (above); these wrappers are the seam, so a swap is a few files
 rather than every toolbar in the product. Nothing outside the directory
-imports corvu, and `pnpm lint` keeps it that way. `Menu` is built on our
-`Popover`, not on corvu: corvu has no menu, and what a menu adds (roles, the
-arrow keys, focus on open) is ours either way.
+imports corvu, and `pnpm lint` keeps it that way.
 
 `Resizable` is the exception in the other direction: it is ours.
 `@corvu-next/resizable` does not survive Solid 2 RC — it fills its panel index

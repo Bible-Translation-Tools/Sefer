@@ -127,12 +127,6 @@ importers:
       '@corvu-next/dialog':
         specifier: 0.1.5
         version: 0.1.5(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/popover':
-        specifier: 0.1.5
-        version: 0.1.5(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/tooltip':
-        specifier: 0.1.5
-        version: 0.1.5(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
       '@solidjs/web':
         specifier: ^2.0.4
         version: 2.0.4(solid-js@2.0.4)
@@ -825,12 +819,6 @@ packages:
   '@codemirror/view@6.43.13':
     resolution: {integrity: sha512-sihaFrUzAsYBQsL9J2t69y8nfMQGwcYmggAZsk+kjPbjYZMyuf2hU8tUNTZ+P+isb6XRr8JE22TZlJxBoVdH1A==}
 
-  '@corvu-next/dialog@0.1.4':
-    resolution: {integrity: sha512-cJxDV4o16FkHNxqABp2GxM1RAeIFn3Psj1+LMAt5oBJ1z+W4ffEmHvajNb78Q7ZwpOlhDiku7vF+N+P7zgQePQ==}
-    peerDependencies:
-      '@solidjs/web': 2.0.0-beta.17
-      solid-js: 2.0.0-beta.17
-
   '@corvu-next/dialog@0.1.5':
     resolution: {integrity: sha512-T8wucOH/MkBgk2Yp6U6Jf5CuZ6rirA6rImGO99LGPggSDc9R+yxHf1+mLQ/kewclbXeQsEEEc7J/24+YvIySTA==}
     peerDependencies:
@@ -847,12 +835,6 @@ packages:
     peerDependencies:
       solid-js: 2.0.0-beta.17
 
-  '@corvu-next/popover@0.1.5':
-    resolution: {integrity: sha512-oXvMlYstepftR1+/GgtiboeeyZHPPpAoDO5CnE2GCE2mBcXcROIP5Wk8mDdjPgnHj2UYsA8OittoQlEFgZj7Wg==}
-    peerDependencies:
-      '@solidjs/web': 2.0.0-beta.19
-      solid-js: 2.0.0-beta.19
-
   '@corvu-next/presence@0.1.4':
     resolution: {integrity: sha512-/WwAl/ow+83cUOfpUu1NdpMn+yvXkN05fpm7J3wXxBg0142Gweqj6HjJi2vqmVLvdt86woP1PvONN5VtI4djTg==}
     peerDependencies:
@@ -862,12 +844,6 @@ packages:
     resolution: {integrity: sha512-0Bm5tFGTFPlnjvhc402qu3iYOLkFbBlw18IgqgCl+3Zbb+CtrpjryWzE3OQQD5xYe98p9Zppaf9OTy6eufG28Q==}
     peerDependencies:
       solid-js: 2.0.0-beta.17
-
-  '@corvu-next/tooltip@0.1.5':
-    resolution: {integrity: sha512-IXLkB4Hror5WmON7IIiZKR/Uxpn7SRuUbb0o98m4Dis8puiMC7stPNdyXorSQNb+Hg5kb65gl6BC2t2wId76dg==}
-    peerDependencies:
-      '@solidjs/web': 2.0.0-beta.19
-      solid-js: 2.0.0-beta.19
 
   '@corvu-next/utils@0.1.4':
     resolution: {integrity: sha512-/S6HC+vVXQwssw0L/Rj3jcetl/4goOakqAemWGqMooLw5OQL8Z4ixp9FPG2IDi44FNprM+SfIK9tMwTDQMAvTQ==}
@@ -7711,16 +7687,6 @@ snapshots:
       style-mod: 4.1.3
       w3c-keyname: 2.2.8
 
-  '@corvu-next/dialog@0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
-    dependencies:
-      '@corvu-next/dismissible': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/focus-trap': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/presence': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/prevent-scroll': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/utils': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
-      solid-js: 2.0.4
-
   '@corvu-next/dialog@0.1.5(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:
       '@corvu-next/dismissible': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
@@ -7745,14 +7711,6 @@ snapshots:
     transitivePeerDependencies:
       - '@solidjs/web'
 
-  '@corvu-next/popover@0.1.5(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
-    dependencies:
-      '@corvu-next/dialog': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/utils': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@floating-ui/dom': 1.8.0
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
-      solid-js: 2.0.4
-
   '@corvu-next/presence@0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:
       '@corvu-next/utils': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
@@ -7766,15 +7724,6 @@ snapshots:
       solid-js: 2.0.4
     transitivePeerDependencies:
       - '@solidjs/web'
-
-  '@corvu-next/tooltip@0.1.5(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
-    dependencies:
-      '@corvu-next/dismissible': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/presence': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@corvu-next/utils': 0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@floating-ui/dom': 1.8.0
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
-      solid-js: 2.0.4
 
   '@corvu-next/utils@0.1.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:

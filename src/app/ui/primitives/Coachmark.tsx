@@ -1,5 +1,5 @@
-import CorvuTooltip from "@corvu-next/tooltip";
 import type { JSX } from "@solidjs/web";
+import { Popover, PopoverArrow, PopoverContent } from "@ui-sdk/solid/popover";
 import { Show, createEffect, createSignal, createUniqueId, onCleanup } from "solid-js";
 
 import type { TooltipSide } from "./Tooltip";
@@ -19,10 +19,21 @@ interface CoachmarkProps {
 /** How long after the screen appears a pointer waits before showing. */
 const SETTLE_MS = 900;
 
+/** The arrow sits on the bubble's edge that faces the control; ui-sdk places it along that edge. */
+const ARROW = [
+  "size-3 rotate-45 bg-on-surface-primary",
+  "data-[side=right]:-left-1.5 data-[side=left]:-right-1.5",
+  "data-[side=bottom]:-top-1.5 data-[side=top]:-bottom-1.5",
+].join(" ");
+
 /**
  * A first-run pointer: a dark bubble with an arrow, beside the one control the
  * person should use next. Unlike a Tooltip it stays put until its step is
  * done, and unlike a tour it dims nothing and blocks nothing.
+ *
+ * On ui-sdk's popover, controlled and not dismissible, with no trigger: the
+ * wrapper is only its anchor, so a press or Enter on the control inside does
+ * what it always did. It takes no focus when it appears (`initialFocus="none"`).
  */
 export function Coachmark(props: CoachmarkProps) {
   // A copy of the screen can sit in a hidden panel; only the one on screen
@@ -66,41 +77,37 @@ export function Coachmark(props: CoachmarkProps) {
         control.removeAttribute("aria-describedby");
     },
   );
+  const anchor = {
+    getBoundingClientRect: (): DOMRect => element?.getBoundingClientRect() ?? new DOMRect(),
+  };
   return (
-    <CorvuTooltip
-      open={shown()}
-      placement={props.side ?? "right"}
-      floatingOptions={{ offset: 12, flip: true, shift: { padding: 8 } }}
-      openOnHover={false}
-      openOnFocus={false}
-      closeOnPointerDown={false}
-      closeOnEscapeKeyDown={false}
-    >
-      <CorvuTooltip.Trigger
-        as="div"
+    <>
+      <div
         ref={track}
         class={props.class ?? "inline-flex"}
-        role={undefined}
-        aria-expanded={undefined}
-        aria-describedby={undefined}
         data-coach-glow={shown() ? "" : undefined}
       >
         {props.children}
-      </CorvuTooltip.Trigger>
+      </div>
       <Show when={shown()}>
-        <CorvuTooltip.Portal>
-          <CorvuTooltip.Content
-            role="note"
+        <Popover open modal={false} dismissible={false}>
+          <PopoverContent
             id={noteId}
+            anchor={anchor}
+            side={props.side ?? "right"}
+            sideOffset={12}
+            collisionPadding={8}
+            initialFocus="none"
+            finalFocus="none"
             data-testid={props.testId}
-            class="z-50 max-w-72 animate-[coach-in_220ms_ease-out] rounded-xl bg-on-surface-primary px-3 py-2.5 text-surface-primary shadow-large"
+            class="max-w-72 animate-[coach-in_220ms_ease-out] overflow-visible rounded-xl bg-on-surface-primary px-3 py-2.5 text-surface-primary shadow-large"
           >
             <p class="text-small font-semibold">{props.title}</p>
             <p class="mt-0.5 text-smallest leading-normal">{props.body}</p>
-            <CorvuTooltip.Arrow class="text-on-surface-primary" size={12} />
-          </CorvuTooltip.Content>
-        </CorvuTooltip.Portal>
+            <PopoverArrow class={ARROW} />
+          </PopoverContent>
+        </Popover>
       </Show>
-    </CorvuTooltip>
+    </>
   );
 }

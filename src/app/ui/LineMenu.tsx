@@ -174,14 +174,12 @@ export function LineMenu(props: {
     readonly children: JSX.Element;
   }) => (
     <div data-line-menu-group={group.id}>
-      <button
-        type="button"
-        role="menuitem"
-        tabindex={-1}
-        aria-expanded={open() === group.id ? "true" : "false"}
+      <MenuItem
+        keepOpen
+        expanded={open() === group.id}
         data-testid={`line-menu-group-${group.id}`}
-        class="flex min-h-12 w-full cursor-pointer items-center justify-between p-3 text-small font-semibold text-on-surface-primary outline-none hover:bg-surface-secondary focus-visible:bg-surface-secondary"
-        onClick={() => setOpen(group.id)}
+        class="justify-between font-semibold"
+        onSelect={() => setOpen(group.id)}
       >
         {`${group.label} (${group.count})`}
         <ChevronDown
@@ -192,7 +190,7 @@ export function LineMenu(props: {
             open() === group.id && "rotate-180",
           )}
         />
-      </button>
+      </MenuItem>
       <div
         class={cx(
           "grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
@@ -259,18 +257,14 @@ export function LineMenu(props: {
               {m.line_menu_style_wj()}
             </MenuItem>
             {/* Footnote trades the menu for its own popover, in the same place. */}
-            <button
-              type="button"
-              role="menuitem"
-              tabindex={-1}
-              aria-haspopup="dialog"
+            <MenuItem
+              keepOpen
               data-testid="line-menu-footnote-open"
-              class="flex min-h-12 w-full cursor-pointer items-center gap-3 p-3 text-start text-small font-semibold text-on-surface-primary outline-none hover:bg-surface-secondary focus-visible:bg-surface-secondary"
-              onClick={() => setNoting(true)}
+              icon={<MessageCirclePlus size={20} aria-hidden="true" />}
+              onSelect={() => setNoting(true)}
             >
-              <MessageCirclePlus size={20} aria-hidden="true" />
               {m.line_menu_footnote()}
-            </button>
+            </MenuItem>
           </Group>
 
           <Group id="titles" label={m.line_menu_titles()} count={2}>
