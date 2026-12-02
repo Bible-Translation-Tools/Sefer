@@ -27,6 +27,8 @@ import {
 } from "solid-js";
 
 import { designStandIn } from "#app/designStandIn";
+import { uiLocale } from "#app/locale";
+import { m } from "#app/paraglide/messages";
 import { BookDiff, changed, replacements, type BookDiffApi, type Replaced } from "#app/ui/diff";
 import {
   Button,
@@ -56,7 +58,7 @@ import type { DecisionUnit, MergeSide } from "#core/galley";
  * one card per changed verse, Accept keeps what happened since the last
  * version, Reject puts back what was there — presented as the text with its
  * changes in place and a card per change beside it. Reached from Review's
- * design panel, Layout: inline. Nothing here is copy for translation yet.
+ * design panel, Layout: inline.
  */
 
 interface Item {
@@ -162,33 +164,40 @@ const rowOf = (marker: string): (typeof MARKERS)[number] | undefined =>
   MARKERS.find((row) => row.name === marker) ??
   MARKERS.find((row) => row.name === marker.replace(/\d+$/u, ""));
 
-/** A marker's spec group in words, for counting and summing up. */
-const GROUPS: Readonly<Record<number, readonly [one: string, many: string]>> = {
-  [Category.ParaBody]: ["paragraph", "paragraphs"],
-  [Category.ParaPoetry]: ["poetry line", "poetry lines"],
-  [Category.ParaTitlesSections]: ["heading", "headings"],
-  [Category.ParaLists]: ["list item", "list items"],
-  [Category.ParaIntroductions]: ["introduction line", "introduction lines"],
-  [Category.ChapterVerse]: ["chapter or verse marker", "chapter or verse markers"],
+/**
+ * How a marker's group is said: with its article ("a heading"), alone
+ * ("heading"), as several ("headings"), or counted ("3 headings").
+ */
+type GroupForm = "article" | "single" | "plural" | "counted";
+type GroupWords = (inputs: { readonly form: GroupForm; readonly count: number }) => string;
+
+/** A marker's spec group in words, keyed by the kitchen's Category: one message each. */
+const GROUPS: Readonly<Record<number, GroupWords>> = {
+  [Category.ParaBody]: m.review_marker_group_para_body,
+  [Category.ParaPoetry]: m.review_marker_group_para_poetry,
+  [Category.ParaTitlesSections]: m.review_marker_group_para_titles_sections,
+  [Category.ParaLists]: m.review_marker_group_para_lists,
+  [Category.ParaIntroductions]: m.review_marker_group_para_introductions,
+  [Category.ChapterVerse]: m.review_marker_group_chapter_verse,
 };
-const groupOf = (marker: string, many = false): string => {
+/** The group a marker is counted in; `undefined` for one the spec groups nowhere Sefer names. */
+const groupOf = (marker: string): GroupWords | undefined =>
   // The spec files `\\b` under poetry; to a reader it is the gap between stanzas.
-  if (marker === "b") return many ? "stanza breaks" : "stanza break";
-  const group = GROUPS[rowOf(marker)?.category ?? Category.Unknown];
-  return (many ? group?.[1] : group?.[0]) ?? (many ? "markers" : "marker");
-};
+  marker === "b"
+    ? m.review_marker_group_stanza_break
+    : GROUPS[rowOf(marker)?.category ?? Category.Unknown];
 
 /**
  * One marker in words: Sefer's own name where it has one (`blockNames.ts`,
  * "Poetry 2"), else the kitchen's group for it ("heading"), with the marker beside.
  */
-const named = (marker: string, article = "a "): string => {
+const named = (marker: string, form: "article" | "single" = "article"): string => {
   const name = nameBlock(marker);
-  if (name !== `\\${marker}`) return `${name} (\\${marker})`;
-  const row = rowOf(marker);
-  return marker !== "b" && (row === undefined || GROUPS[row.category] === undefined)
+  if (name !== `\\${marker}`) return m.review_marker_named({ name, marker: `\\${marker}` });
+  const group = groupOf(marker);
+  return group === undefined
     ? `\\${marker}`
-    : `${article}${groupOf(marker)} (\\${marker})`;
+    : m.review_marker_named({ name: group({ form, count: 1 }), marker: `\\${marker}` });
 };
 
 /**
@@ -199,20 +208,30 @@ const named = (marker: string, article = "a "): string => {
 const markupLabel = (markers: Markers): string => {
   const { removed, added } = markers;
   if (removed.length === 0 && added.length === 0)
-    return markers.spacing ? "Spacing changed" : "Formatting changed";
+    return markers.spacing ? m.review_spacing_changed() : m.review_formatting_changed();
   const [gone] = removed;
   const [come] = added;
   if (removed.length === 1 && added.length === 0 && gone !== undefined)
-    return `Removed ${named(gone)}`;
+    return m.review_removed_markers({ count: 1, what: named(gone) });
   if (removed.length === 0 && added.length === 1 && come !== undefined)
-    return `Added ${named(come)}`;
+    return m.review_added_markers({ count: 1, what: named(come) });
   if (removed.length === 1 && added.length === 1 && gone !== undefined && come !== undefined)
-    return `${named(gone, "")} → ${named(come, "")}`;
+    return `${named(gone, "single")} → ${named(come, "single")}`;
   const all = [...removed, ...added];
-  const groups = [...new Set(all.map((marker) => groupOf(marker, true)))];
-  if (groups.length === 1 && (removed.length === 0 || added.length === 0))
-    return `${removed.length === 0 ? "Added" : "Removed"} ${all.length} ${groups[0]}`;
-  return `Changed ${groups.join(" and ")} (${all.length} markers)`;
+  const groups = [...new Set(all.map((marker) => groupOf(marker) ?? m.review_marker_group_other))];
+  const [only] = groups;
+  if (groups.length === 1 && only !== undefined && (removed.length === 0 || added.length === 0)) {
+    const what = only({ form: "counted", count: all.length });
+    return removed.length === 0
+      ? m.review_added_markers({ count: all.length, what })
+      : m.review_removed_markers({ count: all.length, what });
+  }
+  return m.review_changed_marker_groups({
+    count: all.length,
+    groups: new Intl.ListFormat(uiLocale(), { type: "conjunction" }).format(
+      groups.map((group) => group({ form: "plural", count: all.length })),
+    ),
+  });
 };
 
 const markersIn = (
@@ -309,7 +328,7 @@ function createItems(
     (): readonly Item[] => {
       const out: Item[] = [];
       const theirs = designStandIn().author ?? panel.sides.rightShort();
-      const mine = designStandIn().editor ?? "You";
+      const mine = designStandIn().editor ?? m.review_you();
       for (const book of panel.units.readerBooks()) {
         for (const unit of book.skeleton.units) {
           if (book.hidden?.has(unit.id) === true) continue;
@@ -357,8 +376,24 @@ function Quoted(props: { readonly text: string; readonly tone: "removed" | "adde
         props.tone === "removed" ? "text-on-surface-tertiary line-through" : "text-brand",
       )}
     >
-      “{props.text}”
+      {m.review_quoted({ text: props.text })}
     </span>
+  );
+}
+
+/** Where a message puts a component: the message said with a hole, split around it. */
+const HOLE = "\u0000";
+function Said(props: {
+  readonly message: (inputs: { readonly text: string }) => string;
+  readonly children: JSX.Element;
+}) {
+  const parts = (): readonly string[] => props.message({ text: HOLE }).split(HOLE);
+  return (
+    <>
+      {parts()[0]}
+      {props.children}
+      {parts()[1]}
+    </>
   );
 }
 
@@ -382,10 +417,14 @@ function PartsHappened(props: { readonly parts: readonly Part[] }) {
               <Quoted text={part.added} tone="added" />
             </Show>
             <Show when={partVerb(part) === "Delete"}>
-              Delete <Quoted text={part.removed} tone="removed" />
+              <Said message={m.review_delete_text}>
+                <Quoted text={part.removed} tone="removed" />
+              </Said>
             </Show>
             <Show when={partVerb(part) === "Add"}>
-              Add <Quoted text={part.added} tone="added" />
+              <Said message={m.review_add_text}>
+                <Quoted text={part.added} tone="added" />
+              </Said>
             </Show>
           </li>
         )}
@@ -399,20 +438,28 @@ function OneChange(props: { readonly what: What }) {
     <div class="space-y-1 text-small text-on-surface-secondary">
       <Show when={props.what.verb === "Replace"}>
         <p>
-          Replace <Quoted text={props.what.removed} tone="removed" />
+          <Said message={m.review_replace_text}>
+            <Quoted text={props.what.removed} tone="removed" />
+          </Said>
         </p>
         <p>
-          With <Quoted text={props.what.added} tone="added" />
+          <Said message={m.review_with_text}>
+            <Quoted text={props.what.added} tone="added" />
+          </Said>
         </p>
       </Show>
       <Show when={props.what.verb === "Delete"}>
         <p>
-          Delete <Quoted text={props.what.removed} tone="removed" />
+          <Said message={m.review_delete_text}>
+            <Quoted text={props.what.removed} tone="removed" />
+          </Said>
         </p>
       </Show>
       <Show when={props.what.verb === "Add"}>
         <p>
-          Add <Quoted text={props.what.added} tone="added" />
+          <Said message={m.review_add_text}>
+            <Quoted text={props.what.added} tone="added" />
+          </Said>
         </p>
       </Show>
       <Show when={props.what.verb === "Formatting"}>
@@ -455,7 +502,7 @@ function CardHead(props: {
         <IconButton
           variant="tinted"
           size="xs"
-          label={props.usfm ? "Hide USFM" : "Only visible in USFM: show it"}
+          label={props.usfm ? m.review_hide_usfm() : m.review_only_visible_in_usfm()}
           icon={<Braces aria-hidden="true" />}
           aria-pressed={props.usfm ? "true" : "false"}
           // Above the card's own button, which covers the card.
@@ -525,7 +572,7 @@ function PendingCard(props: {
                   data-inline-outcome="custom"
                 >
                   <Pencil size={16} aria-hidden="true" />
-                  Custom
+                  {m.review_outcome_custom()}
                 </span>
               </Show>
             }
@@ -541,7 +588,9 @@ function PendingCard(props: {
                 <Show when={outcome() === "accepted"} fallback={<X size={16} aria-hidden="true" />}>
                   <Check size={16} aria-hidden="true" />
                 </Show>
-                {outcome() === "accepted" ? "Accepted" : "Rejected"}
+                {outcome() === "accepted"
+                  ? m.review_outcome_accepted()
+                  : m.review_outcome_rejected()}
               </span>
             )}
           </Show>
@@ -550,12 +599,12 @@ function PendingCard(props: {
       <WhatHappened what={props.what} />
       <Show when={props.item.both}>
         <p class="text-smallest text-on-surface-tertiary" data-inline-both>
-          You changed this verse too. Reject keeps your version.
+          {m.review_you_changed_this_verse_too()}
         </p>
       </Show>
       <Show when={props.custom === true}>
         <p class="text-smallest text-on-surface-secondary" data-inline-custom>
-          Custom edits for this verse. Accept or Reject again puts that side's text back.
+          {m.review_custom_edits_for_this_verse()}
         </p>
       </Show>
       <Show when={props.custom === true && props.active && props.editable}>
@@ -571,7 +620,7 @@ function PendingCard(props: {
               props.onRepick?.("accepted");
             }}
           >
-            Accept
+            {m.review_accept()}
           </Button>
           <Button
             size="md"
@@ -584,7 +633,7 @@ function PendingCard(props: {
               props.onRepick?.("rejected");
             }}
           >
-            Reject
+            {m.review_reject()}
           </Button>
         </div>
       </Show>
@@ -611,7 +660,7 @@ function PendingCard(props: {
                   else props.onDecide(side);
                 }}
               >
-                {side === "accepted" ? "Accept" : "Reject"}
+                {side === "accepted" ? m.review_accept() : m.review_reject()}
               </Button>
             )}
           </For>
@@ -751,7 +800,7 @@ function TextPanel(props: {
         element.addEventListener("scroll", () => props.onScroll(), { capture: true });
       }}
     >
-      <Show when={prepared()[0]} fallback={<EmptyState title="Preparing…" />}>
+      <Show when={prepared()[0]} fallback={<EmptyState title={m.review_preparing()} />}>
         {(held) => (
           <div
             // The inline look is BookDiff's (`cm-diff-inline` in editor.css); these two
@@ -868,7 +917,10 @@ function missingChapters(book: ReviewBook, analysisOf: AnalysisOf, text: string)
     });
   return chapterGaps(book.bookId, held, text.length).map((gap) => ({
     at: gap.at,
-    text: `${book.name} ${gap.from === gap.to ? `${gap.from}` : `${gap.from}–${gap.to}`} · No content available`,
+    text: m.review_book_chapters_no_content({
+      book: book.name,
+      chapters: gap.from === gap.to ? `${gap.from}` : `${gap.from}–${gap.to}`,
+    }),
   }));
 }
 
@@ -1216,10 +1268,14 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     <Show
       when={panel.compare.result()}
       fallback={
-        <EmptyState title={panel.compare.comparing() ? "Comparing…" : "Nothing to review yet."} />
+        <EmptyState
+          title={
+            panel.compare.comparing() ? m.review_comparing() : m.review_nothing_to_review_yet()
+          }
+        />
       }
     >
-      <Show when={items().length > 0} fallback={<EmptyState title="No differences." />}>
+      <Show when={items().length > 0} fallback={<EmptyState title={m.review_no_differences()} />}>
         <div class="flex min-h-0 flex-1 justify-center gap-4 bg-surface-canvas" data-inline-review>
           <TextPanel
             panel={panel}
@@ -1276,14 +1332,15 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                           >
                             <Check size={20} aria-hidden="true" />
                           </Show>
-                          {outcomeOf(item()) === "accepted" ? "Accepted" : "Rejected"} {item().from}
-                          's change
+                          {outcomeOf(item()) === "accepted"
+                            ? m.review_accepted_name_s_change({ name: item().from })
+                            : m.review_rejected_name_s_change({ name: item().from })}
                         </span>
                         <PopupChoice
                           icon={<Undo2 size={20} aria-hidden="true" />}
                           onClick={() => decide(item(), undefined)}
                         >
-                          Undo
+                          {m.common_undo()}
                         </PopupChoice>
                       </>
                     }
@@ -1292,13 +1349,13 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                       icon={<Check size={20} aria-hidden="true" />}
                       onClick={() => decide(item(), "accepted")}
                     >
-                      Accept
+                      {m.review_accept()}
                     </PopupChoice>
                     <PopupChoice
                       icon={<X size={20} aria-hidden="true" />}
                       onClick={() => decide(item(), "rejected")}
                     >
-                      Reject
+                      {m.review_reject()}
                     </PopupChoice>
                   </Show>
                 )}
@@ -1316,11 +1373,11 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                   variant="quiet"
                   icon={<Eye aria-hidden="true" />}
                   aria-pressed={final() ? "true" : "false"}
-                  title="Show the text as it would end up: each verse as decided, or as its default"
+                  title={m.review_show_final_hint()}
                   data-inline-final
                   onClick={() => setFinal((was) => !was)}
                 >
-                  Show final
+                  {m.review_show_final()}
                 </Button>
                 <Button
                   variant="quiet"
@@ -1330,7 +1387,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                   data-inline-hide-decided
                   onClick={() => setHideDecided((was) => !was)}
                 >
-                  Hide decided
+                  {m.review_hide_decided()}
                   <span class="text-on-surface-secondary tabular-nums">
                     {done().length} / {items().length}
                   </span>
@@ -1355,7 +1412,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                         data-inline-book-done
                       >
                         <p class="text-small text-on-surface-secondary">
-                          Every change in {book()?.name ?? ""} is decided.
+                          {m.review_every_change_in_book_is_decided({ book: book()?.name ?? "" })}
                         </p>
                         <Button
                           size="md"
@@ -1363,14 +1420,14 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                           data-inline-next-book
                           onClick={() => pick(next().key)}
                         >
-                          Next book: {next().book.name}
+                          {m.review_next_book_name({ book: next().book.name })}
                         </Button>
                       </div>
                     )}
                   </Show>
                 ) : key === ALL_DONE ? (
                   <p class="px-4 pt-9 pb-6 text-center text-small text-on-surface-secondary">
-                    Every change is decided. Save to keep them as a version.
+                    {m.review_every_change_is_decided_save()}
                   </p>
                 ) : (
                   <Show when={row()}>
