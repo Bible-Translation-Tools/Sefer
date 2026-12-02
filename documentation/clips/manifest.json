@@ -3,6 +3,7 @@
     {
       "name": "open-a-project",
       "title": "Opening a project",
+      "tryAt": "/projects",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:08:16.394Z",
       "captions": [
@@ -31,6 +32,7 @@
     {
       "name": "interface-language",
       "title": "Interface language",
+      "tryAt": "/project/small-nt",
       "commit": "a58c77eae3069e52ea124d1b941063419d79103c-dirty",
       "recorded": "2026-12-01T23:47:00.899Z",
       "captions": [
@@ -100,6 +102,7 @@
     {
       "name": "import-a-zip",
       "title": "Importing a project from a zip",
+      "tryAt": "/projects",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:09:53.449Z",
       "captions": [
@@ -123,6 +126,7 @@
     {
       "name": "move-around",
       "title": "Moving around a project",
+      "tryAt": "/project/en-ulb-seeded/book/MRK",
       "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
       "recorded": "2026-12-01T22:40:58.522Z",
       "captions": [
@@ -151,6 +155,7 @@
     {
       "name": "edit-a-verse",
       "title": "Changing a verse",
+      "tryAt": "/project/small-nt",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:10:46.051Z",
       "captions": [
@@ -179,6 +184,7 @@
     {
       "name": "line-types",
       "title": "Changing a line's type",
+      "tryAt": "/project/small-nt/book/PHM",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:11:07.811Z",
       "captions": [
@@ -207,6 +213,7 @@
     {
       "name": "add-a-footnote",
       "title": "Adding a footnote",
+      "tryAt": "/project/small-nt/book/PHM",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:11:28.766Z",
       "captions": [
@@ -230,6 +237,7 @@
     {
       "name": "verse-numbers",
       "title": "Correcting a verse number",
+      "tryAt": "/project/en-ulb-seeded/book/2TH",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:11:49.494Z",
       "captions": [
@@ -258,6 +266,7 @@
     {
       "name": "insert-a-verse",
       "title": "Inserting a missing verse",
+      "tryAt": "/project/en-ulb-seeded/book/PHP",
       "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
       "recorded": "2026-12-01T22:41:21.174Z",
       "captions": [
@@ -286,6 +295,7 @@
     {
       "name": "usfm-mode",
       "title": "Working in USFM",
+      "tryAt": "/project/small-nt/book/PHM",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:12:42.728Z",
       "captions": [
@@ -309,6 +319,7 @@
     {
       "name": "word-round-trip",
       "title": "Editing a book in Word",
+      "tryAt": "/project/small-nt/book/PHM",
       "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
       "recorded": "2026-12-01T22:41:47.015Z",
       "captions": [
@@ -337,6 +348,7 @@
     {
       "name": "word-template",
       "title": "A Word template for a new book",
+      "tryAt": "/project/small-nt",
       "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
       "recorded": "2026-12-01T22:42:04.409Z",
       "captions": [
@@ -360,6 +372,7 @@
     {
       "name": "save-and-review",
       "title": "Saving and recording a version",
+      "tryAt": "/project/small-nt",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:14:13.675Z",
       "captions": [
@@ -393,6 +406,7 @@
     {
       "name": "history",
       "title": "History",
+      "tryAt": "/project/small-nt",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:14:44.543Z",
       "captions": [
@@ -421,6 +435,7 @@
     {
       "name": "find-across-books",
       "title": "Finding a word across books",
+      "tryAt": "/project/en-ulb-seeded/find",
       "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
       "recorded": "2026-12-01T22:42:28.486Z",
       "captions": [
@@ -449,6 +464,7 @@
     {
       "name": "find-and-replace",
       "title": "Replacing one match at a time",
+      "tryAt": "/project/small-nt/book/JUD",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:15:43.261Z",
       "captions": [
@@ -472,6 +488,7 @@
     {
       "name": "key-terms",
       "title": "Spiritual terms",
+      "tryAt": "/project/en-ulb-seeded/terms",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:16:02.106Z",
       "captions": [
@@ -500,6 +517,7 @@
     {
       "name": "proofreading-marks",
       "title": "Proofreading marks in the text",
+      "tryAt": "/project/en-ulb-seeded/book/ROM",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:16:24.636Z",
       "captions": [
@@ -528,6 +546,7 @@
     {
       "name": "fine-here",
       "title": "Marking a finding fine",
+      "tryAt": "/project/en-ulb-seeded/book/MAT",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:16:42.868Z",
       "captions": [
@@ -551,6 +570,7 @@
     {
       "name": "findings-list",
       "title": "The Findings list",
+      "tryAt": "/project/en-ulb-seeded/findings",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:17:12.503Z",
       "captions": [
@@ -584,6 +604,7 @@
     {
       "name": "apply-a-fix",
       "title": "Applying a fix",
+      "tryAt": "/project/en-ulb-seeded/findings",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:17:32.760Z",
       "captions": [
@@ -607,6 +628,7 @@
     {
       "name": "findings-why",
       "title": "Comparing with the rest of the project",
+      "tryAt": "/project/en-ulb-seeded/findings",
       "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
       "recorded": "2026-12-01T22:17:47.761Z",
       "captions": [
@@ -722,6 +744,7 @@
     {
       "name": "settings-from-the-palette",
       "title": "Settings from the command palette",
+      "tryAt": "/project/small-nt",
       "commit": "a58c77eae3069e52ea124d1b941063419d79103c-dirty",
       "recorded": "2026-12-01T23:47:40.084Z",
       "captions": [

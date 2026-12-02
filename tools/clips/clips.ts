@@ -207,6 +207,7 @@ export const clips: readonly Clip[] = [
   {
     name: "open-a-project",
     title: "Opening a project",
+    tryAt: "/projects",
     async run(t) {
       const card = t.page.getByRole("listitem").filter({ hasText: "small-nt" });
       await t.caption("Projects already on this device are listed here");
@@ -223,6 +224,7 @@ export const clips: readonly Clip[] = [
   {
     name: "interface-language",
     title: "Interface language",
+    tryAt: "/project/small-nt",
     setup: openSmall,
     async run(t) {
       const field = t.page.getByTestId("palette-input");
@@ -296,6 +298,7 @@ export const clips: readonly Clip[] = [
   {
     name: "import-a-zip",
     title: "Importing a project from a zip",
+    tryAt: "/projects",
     async run(t) {
       const dir = mkdtempSync(path.join(tmpdir(), "sefer-clip-"));
       const zip = path.join(dir, "en-ulb-seeded.zip");
@@ -316,6 +319,7 @@ export const clips: readonly Clip[] = [
   {
     name: "move-around",
     title: "Moving around a project",
+    tryAt: "/project/en-ulb-seeded/book/MRK",
     setup: openEnglish,
     async run(t) {
       const books = t.page.getByRole("navigation", { name: "Books" });
@@ -341,6 +345,7 @@ export const clips: readonly Clip[] = [
   {
     name: "edit-a-verse",
     title: "Changing a verse",
+    tryAt: "/project/small-nt",
     setup: openSmall,
     async run(t) {
       await t.caption("Click in a verse and type, like any document");
@@ -359,6 +364,7 @@ export const clips: readonly Clip[] = [
   {
     name: "line-types",
     title: "Changing a line's type",
+    tryAt: "/project/small-nt/book/PHM",
     async setup(page) {
       await openSmall(page);
       await chapterOf(page, "Philemon", "1");
@@ -380,6 +386,7 @@ export const clips: readonly Clip[] = [
   {
     name: "add-a-footnote",
     title: "Adding a footnote",
+    tryAt: "/project/small-nt/book/PHM",
     async setup(page) {
       await openSmall(page);
       await chapterOf(page, "Philemon", "1");
@@ -400,6 +407,7 @@ export const clips: readonly Clip[] = [
   {
     name: "verse-numbers",
     title: "Correcting a verse number",
+    tryAt: "/project/en-ulb-seeded/book/2TH",
     async setup(page) {
       await openEnglish(page);
       await goTo(page, "2 Th 2:5");
@@ -431,6 +439,7 @@ export const clips: readonly Clip[] = [
   {
     name: "insert-a-verse",
     title: "Inserting a missing verse",
+    tryAt: "/project/en-ulb-seeded/book/PHP",
     async setup(page) {
       await openEnglish(page);
       await goTo(page, "Php 4:4");
@@ -453,6 +462,7 @@ export const clips: readonly Clip[] = [
   {
     name: "usfm-mode",
     title: "Working in USFM",
+    tryAt: "/project/small-nt/book/PHM",
     async setup(page) {
       await openSmall(page);
       await chapterOf(page, "Philemon", "1");
@@ -479,6 +489,7 @@ export const clips: readonly Clip[] = [
   {
     name: "word-round-trip",
     title: "Editing a book in Word",
+    tryAt: "/project/small-nt/book/PHM",
     async setup(page) {
       await openSmall(page);
       await chapterOf(page, "Philemon", "1");
@@ -518,6 +529,7 @@ export const clips: readonly Clip[] = [
   {
     name: "word-template",
     title: "A Word template for a new book",
+    tryAt: "/project/small-nt",
     setup: openSmall,
     async run(t) {
       await t.caption("Writing a new book in Word? Start from the template");
@@ -534,6 +546,7 @@ export const clips: readonly Clip[] = [
   {
     name: "save-and-review",
     title: "Saving and recording a version",
+    tryAt: "/project/small-nt",
     setup: openSmall,
     async run(t) {
       await t.caption("Your edits are saved on this device as you type");
@@ -562,6 +575,7 @@ export const clips: readonly Clip[] = [
   {
     name: "history",
     title: "History",
+    tryAt: "/project/small-nt",
     async setup(page) {
       await openSmall(page);
       await typeAfter(page, "Blessed is the man", ", the one");
@@ -585,6 +599,7 @@ export const clips: readonly Clip[] = [
   {
     name: "find-across-books",
     title: "Finding a word across books",
+    tryAt: "/project/en-ulb-seeded/find",
     setup: openEnglish,
     async run(t) {
       await t.caption("Find in project searches every book at once");
@@ -606,6 +621,7 @@ export const clips: readonly Clip[] = [
   {
     name: "find-and-replace",
     title: "Replacing one match at a time",
+    tryAt: "/project/small-nt/book/JUD",
     setup: openSmall,
     async run(t) {
       await t.caption("Type a word to find, and what should replace it");
@@ -630,6 +646,7 @@ export const clips: readonly Clip[] = [
   {
     name: "key-terms",
     title: "Spiritual terms",
+    tryAt: "/project/en-ulb-seeded/terms",
     setup: openEnglish,
     async run(t) {
       const terms = t.page.getByRole("navigation", { name: "Spiritual terms" });
@@ -647,6 +664,7 @@ export const clips: readonly Clip[] = [
   {
     name: "proofreading-marks",
     title: "Proofreading marks in the text",
+    tryAt: "/project/en-ulb-seeded/book/ROM",
     async setup(page) {
       await openEnglish(page);
       await goTo(page, "Rom 3:20");
@@ -674,6 +692,7 @@ export const clips: readonly Clip[] = [
   {
     name: "fine-here",
     title: "Marking a finding fine",
+    tryAt: "/project/en-ulb-seeded/book/MAT",
     async setup(page) {
       await openEnglish(page);
       await goTo(page, "Mat 1:23");
@@ -693,6 +712,7 @@ export const clips: readonly Clip[] = [
   {
     name: "findings-list",
     title: "The Findings list",
+    tryAt: "/project/en-ulb-seeded/findings",
     setup: openEnglish,
     async run(t) {
       await t.caption("Alerts lists every finding in the project");
@@ -716,6 +736,7 @@ export const clips: readonly Clip[] = [
   {
     name: "apply-a-fix",
     title: "Applying a fix",
+    tryAt: "/project/en-ulb-seeded/findings",
     async setup(page) {
       await openEnglish(page);
       await fromMenu(page, /Alerts/u);
@@ -739,6 +760,7 @@ export const clips: readonly Clip[] = [
   {
     name: "findings-why",
     title: "Comparing with the rest of the project",
+    tryAt: "/project/en-ulb-seeded/findings",
     async setup(page) {
       await openEnglish(page);
       await fromMenu(page, /Alerts/u);
@@ -871,6 +893,7 @@ export const clips: readonly Clip[] = [
   {
     name: "settings-from-the-palette",
     title: "Settings from the command palette",
+    tryAt: "/project/small-nt",
     setup: openSmall,
     async run(t) {
       const field = t.page.getByTestId("palette-input");

@@ -67,6 +67,7 @@ const ffmpeg = (args: readonly string[]): void => {
 interface Kept {
   readonly name: string;
   readonly title: string;
+  readonly tryAt?: string;
   readonly commit: string;
   readonly recorded: string;
   readonly captions: readonly Cue[];
@@ -231,7 +232,9 @@ const main = async (): Promise<void> => {
   const present = clips.flatMap((clip) => {
     const entry = kept.get(clip.name);
     const file = path.join(outDir, `${clip.name}.mp4`);
-    return entry !== undefined && existsSync(file) ? [{ ...entry, title: clip.title, file }] : [];
+    return entry !== undefined && existsSync(file)
+      ? [{ ...entry, title: clip.title, tryAt: clip.tryAt, file }]
+      : [];
   });
   writeFileSync(
     manifestFile,

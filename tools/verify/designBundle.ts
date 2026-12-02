@@ -3,7 +3,10 @@ import { readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-const SURFACES = [{ name: "/design", sentinel: "__sefer_design_surface__" }] as const;
+const SURFACES = [
+  { name: "/design", sentinel: "__sefer_design_surface__" },
+  { name: "/tutorial", sentinel: "__sefer_tutorial_surface__" },
+] as const;
 
 const DIST = "dist";
 

@@ -8,6 +8,10 @@ Short recordings of the real app, one task each, so a designer, the product owne
 
 These are recording scripts, not tests: they are not in CI and assert nothing about behaviour. A clip that fails to record usually means its screen changed; record it again and look at it.
 
+## Watching them in the app
+
+`/tutorial`, in design builds only (`pnpm dev` and the `dev` channel, <https://sefer-dev.bttdev.org/tutorial>), plays the clips in order as chapters of one video, with each clip's captions listed as steps to jump to. A clip's "Try it" opens where it starts, on the in-memory fixture (`?fixture=1`), in a new tab, so every try starts from the same text; the place is the clip's `tryAt` in `clips.ts`, copied into `manifest.json`. The WACS clips have none: they need the local WACS. Production carries neither the page nor the videos (`pnpm verify:design`).
+
 ## Recording
 
 `pnpm clips` records every clip; `pnpm clips <name> [<name>…]` records only those. Both need Chromium for Playwright and `ffmpeg` on the `PATH`, and start their own dev server on a free port. The scripts are [`tools/clips/clips.ts`](../../tools/clips/clips.ts); what a script can do (glide the cursor to a control, ring a control without clicking, right-click, hover, the command palette, a caption) is [`tools/clips/kit.ts`](../../tools/clips/kit.ts).
