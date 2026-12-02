@@ -64,6 +64,9 @@ interface Point {
 
 const other = (side: MergeSide): MergeSide => (side === "current" ? "baseline" : "current");
 
+/** A card's key: one per verse of a book. */
+const itemKey = (bookId: BookId, unitId: string): string => `${bookId} ${unitId}`;
+
 const referenceOf = (book: ReviewBook, unit: DecisionUnit): string => {
   const at = unit.currentAddr ?? unit.baselineAddr;
   if (at === undefined || at.kind === "frontMatter") return book.name;
@@ -280,11 +283,10 @@ function createItems(panel: PanelModel, remembered: (key: string) => boolean) {
         for (const unit of book.skeleton.units) {
           if (book.hidden?.has(unit.id) === true) continue;
           const decided = untrack(() => panel.decisions.decisionFor(book.bookId, unit.id));
-          if (!changed(unit) && decided === undefined && !remembered(`${book.bookId} ${unit.id}`))
-            continue;
+          const key = itemKey(book.bookId, unit.id);
+          if (!changed(unit) && decided === undefined && !remembered(key)) continue;
           const reference = referenceOf(book, unit);
           const origin = panel.units.originOf(book.bookId, [unit]);
-          const key = `${book.bookId} ${unit.id}`;
           const base = {
             book,
             unit,
@@ -652,6 +654,26 @@ function TextPanel(props: {
     return [...kept, ...added].toSorted((a, b) => a.place.current - b.place.current);
   };
 
+  // Memos, so a repaint that changed neither reads the last answer: the
+  // passed-over units are a second whole-book diff, the notes a walk of the text.
+  const units = createMemo(
+    (): readonly DecisionUnit[] => {
+      const held = prepared()[0];
+      return held === undefined ? [] : withPassedOver(held.units);
+    },
+    { name: "inlinePassedOver" },
+  );
+  let notesFor:
+    | { readonly book: ReviewBook; readonly text: string; readonly rows: Notes }
+    | undefined;
+  const notesOf = (text: string): Notes => {
+    const shown = props.book;
+    if (shown === undefined) return [];
+    if (notesFor?.book === shown && notesFor.text === text) return notesFor.rows;
+    notesFor = { book: shown, text, rows: missingChapters(shown, text) };
+    return notesFor.rows;
+  };
+
   let api: BookDiffApi | undefined;
   let host: HTMLDivElement | undefined;
   // A card picked shows its verse, unless the change is already on screen; the
@@ -759,7 +781,7 @@ function TextPanel(props: {
             <BookDiff
               class="min-h-0 flex-1"
               sides={held().sides}
-              units={withPassedOver(held().units)}
+              units={units()}
               split={false}
               usfm={usfm()}
               controls={undefined}
@@ -772,7 +794,7 @@ function TextPanel(props: {
               inlineRemoved
               hideLabel
               activeUnit={props.final ? undefined : props.active?.unit.id}
-              notes={(text) => (props.book === undefined ? [] : missingChapters(props.book, text))}
+              notes={notesOf}
               settled={(unit) => {
                 if (props.book === undefined) return false;
                 if (panel.decisions.decisionFor(props.book.bookId, unit.id) !== undefined)
@@ -818,10 +840,9 @@ const CHAPTERS: Readonly<Record<string, number>> = Object.fromEntries(
  * A row for every run of chapters the text lacks or leaves empty, one row per
  * run: "Psalms 4–150 · No content available", before the next chapter there is.
  */
-function missingChapters(
-  book: ReviewBook,
-  text: string,
-): readonly { readonly at: number; readonly text: string }[] {
+type Notes = readonly { readonly at: number; readonly text: string }[];
+
+function missingChapters(book: ReviewBook, text: string): Notes {
   const starts = new Map<number, number>();
   const filled = new Set<number>();
   const found = [...text.matchAll(/^\\c\s+(\d+)/gmu)];
@@ -899,8 +920,20 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     if (decided === undefined) return undefined;
     return decided === item.accept ? "accepted" : "rejected";
   };
-  const pending = (): readonly Item[] => items().filter((item) => outcomeOf(item) === undefined);
-  const done = (): readonly Item[] => items().filter((item) => outcomeOf(item) !== undefined);
+  const pending = createMemo(
+    (): readonly Item[] => items().filter((item) => outcomeOf(item) === undefined),
+    { name: "inlinePending" },
+  );
+  const done = createMemo(
+    (): readonly Item[] => items().filter((item) => outcomeOf(item) !== undefined),
+    { name: "inlineDone" },
+  );
+  const byKey = createMemo(
+    (): ReadonlyMap<string, Item> => new Map(items().map((item) => [item.key, item] as const)),
+    { name: "inlineItemsByKey" },
+  );
+  const itemOf = (key: string | undefined): Item | undefined =>
+    key === undefined ? undefined : byKey().get(key);
 
   /**
    * The verse as its decision left it, and the whole book then: what a hand
@@ -979,14 +1012,12 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   registerBandTweak(setBand);
   /** Decided cards leave the list while this is on. */
   const [hideDecided, setHideDecided] = createSignal(false, { name: "inlineHideDecided" });
-  const listed = (): readonly Item[] =>
-    items().filter((item) => outcomeOf(item) === undefined || !hideDecided());
+  const listed = (): readonly Item[] => (hideDecided() ? pending() : items());
 
   const [activeKey, setActiveKey] = createSignal<string | undefined>(undefined, {
     name: "inlineActive",
   });
   const [reveal, setReveal] = createSignal(0, { name: "inlineReveal" });
-  /** Make a card active and bring its verse into view in the text. */
   // Scroll the list itself: `scrollIntoView` here would be cancelled by the
   // text's own scroll to the change, which runs in the same frame.
   const showCard = (key: string): void => {
@@ -1002,25 +1033,27 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
       list.scrollBy({ top: delta, behavior: "smooth" });
     });
   };
+  /** The book on show: it changes only when the person picks a card in another book or Next book. */
+  const [shownBook, setShownBook] = createSignal<BookId | undefined>(undefined, {
+    name: "inlineBook",
+  });
+  /** Make a card active and bring its verse into view in the text. */
   const pick = (key: string | undefined): void => {
-    const picked = items().find((item) => item.key === key);
+    const picked = itemOf(key);
     if (picked !== undefined) setShownBook(picked.book.bookId);
     setActiveKey(key);
     setReveal((count) => count + 1);
     if (key !== undefined) showCard(key);
   };
-  /** The book on show: it changes only when the person picks a card in another book or Next book. */
-  const [shownBook, setShownBook] = createSignal<BookId | undefined>(undefined, {
-    name: "inlineBook",
-  });
   const bookId = (): BookId | undefined =>
     shownBook() ?? pending()[0]?.book.bookId ?? panel.units.readerBooks()[0]?.bookId;
-  const pendingHere = (): readonly Item[] =>
-    pending().filter((item) => item.book.bookId === bookId());
-  const active = (): Item | undefined => {
-    const key = activeKey();
-    return items().find((item) => item.key === key) ?? pendingHere()[0];
-  };
+  const pendingHere = createMemo(
+    (): readonly Item[] => pending().filter((item) => item.book.bookId === bookId()),
+    { name: "inlinePendingHere" },
+  );
+  const active = createMemo((): Item | undefined => itemOf(activeKey()) ?? pendingHere()[0], {
+    name: "inlineActiveItem",
+  });
   const book = (): ReviewBook | undefined =>
     panel.units.readerBooks().find((entry) => entry.bookId === bookId()) ?? active()?.book;
   /** The first undecided card in the next book that has one, after this book in reading order. */
@@ -1035,6 +1068,12 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     }
     return undefined;
   };
+  /** This book is decided and another is not: the list ends by offering it. */
+  const nextShown = createMemo(
+    (): Item | undefined =>
+      pendingHere().length === 0 && pending().length > 0 ? nextBook() : undefined,
+    { name: "inlineNextBook" },
+  );
 
   // The text stays in the mode the person chose: deciding never switches it. A
   // markup-only card's badge shows USFM on request, and leaving Review puts the
@@ -1065,10 +1104,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   const [popup, setPopup] = createSignal<
     (Point & { readonly key: string; readonly settled?: boolean }) | undefined
   >(undefined, { name: "inlinePopup" });
-  const popupItem = (): Item | undefined => {
-    const held = popup();
-    return held === undefined ? undefined : items().find((item) => item.key === held.key);
-  };
+  const popupItem = (): Item | undefined => itemOf(popup()?.key);
   // A settled change's note is a tooltip: it leaves a moment after the pointer does.
   let closing: ReturnType<typeof setTimeout> | undefined;
   const closeSoon = (): void => {
@@ -1084,7 +1120,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
 
   const fromText = (bookId: BookId, unit: DecisionUnit, at: Point, onChange: boolean): void => {
     // A decided card stays in the list, so a decided change finds its card too.
-    const found = items().find((item) => item.book.bookId === bookId && item.unit.id === unit.id);
+    const found = itemOf(itemKey(bookId, unit.id));
     if (found === undefined) return;
     setActiveKey(found.key);
     showCard(found.key);
@@ -1117,10 +1153,8 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
               if (popup()?.settled === true) closeSoon();
             }}
             onHoverSettled={(bookId, unit, at) => {
-              const found = done().find(
-                (item) => item.book.bookId === bookId && item.unit.id === unit.id,
-              );
-              if (found === undefined) return;
+              const found = itemOf(itemKey(bookId, unit.id));
+              if (found === undefined || outcomeOf(found) === undefined) return;
               clearTimeout(closing);
               if (popup()?.key === found.key) return;
               setPopup({ ...at, key: found.key, settled: true });
@@ -1235,9 +1269,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                 />
               )}
             </For>
-            <Show
-              when={pendingHere().length === 0 && pending().length > 0 ? nextBook() : undefined}
-            >
+            <Show when={nextShown()}>
               {(next) => (
                 <div
                   class="flex flex-col items-center gap-3 px-4 py-6 text-center"
