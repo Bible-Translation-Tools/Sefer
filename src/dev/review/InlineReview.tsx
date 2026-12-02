@@ -4,7 +4,6 @@ import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import { Result } from "effect";
 import Braces from "lucide-solid/icons/braces";
 import Check from "lucide-solid/icons/check";
-import ChevronDown from "lucide-solid/icons/chevron-down";
 import Eye from "lucide-solid/icons/eye";
 import EyeOff from "lucide-solid/icons/eye-off";
 import Pencil from "lucide-solid/icons/pencil";
@@ -428,22 +427,19 @@ function PendingCard(props: {
   readonly editable: boolean;
   readonly onActivate: () => void;
   readonly onDecide: (outcome: "accepted" | "rejected") => void;
-  /** A decided card in Completed: marked, with Undo in place of the choices. */
+  /**
+   * Decided cards stay in the list: Accept and Reject stay too, the chosen one
+   * marked. The other switches sides; the chosen one again takes it back.
+   */
   readonly outcome?: Outcome;
   readonly onUndo?: () => void;
   /** Decided, then edited by hand: the verse is neither side's text any more. */
   readonly custom?: boolean;
   /** Pick a side again over custom edits: that side's text comes back. */
   readonly onRepick?: (outcome: "accepted" | "rejected") => void;
-  /**
-   * Decided cards stay in the list: Accept and Reject stay too, the chosen one
-   * marked. The other switches sides; the chosen one again takes it back.
-   */
-  readonly inPlace?: boolean;
   readonly usfm: boolean;
   readonly onToggleUsfm: () => void;
 }) {
-  const decided = (): boolean => props.outcome !== undefined;
   return (
     <div
       role="button"
@@ -534,9 +530,7 @@ function PendingCard(props: {
           </Button>
         </div>
       </Show>
-      <Show
-        when={props.inPlace === true && props.custom !== true && props.active && props.editable}
-      >
+      <Show when={props.custom !== true && props.active && props.editable}>
         <div class="grid grid-cols-2 gap-2">
           <For each={["accepted", "rejected"] as const}>
             {(side) => (
@@ -563,118 +557,6 @@ function PendingCard(props: {
             )}
           </For>
         </div>
-      </Show>
-      <Show when={props.inPlace !== true && decided() && props.active && props.editable}>
-        <Button
-          size="md"
-          variant="secondary"
-          icon={<Undo2 />}
-          class="w-full"
-          data-inline-undo
-          onClick={(event: MouseEvent) => {
-            event.stopPropagation();
-            props.onUndo?.();
-          }}
-        >
-          Undo
-        </Button>
-      </Show>
-      <Show when={props.inPlace !== true && !decided() && props.active && props.editable}>
-        <div class="grid grid-cols-2 gap-2">
-          <Button
-            size="md"
-            variant="secondary"
-            icon={<Check />}
-            data-inline-accept
-            onClick={(event: MouseEvent) => {
-              event.stopPropagation();
-              props.onDecide("accepted");
-            }}
-          >
-            Accept
-          </Button>
-          <Button
-            size="md"
-            variant="secondary"
-            icon={<X />}
-            data-inline-reject
-            onClick={(event: MouseEvent) => {
-              event.stopPropagation();
-              props.onDecide("rejected");
-            }}
-          >
-            Reject
-          </Button>
-        </div>
-      </Show>
-    </div>
-  );
-}
-
-/** Decided cards, folded away at the end of the list: the same cards, marked. */
-/** The Completed toggle beside Save and Cancel: decided cards fly into it. */
-function CompletedToggle(props: {
-  readonly count: number;
-  readonly total: number;
-  readonly open: boolean;
-  readonly onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-expanded={props.open ? "true" : "false"}
-      class="ms-auto flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap text-on-surface-primary hover:bg-surface-primary"
-      data-inline-completed-toggle
-      onClick={() => props.onToggle()}
-    >
-      Completed
-      <span class="text-on-surface-secondary tabular-nums" data-inline-completed-count>
-        {props.count} / {props.total}
-      </span>
-      <ChevronDown
-        size={20}
-        aria-hidden="true"
-        class={cx("text-on-surface-secondary transition-transform", props.open && "rotate-180")}
-      />
-    </button>
-  );
-}
-
-/** Decided cards, shown under the toggle while it is open: the same cards, marked. */
-function Completed(props: {
-  readonly open: boolean;
-  readonly done: readonly Item[];
-  readonly outcomeOf: (item: Item) => Outcome;
-  readonly activeKey: string | undefined;
-  readonly editable: boolean;
-  readonly onActivate: (item: Item) => void;
-  readonly onUndo: (item: Item) => void;
-  readonly customOf: (item: Item) => boolean;
-  readonly onRepick: (item: Item, outcome: "accepted" | "rejected") => void;
-  readonly usfm: boolean;
-  readonly onToggleUsfm: () => void;
-}) {
-  return (
-    <div class="flex flex-col gap-3 empty:hidden" data-inline-completed>
-      <Show when={props.open}>
-        <For each={props.done}>
-          {(item) => (
-            <PendingCard
-              item={item}
-              what={whatOf(item)}
-              usfm={props.usfm}
-              onToggleUsfm={props.onToggleUsfm}
-              active={props.activeKey === item.key}
-              editable={props.editable}
-              outcome={props.outcomeOf(item)}
-              onActivate={() => props.onActivate(item)}
-              onDecide={() => {}}
-              onUndo={() => props.onUndo(item)}
-              custom={props.customOf(item)}
-              onRepick={(outcome) => props.onRepick(item, outcome)}
-            />
-          )}
-        </For>
       </Show>
     </div>
   );
@@ -1094,79 +976,13 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
 
   /** The text as it would end up: each verse as decided, or as its default when not yet. */
   const [final, setFinal] = createSignal(false, { name: "inlineFinal" });
-  // A card just decided stays in the list a moment longer, folding shut, so the
-  // list closes up under the reader instead of jumping.
-  const [folding, setFolding] = createSignal<ReadonlySet<string>>(new Set(), {
-    name: "inlineClosing",
-  });
-  const [completedOpen, setCompletedOpen] = createSignal(false, { name: "inlineCompletedOpen" });
-  /**
-   * What a decision does to its card, a design tweak (`review.decided`):
-   * "stay" (the default) keeps it where it is, marked, so Accept and Reject
-   * can be flipped to compare; "fly" folds it away into Completed and moves on.
-   */
-  const [decidedMode, setDecidedMode] = createSignal<"stay" | "fly">("stay", {
-    name: "inlineDecidedMode",
-    ownedWrite: true,
-  });
-  const inPlace = (): boolean => decidedMode() === "stay";
   /** Tuning the active highlight (`review.band`): the verse's lines banded as well as its words tinted. */
   const [band, setBand] = createSignal(true, { name: "inlineBand", ownedWrite: true });
-  registerDecidedTweak(setDecidedMode, setBand);
-  /** "stay" only: decided cards leave the list while this is on. */
+  registerBandTweak(setBand);
+  /** Decided cards leave the list while this is on. */
   const [hideDecided, setHideDecided] = createSignal(false, { name: "inlineHideDecided" });
-  /** A decided card's ghost flies up into the Completed toggle while the card folds shut. */
-  const flyToCompleted = (key: string): void => {
-    const card = document.querySelector<HTMLElement>(`[data-inline-card="${CSS.escape(key)}"]`);
-    const target = document.querySelector<HTMLElement>("[data-inline-completed-toggle]");
-    if (card === null || target === null) return;
-    const from = card.getBoundingClientRect();
-    const to = target.getBoundingClientRect();
-    const ghost = card.cloneNode(true);
-    if (!(ghost instanceof HTMLElement)) return;
-    ghost.removeAttribute("data-inline-card");
-    Object.assign(ghost.style, {
-      position: "fixed",
-      left: `${from.left}px`,
-      top: `${from.top}px`,
-      width: `${from.width}px`,
-      margin: "0",
-      zIndex: "50",
-      pointerEvents: "none",
-      transformOrigin: "top left",
-    });
-    document.body.append(ghost);
-    const dx = to.left + to.width / 2 - from.left - (from.width * 0.15) / 2;
-    const dy = to.top + to.height / 2 - from.top - (from.height * 0.15) / 2;
-    const flight = ghost.animate(
-      [
-        { transform: "translate(0, 0) scale(1)", opacity: 1 },
-        { transform: `translate(${dx}px, ${dy}px) scale(0.15)`, opacity: 0 },
-      ],
-      { duration: 380, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
-    );
-    flight.onfinish = () => {
-      ghost.remove();
-      target
-        .querySelector("[data-inline-completed-count]")
-        ?.animate([{ transform: "scale(1.4)" }, { transform: "scale(1)" }], { duration: 200 });
-    };
-  };
   const listed = (): readonly Item[] =>
-    items().filter(
-      (item) =>
-        outcomeOf(item) === undefined || folding().has(item.key) || (inPlace() && !hideDecided()),
-    );
-  const close = (key: string): void => {
-    setFolding((was) => new Set(was).add(key));
-    setTimeout(() => {
-      setFolding((was) => {
-        const next = new Set(was);
-        next.delete(key);
-        return next;
-      });
-    }, 220);
-  };
+    items().filter((item) => outcomeOf(item) === undefined || !hideDecided());
 
   const [activeKey, setActiveKey] = createSignal<string | undefined>(undefined, {
     name: "inlineActive",
@@ -1175,7 +991,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   /** Make a card active and bring its verse into view in the text. */
   // Scroll the list itself: `scrollIntoView` here would be cancelled by the
   // text's own scroll to the change, which runs in the same frame.
-  const showCard = (key: string, wait = 0): void => {
+  const showCard = (key: string): void => {
     // After the picked card has rendered as active (it grows its buttons).
     setTimeout(() => {
       const card = document.querySelector<HTMLElement>(`[data-inline-card="${CSS.escape(key)}"]`);
@@ -1186,15 +1002,14 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
       if (at.top >= box.top && at.bottom <= box.bottom) return;
       const delta = at.top < box.top ? at.top - box.top - 16 : at.bottom - box.bottom + 16;
       list.scrollBy({ top: delta, behavior: "smooth" });
-    }, wait);
+    });
   };
-  /** `wait`: let a decided card fold shut first, so the next one is measured where it lands. */
-  const pick = (key: string | undefined, wait = 0): void => {
+  const pick = (key: string | undefined): void => {
     const picked = items().find((item) => item.key === key);
     if (picked !== undefined) setShownBook(picked.book.bookId);
     setActiveKey(key);
     setReveal((count) => count + 1);
-    if (key !== undefined) showCard(key, wait);
+    if (key !== undefined) showCard(key);
   };
   /** The book on show: it changes only when the person picks a card in another book or Next book. */
   const [shownBook, setShownBook] = createSignal<BookId | undefined>(undefined, {
@@ -1231,8 +1046,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   const toggleUsfm = (): void => panel.shell.setMode(usfm() ? "default" : "usfm");
   onCleanup(() => panel.shell.setMode(modeBefore));
 
-  /** `stay`: decided from the text itself, so the text keeps its place; only the card list moves. */
-  const decide = (item: Item, outcome: "accepted" | "rejected" | undefined, stay = false): void => {
+  const decide = (item: Item, outcome: "accepted" | "rejected" | undefined): void => {
     const side =
       outcome === undefined ? undefined : outcome === "accepted" ? item.accept : other(item.accept);
     const switching = outcome !== undefined && outcomeOf(item) !== undefined;
@@ -1243,31 +1057,11 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     else if (!switching) beforeDecision.set(item.key, verseOf(item));
     // The other side's text is not a hand edit: it is taken again once written.
     if (switching) settledAs.delete(item.key);
-    // The next undecided card in this book becomes the active one, as a
-    // suggestion list moves on; another book waits for "Next book".
-    const after = pending().filter((each) => each.book.bookId === item.book.bookId);
-    const at = after.findIndex((each) => each.key === item.key);
     setPopup(undefined);
-    if (inPlace()) {
-      // The card stays, marked, and stays the active one: flipping between
-      // Accept and Reject shows each in the text. Moving on is the person's.
-      panel.writes.decideAny(item.book.bookId, [item.unit], side);
-      setActiveKey(item.key);
-      return;
-    }
-    if (outcome !== undefined) {
-      flyToCompleted(item.key);
-      close(item.key);
-    }
+    // The card stays, marked, and stays the active one: flipping between
+    // Accept and Reject shows each in the text. Moving on is the person's.
     panel.writes.decideAny(item.book.bookId, [item.unit], side);
-    const next = outcome !== undefined ? (after[at + 1]?.key ?? after[at - 1]?.key) : item.key;
-    const wait = outcome === undefined ? 0 : 240;
-    if (!stay) {
-      pick(next, wait);
-      return;
-    }
-    setActiveKey(next);
-    if (next !== undefined) showCard(next, wait);
+    setActiveKey(item.key);
   };
 
   const [popup, setPopup] = createSignal<
@@ -1291,11 +1085,8 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   onCleanup(() => document.removeEventListener("keydown", onEscape));
 
   const fromText = (bookId: BookId, unit: DecisionUnit, at: Point, onChange: boolean): void => {
-    // A decided change stays as the text it settled on: clicking it in the text
-    // does nothing; only its card in Completed shows the change again.
-    const found = (inPlace() ? items() : pending()).find(
-      (item) => item.book.bookId === bookId && item.unit.id === unit.id,
-    );
+    // A decided card stays in the list, so a decided change finds its card too.
+    const found = items().find((item) => item.book.bookId === bookId && item.unit.id === unit.id);
     if (found === undefined) return;
     setActiveKey(found.key);
     showCard(found.key);
@@ -1367,7 +1158,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                         </span>
                         <PopupChoice
                           icon={<Undo2 size={20} aria-hidden="true" />}
-                          onClick={() => decide(item(), undefined, true)}
+                          onClick={() => decide(item(), undefined)}
                         >
                           Undo
                         </PopupChoice>
@@ -1376,13 +1167,13 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                   >
                     <PopupChoice
                       icon={<Check size={20} aria-hidden="true" />}
-                      onClick={() => decide(item(), "accepted", true)}
+                      onClick={() => decide(item(), "accepted")}
                     >
                       Accept
                     </PopupChoice>
                     <PopupChoice
                       icon={<X size={20} aria-hidden="true" />}
-                      onClick={() => decide(item(), "rejected", true)}
+                      onClick={() => decide(item(), "rejected")}
                     >
                       Reject
                     </PopupChoice>
@@ -1412,75 +1203,38 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                   <Eye size={20} aria-hidden="true" />
                   Show final
                 </button>
-                <Show
-                  when={inPlace()}
-                  fallback={
-                    <CompletedToggle
-                      count={done().length}
-                      total={items().length}
-                      open={completedOpen()}
-                      onToggle={() => setCompletedOpen((was) => !was)}
-                    />
-                  }
+                <button
+                  type="button"
+                  aria-pressed={hideDecided() ? "true" : "false"}
+                  class="ms-auto flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
+                  data-inline-hide-decided
+                  onClick={() => setHideDecided((was) => !was)}
                 >
-                  <button
-                    type="button"
-                    aria-pressed={hideDecided() ? "true" : "false"}
-                    class="ms-auto flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
-                    data-inline-hide-decided
-                    onClick={() => setHideDecided((was) => !was)}
-                  >
-                    <EyeOff size={20} aria-hidden="true" />
-                    Hide decided
-                    <span class="text-on-surface-secondary tabular-nums">
-                      {done().length} / {items().length}
-                    </span>
-                  </button>
-                </Show>
+                  <EyeOff size={20} aria-hidden="true" />
+                  Hide decided
+                  <span class="text-on-surface-secondary tabular-nums">
+                    {done().length} / {items().length}
+                  </span>
+                </button>
               </div>
             </div>
-            <Completed
-              open={!inPlace() && completedOpen()}
-              done={done()}
-              outcomeOf={outcomeOf}
-              activeKey={activeKey()}
-              editable={panel.writes.editable()}
-              onActivate={(item) => pick(item.key)}
-              onUndo={(item) => decide(item, undefined)}
-              customOf={customOf}
-              onRepick={repick}
-              usfm={usfm()}
-              onToggleUsfm={toggleUsfm}
-            />
             {/* Keyed by card, so a decision does not remake every card (and lose the list's place). */}
             <For each={listed()} keyed={(item: Item) => item.key}>
               {(item) => (
-                <div
-                  class={cx(
-                    "grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out",
-                    folding().has(item().key)
-                      ? "-mb-3 grid-rows-[0fr] opacity-0"
-                      : "grid-rows-[1fr]",
-                  )}
-                >
-                  <div class={cx("min-h-0", folding().has(item().key) && "overflow-hidden")}>
-                    <PendingCard
-                      item={item()}
-                      what={whatOf(item())}
-                      usfm={usfm()}
-                      onToggleUsfm={toggleUsfm}
-                      active={!folding().has(item().key) && active()?.key === item().key}
-                      editable={panel.writes.editable()}
-                      onActivate={() => pick(item().key)}
-                      onDecide={(outcome) => decide(item(), outcome)}
-                      inPlace={inPlace()}
-                      outcome={inPlace() ? outcomeOf(item()) : undefined}
-                      onUndo={() => decide(item(), undefined)}
-                      custom={inPlace() && customOf(item())}
-                      onRepick={(outcome) => repick(item(), outcome)}
-                    />
-                  </div>
-                </div>
+                <PendingCard
+                  item={item()}
+                  what={whatOf(item())}
+                  usfm={usfm()}
+                  onToggleUsfm={toggleUsfm}
+                  active={active()?.key === item().key}
+                  editable={panel.writes.editable()}
+                  onActivate={() => pick(item().key)}
+                  onDecide={(outcome) => decide(item(), outcome)}
+                  outcome={outcomeOf(item())}
+                  onUndo={() => decide(item(), undefined)}
+                  custom={customOf(item())}
+                  onRepick={(outcome) => repick(item(), outcome)}
+                />
               )}
             </For>
             <Show
@@ -1518,14 +1272,11 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
 }
 
 /**
- * DESIGN SCAFFOLDING: the `review.decided` and `review.band` tweaks, beside Review's own state
+ * DESIGN SCAFFOLDING: the `review.band` tweak, beside Review's own state
  * and layout tweaks (`designStates.ts`). The design surface installs
  * `register` a moment after boot, so this waits for it.
  */
-function registerDecidedTweak(
-  set: (mode: "stay" | "fly") => void,
-  setBand: (band: boolean) => void,
-): void {
+function registerBandTweak(setBand: (band: boolean) => void): void {
   let release: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let tries = 0;
@@ -1552,14 +1303,8 @@ function registerDecidedTweak(
     }
     release = design.register({
       namespace: "review",
-      tweaks: [
-        { key: "decided", label: "Decided cards", kind: "choice", options: ["stay", "fly"] },
-        { key: "band", label: "Active verse band", kind: "choice", options: ["on", "off"] },
-      ],
-      onChange: (values) => {
-        set(values["review.decided"] === "fly" ? "fly" : "stay");
-        setBand(values["review.band"] !== "off");
-      },
+      tweaks: [{ key: "band", label: "Active verse band", kind: "choice", options: ["on", "off"] }],
+      onChange: (values) => setBand(values["review.band"] !== "off"),
     });
   };
   // Out of the mount: registering notifies every screen's tweaks, and none may write mid-render.
