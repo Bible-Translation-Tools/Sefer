@@ -362,6 +362,8 @@ export function BookDiff(props: BookDiffProps) {
     <div
       class={cx(
         props.split ? "grid min-h-0 grid-cols-2 gap-3" : "grid min-h-0 grid-cols-1",
+        // Inline's own look (editor.css, beside `.cm-diff-note`).
+        props.inlineRemoved === true && "cm-diff-inline",
         props.class,
       )}
       data-diff-book={props.sides.bookId}

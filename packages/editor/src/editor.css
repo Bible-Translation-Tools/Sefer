@@ -2364,6 +2364,76 @@
   user-select: none;
 }
 
+/* Review's inline text (`BookDiff` with `inlineRemoved`, which puts
+   `cm-diff-inline` on its root): one text with the changes tracked where they
+   stand. Arriving words in the brand, underlined dotted; leaving words grey and
+   struck through; no washes, no bars beside the text, no outline round it (the
+   card it sits in is the edge); and Refine's page padding, not the diff's
+   12px 16px. The change the reader is on (`cm-diff-active`) is tinted, so the
+   eye finds it coming back from its card, and its underline goes solid. The
+   panes' classes put these above the diff's own colours and the
+   `data-diff-removed` setting. Two switches on an ancestor:
+   `data-diff-final` reads the text as it would end up (leaving words drop out,
+   arriving ones read as plain text), and `data-diff-band` washes every line of
+   the active change's verse. */
+.cm-diff-inline .cm-diff-pane {
+  border: 0;
+}
+.cm-diff-inline .cm-diff .cm-content {
+  padding: 3.5rem 3rem 30vh;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-bars {
+  display: none;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-added {
+  background-color: transparent;
+  color: var(--brand-base);
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-removed {
+  background-color: transparent;
+  color: var(--on-surface-tertiary);
+  text-decoration-line: line-through;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-added.cm-diff-active {
+  background-color: var(--surface-change-active);
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-removed.cm-diff-active {
+  background-color: var(--surface-change-active-removed);
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-letters {
+  margin-inline-end: 0;
+}
+/* Weightless (`:where`), so any wash the line or the word already has wins:
+   the band, the settled underline and the ghost's gap only fill in. */
+:where([data-diff-band] .cm-diff-inline .cm-line:has(.cm-diff-active-verse)) {
+  background-color: var(--surface-change-active-verse);
+}
+:where(.cm-diff-inline .cm-diff-settled) {
+  text-decoration-line: underline;
+  text-decoration-color: var(--on-surface-tertiary);
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+:where(.cm-diff-inline .cm-diff-ghost) {
+  margin-inline-end: 0.25rem;
+  user-select: none;
+}
+[data-diff-final] .cm-diff-inline .cm-diff-pane .cm-diff-removed {
+  display: none;
+}
+[data-diff-final] .cm-diff-inline .cm-diff-pane .cm-diff-added {
+  color: inherit;
+  text-decoration-line: none;
+}
+[data-diff-final] .cm-diff-inline .cm-diff-pane .cm-diff-settled {
+  text-decoration-line: none;
+}
+
 /* The floating Find box: every match outlined in yellow, the one the reader
    is on filled, and the text outside its verse greyed (Thomas, 2026-11-16). */
 .usfm-find {

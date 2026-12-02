@@ -712,29 +712,12 @@ function TextPanel(props: {
       <Show when={prepared()[0]} fallback={<EmptyState title="Preparing…" />}>
         {(held) => (
           <div
-            class={cx(
-              "flex min-h-0 flex-1 flex-col",
-              // The editor's stylesheet is unlayered, so these win only as !important.
-              "[&_.cm-diff-added]:bg-transparent! [&_.cm-diff-added]:text-brand! [&_.cm-diff-added]:underline! [&_.cm-diff-added]:decoration-dotted! [&_.cm-diff-added]:underline-offset-4!",
-              "[&_.cm-diff-removed]:bg-transparent! [&_.cm-diff-removed]:text-on-surface-tertiary! [&_.cm-diff-removed]:line-through!",
-              "[&_.cm-diff-added.cm-diff-active]:decoration-solid! [&_.cm-diff-added.cm-diff-active]:decoration-2!",
-              // The active change's words tinted, so the eye finds them coming back from its card.
-              "[&_.cm-diff-added.cm-diff-active]:rounded-sm [&_.cm-diff-added.cm-diff-active]:bg-(--surface-change-active)! [&_.cm-diff-removed.cm-diff-active]:rounded-sm [&_.cm-diff-removed.cm-diff-active]:bg-(--surface-change-active-removed)!",
-              // The tweak: its whole verse washed too.
-              "data-band:[&_.cm-line:has(.cm-diff-active-verse)]:bg-(--surface-change-active-verse)",
-              "[&_.cm-diff-settled]:underline [&_.cm-diff-settled]:decoration-on-surface-tertiary [&_.cm-diff-settled]:decoration-dotted [&_.cm-diff-settled]:underline-offset-4 [&_.cm-diff-ghost]:me-1 [&_.cm-diff-ghost]:select-none [&_.cm-diff-letters]:me-0!",
-              // The word marks and the cards already say where each change is; no gutter bars.
-              "[&_.cm-diff-bars]:hidden!",
-              // Show final: words leaving drop out, words arriving read as plain text.
-              "data-final:[&_.cm-diff-removed]:hidden! data-final:[&_.cm-diff-added]:text-inherit! data-final:[&_.cm-diff-added]:no-underline! data-final:[&_.cm-diff-settled]:no-underline!",
-              // No outline round the text: the card it sits in is the edge.
-              "[&_.cm-diff-pane]:border-0!",
-              // Refine's page padding (editor.css, `.cm-mode-regular .cm-content`), not the diff's 12px 16px.
-              "[&_.cm-diff_.cm-content]:px-12! [&_.cm-diff_.cm-content]:pt-14! [&_.cm-diff_.cm-content]:pb-[30vh]!",
-            )}
+            // The inline look is BookDiff's (`cm-diff-inline` in editor.css); these two
+            // attributes are its switches.
+            class="flex min-h-0 flex-1 flex-col"
             data-inline-text
-            data-final={props.final ? "" : undefined}
-            data-band={props.band && !props.final ? "" : undefined}
+            data-diff-final={props.final ? "" : undefined}
+            data-diff-band={props.band && !props.final ? "" : undefined}
             ref={(element: HTMLDivElement) => {
               host = element;
             }}
@@ -808,7 +791,7 @@ function TextPanel(props: {
                 if (panel.decisions.decisionFor(props.book.bookId, unit.id) !== undefined)
                   return true;
                 // Final: a verse not yet decided reads as its default. Only one that
-                // defaults to the other side's words keeps marks, which the CSS
+                // defaults to the other side's words keeps marks, which `data-diff-final`
                 // above turns into plain text.
                 return (
                   props.final && panel.units.effectiveFor(props.book.bookId, unit.id) !== "baseline"
