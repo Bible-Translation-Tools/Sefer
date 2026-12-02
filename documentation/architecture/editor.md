@@ -258,8 +258,6 @@ clip's own window rather than outside it.
 - **Its keys** (`verseLineCommands`, bound in `keymaps.ts`, acting only under the preset and falling through elsewhere; none edits): Enter and Shift-Enter step a verse, Tab and Shift-Tab step to an empty verse, Home and End stay inside the verse. A paste comes in as the verse's words only, a selection stays inside its verse, and typing into an empty verse writes after its number with the space it needs.
 - **Numbers hang.** Every indent is a multiple of `--usfm-indent`, and a hung verse number sits in the margin by `--usfm-hang` (`editor.css`). Reading hangs a number that opens a poetry line, so a level's words start in one place with or without one; line by line hangs every number, wraps included. A wrapped poetry line sits under its own words, so on screen an indent only ever means a marker.
 
-The tutorial is `src/app/tour/tours/lineByLine.ts` ([shell](shell.md), "Tutorials and workflows").
-
 ## Features a host opts into
 
 The behaviour and data are always in the package, as plain commands and queries on the mount; a **feature** is one opinionated UI over them (`features.ts`). `mountBookEditor({ features })` takes none by default; `editorFeatures()` is all of them, as CodeMirror's `basicSetup` is, and is what Sefer's `BookEditor` and the bench mount.

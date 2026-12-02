@@ -11,20 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DesignRouteImport } from './routes/design'
+import { Route as TutorialRouteImport } from './routes/tutorial'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppMigrateRouteImport } from './routes/_app/migrate'
 import { Route as AppProjectsRouteImport } from './routes/_app/projects'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppDevFixtureRouteImport } from './routes/_app/dev/fixture'
-import { Route as AppPlaygroundHistoryDiffRouteImport } from './routes/_app/playground/history-diff'
 import { Route as AppProjectSlugRouteImport } from './routes/_app/project/$slug'
 import { Route as AppStartCreateRouteImport } from './routes/_app/start/create'
 import { Route as AppProjectSlugIndexRouteImport } from './routes/_app/project/$slug/index'
 import { Route as AppProjectSlugFindRouteImport } from './routes/_app/project/$slug/find'
 import { Route as AppProjectSlugFindingsRouteImport } from './routes/_app/project/$slug/findings'
 import { Route as AppProjectSlugHistoryRouteImport } from './routes/_app/project/$slug/history'
-import { Route as AppProjectSlugInventoryRouteImport } from './routes/_app/project/$slug/inventory'
-import { Route as AppProjectSlugPlaygroundRouteImport } from './routes/_app/project/$slug/playground'
 import { Route as AppProjectSlugReviewRouteImport } from './routes/_app/project/$slug/review'
 import { Route as AppProjectSlugSettingsRouteImport } from './routes/_app/project/$slug/settings'
 import { Route as AppProjectSlugSuggestionsRouteImport } from './routes/_app/project/$slug/suggestions'
@@ -39,6 +37,11 @@ const AppRoute = AppRouteImport.update({
 const DesignRoute = DesignRouteImport.update({
   id: '/design',
   path: '/design',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TutorialRoute = TutorialRouteImport.update({
+  id: '/tutorial',
+  path: '/tutorial',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -66,12 +69,6 @@ const AppDevFixtureRoute = AppDevFixtureRouteImport.update({
   path: '/dev/fixture',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPlaygroundHistoryDiffRoute =
-  AppPlaygroundHistoryDiffRouteImport.update({
-    id: '/playground/history-diff',
-    path: '/playground/history-diff',
-    getParentRoute: () => AppRoute,
-  } as any)
 const AppProjectSlugRoute = AppProjectSlugRouteImport.update({
   id: '/project/$slug',
   path: '/project/$slug',
@@ -102,17 +99,6 @@ const AppProjectSlugHistoryRoute = AppProjectSlugHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => AppProjectSlugRoute,
 } as any)
-const AppProjectSlugInventoryRoute = AppProjectSlugInventoryRouteImport.update({
-  id: '/inventory',
-  path: '/inventory',
-  getParentRoute: () => AppProjectSlugRoute,
-} as any)
-const AppProjectSlugPlaygroundRoute =
-  AppProjectSlugPlaygroundRouteImport.update({
-    id: '/playground',
-    path: '/playground',
-    getParentRoute: () => AppProjectSlugRoute,
-  } as any)
 const AppProjectSlugReviewRoute = AppProjectSlugReviewRouteImport.update({
   id: '/review',
   path: '/review',
@@ -148,18 +134,16 @@ const AppROwnerRepoSplatRoute = AppROwnerRepoSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/design': typeof DesignRoute
+  '/tutorial': typeof TutorialRoute
   '/migrate': typeof AppMigrateRoute
   '/projects': typeof AppProjectsRoute
   '/settings': typeof AppSettingsRoute
   '/dev/fixture': typeof AppDevFixtureRoute
-  '/playground/history-diff': typeof AppPlaygroundHistoryDiffRoute
   '/project/$slug': typeof AppProjectSlugRouteWithChildren
   '/start/create': typeof AppStartCreateRoute
   '/project/$slug/find': typeof AppProjectSlugFindRoute
   '/project/$slug/findings': typeof AppProjectSlugFindingsRoute
   '/project/$slug/history': typeof AppProjectSlugHistoryRoute
-  '/project/$slug/inventory': typeof AppProjectSlugInventoryRoute
-  '/project/$slug/playground': typeof AppProjectSlugPlaygroundRoute
   '/project/$slug/review': typeof AppProjectSlugReviewRoute
   '/project/$slug/settings': typeof AppProjectSlugSettingsRoute
   '/project/$slug/suggestions': typeof AppProjectSlugSuggestionsRoute
@@ -170,18 +154,16 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/design': typeof DesignRoute
+  '/tutorial': typeof TutorialRoute
   '/migrate': typeof AppMigrateRoute
   '/projects': typeof AppProjectsRoute
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
   '/dev/fixture': typeof AppDevFixtureRoute
-  '/playground/history-diff': typeof AppPlaygroundHistoryDiffRoute
   '/start/create': typeof AppStartCreateRoute
   '/project/$slug/find': typeof AppProjectSlugFindRoute
   '/project/$slug/findings': typeof AppProjectSlugFindingsRoute
   '/project/$slug/history': typeof AppProjectSlugHistoryRoute
-  '/project/$slug/inventory': typeof AppProjectSlugInventoryRoute
-  '/project/$slug/playground': typeof AppProjectSlugPlaygroundRoute
   '/project/$slug/review': typeof AppProjectSlugReviewRoute
   '/project/$slug/settings': typeof AppProjectSlugSettingsRoute
   '/project/$slug/suggestions': typeof AppProjectSlugSuggestionsRoute
@@ -194,19 +176,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/design': typeof DesignRoute
+  '/tutorial': typeof TutorialRoute
   '/_app/migrate': typeof AppMigrateRoute
   '/_app/projects': typeof AppProjectsRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/dev/fixture': typeof AppDevFixtureRoute
-  '/_app/playground/history-diff': typeof AppPlaygroundHistoryDiffRoute
   '/_app/project/$slug': typeof AppProjectSlugRouteWithChildren
   '/_app/start/create': typeof AppStartCreateRoute
   '/_app/project/$slug/find': typeof AppProjectSlugFindRoute
   '/_app/project/$slug/findings': typeof AppProjectSlugFindingsRoute
   '/_app/project/$slug/history': typeof AppProjectSlugHistoryRoute
-  '/_app/project/$slug/inventory': typeof AppProjectSlugInventoryRoute
-  '/_app/project/$slug/playground': typeof AppProjectSlugPlaygroundRoute
   '/_app/project/$slug/review': typeof AppProjectSlugReviewRoute
   '/_app/project/$slug/settings': typeof AppProjectSlugSettingsRoute
   '/_app/project/$slug/suggestions': typeof AppProjectSlugSuggestionsRoute
@@ -220,18 +200,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/design'
+    | '/tutorial'
     | '/migrate'
     | '/projects'
     | '/settings'
     | '/dev/fixture'
-    | '/playground/history-diff'
     | '/project/$slug'
     | '/start/create'
     | '/project/$slug/find'
     | '/project/$slug/findings'
     | '/project/$slug/history'
-    | '/project/$slug/inventory'
-    | '/project/$slug/playground'
     | '/project/$slug/review'
     | '/project/$slug/settings'
     | '/project/$slug/suggestions'
@@ -242,18 +220,16 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/design'
+    | '/tutorial'
     | '/migrate'
     | '/projects'
     | '/settings'
     | '/'
     | '/dev/fixture'
-    | '/playground/history-diff'
     | '/start/create'
     | '/project/$slug/find'
     | '/project/$slug/findings'
     | '/project/$slug/history'
-    | '/project/$slug/inventory'
-    | '/project/$slug/playground'
     | '/project/$slug/review'
     | '/project/$slug/settings'
     | '/project/$slug/suggestions'
@@ -265,19 +241,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/design'
+    | '/tutorial'
     | '/_app/migrate'
     | '/_app/projects'
     | '/_app/settings'
     | '/_app/'
     | '/_app/dev/fixture'
-    | '/_app/playground/history-diff'
     | '/_app/project/$slug'
     | '/_app/start/create'
     | '/_app/project/$slug/find'
     | '/_app/project/$slug/findings'
     | '/_app/project/$slug/history'
-    | '/_app/project/$slug/inventory'
-    | '/_app/project/$slug/playground'
     | '/_app/project/$slug/review'
     | '/_app/project/$slug/settings'
     | '/_app/project/$slug/suggestions'
@@ -290,6 +264,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DesignRoute: typeof DesignRoute
+  TutorialRoute: typeof TutorialRoute
 }
 
 declare module '@tanstack/solid-router' {
@@ -306,6 +281,13 @@ declare module '@tanstack/solid-router' {
       path: '/design'
       fullPath: '/design'
       preLoaderRoute: typeof DesignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tutorial': {
+      id: '/tutorial'
+      path: '/tutorial'
+      fullPath: '/tutorial'
+      preLoaderRoute: typeof TutorialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -341,13 +323,6 @@ declare module '@tanstack/solid-router' {
       path: '/dev/fixture'
       fullPath: '/dev/fixture'
       preLoaderRoute: typeof AppDevFixtureRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/playground/history-diff': {
-      id: '/_app/playground/history-diff'
-      path: '/playground/history-diff'
-      fullPath: '/playground/history-diff'
-      preLoaderRoute: typeof AppPlaygroundHistoryDiffRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/project/$slug': {
@@ -390,20 +365,6 @@ declare module '@tanstack/solid-router' {
       path: '/history'
       fullPath: '/project/$slug/history'
       preLoaderRoute: typeof AppProjectSlugHistoryRouteImport
-      parentRoute: typeof AppProjectSlugRoute
-    }
-    '/_app/project/$slug/inventory': {
-      id: '/_app/project/$slug/inventory'
-      path: '/inventory'
-      fullPath: '/project/$slug/inventory'
-      preLoaderRoute: typeof AppProjectSlugInventoryRouteImport
-      parentRoute: typeof AppProjectSlugRoute
-    }
-    '/_app/project/$slug/playground': {
-      id: '/_app/project/$slug/playground'
-      path: '/playground'
-      fullPath: '/project/$slug/playground'
-      preLoaderRoute: typeof AppProjectSlugPlaygroundRouteImport
       parentRoute: typeof AppProjectSlugRoute
     }
     '/_app/project/$slug/review': {
@@ -455,8 +416,6 @@ interface AppProjectSlugRouteChildren {
   AppProjectSlugFindRoute: typeof AppProjectSlugFindRoute
   AppProjectSlugFindingsRoute: typeof AppProjectSlugFindingsRoute
   AppProjectSlugHistoryRoute: typeof AppProjectSlugHistoryRoute
-  AppProjectSlugInventoryRoute: typeof AppProjectSlugInventoryRoute
-  AppProjectSlugPlaygroundRoute: typeof AppProjectSlugPlaygroundRoute
   AppProjectSlugReviewRoute: typeof AppProjectSlugReviewRoute
   AppProjectSlugSettingsRoute: typeof AppProjectSlugSettingsRoute
   AppProjectSlugSuggestionsRoute: typeof AppProjectSlugSuggestionsRoute
@@ -469,8 +428,6 @@ const AppProjectSlugRouteChildren: AppProjectSlugRouteChildren = {
   AppProjectSlugFindRoute: AppProjectSlugFindRoute,
   AppProjectSlugFindingsRoute: AppProjectSlugFindingsRoute,
   AppProjectSlugHistoryRoute: AppProjectSlugHistoryRoute,
-  AppProjectSlugInventoryRoute: AppProjectSlugInventoryRoute,
-  AppProjectSlugPlaygroundRoute: AppProjectSlugPlaygroundRoute,
   AppProjectSlugReviewRoute: AppProjectSlugReviewRoute,
   AppProjectSlugSettingsRoute: AppProjectSlugSettingsRoute,
   AppProjectSlugSuggestionsRoute: AppProjectSlugSuggestionsRoute,
@@ -489,7 +446,6 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppDevFixtureRoute: typeof AppDevFixtureRoute
-  AppPlaygroundHistoryDiffRoute: typeof AppPlaygroundHistoryDiffRoute
   AppProjectSlugRoute: typeof AppProjectSlugRouteWithChildren
   AppStartCreateRoute: typeof AppStartCreateRoute
   AppROwnerRepoSplatRoute: typeof AppROwnerRepoSplatRoute
@@ -501,7 +457,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppDevFixtureRoute: AppDevFixtureRoute,
-  AppPlaygroundHistoryDiffRoute: AppPlaygroundHistoryDiffRoute,
   AppProjectSlugRoute: AppProjectSlugRouteWithChildren,
   AppStartCreateRoute: AppStartCreateRoute,
   AppROwnerRepoSplatRoute: AppROwnerRepoSplatRoute,
@@ -512,6 +467,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DesignRoute: DesignRoute,
+  TutorialRoute: TutorialRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

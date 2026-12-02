@@ -69,7 +69,7 @@ here ships; it is where an idea gets tried.
 
 **Everywhere else** — the real application. You can comment on any of it.
 
-For the screens that need scripture — the editor, review, the inventory — add
+For the screens that need scripture — the editor, review, findings — add
 `?fixture=1` to any URL. That opens four real books (Psalms, Philemon, 3 John,
 Jude) without importing anything. Use it: judging line length and density on
 placeholder text produces layouts that break on real book names and on Greek

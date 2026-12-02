@@ -70,8 +70,9 @@ What `domainLayer(build, fixture, paths, tauri)` wires, in dependency order:
 
 - **HostInfo** — `WebHostInfoLive(build)` or `TauriHostInfoLive(build)`, where `build` is read off the
   boot result the composition already validated rather than from `__SEFER_BUILD__` a second time.
-- **FileSystem** — `OpfsFileSystemLive` or `TauriFileSystemLive`, and `FixtureFileSystemLive` on either
-  host when `?fixture=1` asked for the seeded project.
+- **FileSystem** — `OpfsFileSystemLive` or `TauriFileSystemLive`, and `fixtureFileSystem(projectsRoot)` on
+  either host when `?fixture=1` asked for the seeded projects (`small-nt` at its own root, `en-ulb-seeded`
+  in the projects folder).
 - **Credentials** — `WebCredentialsLive` on Web (`localStorage`: survives a reload, as safe as the page
   itself; `src/platform/web/credentials.ts` says why) or `TauriCredentialsLive` over the OS keychain. `GiteaLive` is provided _over_ it
   (`Layer.provideMerge`), because Gitea needs the credential store and the browser's `fetch`.

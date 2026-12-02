@@ -1,0 +1,170 @@
+[
+  {
+    "id": "doubled-word",
+    "book": "ROM",
+    "at": "3:20",
+    "find": "by the works of the law",
+    "replace": "by the works of the the law",
+    "meant": "a word written twice in a row"
+  },
+  {
+    "id": "doubled-word-punctuated",
+    "book": "1CO",
+    "at": "13:4",
+    "find": "Love is patient and kind.",
+    "replace": "Love is patient and kind, kind.",
+    "meant": "a word written twice with only punctuation between"
+  },
+  {
+    "id": "double-comma",
+    "book": "ACT",
+    "at": "2:14",
+    "find": "raised his voice, and declared",
+    "replace": "raised his voice,, and declared",
+    "meant": "doubled punctuation"
+  },
+  {
+    "id": "question-comma",
+    "book": "LUK",
+    "at": "2:49",
+    "find": "searching for me? Did",
+    "replace": "searching for me?, Did",
+    "meant": "an odd run of punctuation"
+  },
+  {
+    "id": "lowercase-sentence",
+    "book": "2CO",
+    "at": "5:17",
+    "find": "The old things have passed away.",
+    "replace": "the old things have passed away.",
+    "meant": "a sentence that starts in lowercase"
+  },
+  {
+    "id": "lowercase-moses",
+    "book": "HEB",
+    "at": "3:2",
+    "find": "just as Moses was",
+    "replace": "just as moses was",
+    "meant": "a name capitalised differently from everywhere else (Moses)"
+  },
+  {
+    "id": "lowercase-jesus",
+    "book": "MRK",
+    "at": "1:9",
+    "find": "that Jesus came",
+    "replace": "that jesus came",
+    "meant": "a name capitalised differently from everywhere else (Jesus)"
+  },
+  {
+    "id": "run-together",
+    "book": "EPH",
+    "at": "2:8",
+    "find": "through faith, and this did not come from you;",
+    "replace": "through faith, andthisdidnotcomefromyou;",
+    "meant": "words run together into one long word"
+  },
+  {
+    "id": "letter-run",
+    "book": "REV",
+    "at": "22:20",
+    "find": "Amen! Come",
+    "replace": "Ameeeeeen! Come",
+    "meant": "a letter repeated many times"
+  },
+  {
+    "id": "stray-symbol",
+    "book": "COL",
+    "at": "1:15",
+    "find": "the invisible God",
+    "replace": "the invisible# God",
+    "meant": "a stray symbol"
+  },
+  {
+    "id": "curly-quote",
+    "book": "ACT",
+    "at": "7:20",
+    "find": "\\v 20 \"At that time",
+    "replace": "\\v 20 “At that time",
+    "meant": "the wrong kind of quotation mark (the project writes straight quotes)"
+  },
+  {
+    "id": "missing-verse-number",
+    "book": "PHP",
+    "at": "4:5",
+    "find": "\\v 5 Let your",
+    "replace": "Let your",
+    "meant": "a verse number left out (verse 5 runs into verse 4)"
+  },
+  {
+    "id": "repeated-verse-number",
+    "book": "2TH",
+    "at": "2:6",
+    "find": "\\v 6 Now you know",
+    "replace": "\\v 5 Now you know",
+    "meant": "a verse number written twice (5, 5, 7)"
+  },
+  {
+    "id": "verse-out-of-order",
+    "book": "COL",
+    "at": "3:3",
+    "find": "\\v 3 For you have died, and your life is hidden with Christ in God.\n\\v 4 When",
+    "replace": "\\v 4 For you have died, and your life is hidden with Christ in God.\n\\v 3 When",
+    "meant": "verses out of order (4 before 3)"
+  },
+  {
+    "id": "empty-verse",
+    "book": "1TH",
+    "at": "5:16",
+    "find": "\\v 16 Rejoice always.",
+    "replace": "\\v 16",
+    "meant": "an empty verse"
+  },
+  {
+    "id": "chapter-label-1",
+    "book": "JAS",
+    "at": "1:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 1\n\\p",
+    "meant": "context: a correct chapter label, so the wrong one stands out"
+  },
+  {
+    "id": "chapter-label-2",
+    "book": "JAS",
+    "at": "2:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 2\n\\p",
+    "meant": "context: a correct chapter label"
+  },
+  {
+    "id": "chapter-label-3",
+    "book": "JAS",
+    "at": "3:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 3\n\\p",
+    "meant": "context: a correct chapter label"
+  },
+  {
+    "id": "chapter-label-wrong",
+    "book": "JAS",
+    "at": "4:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 5\n\\p",
+    "meant": "a chapter label with the wrong number (chapter 4 labelled Chapter 5)"
+  },
+  {
+    "id": "chapter-label-5",
+    "book": "JAS",
+    "at": "5:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 5\n\\p",
+    "meant": "context: a correct chapter label"
+  },
+  {
+    "id": "remark",
+    "book": "TIT",
+    "at": "1:0",
+    "find": "\\p",
+    "replace": "\\rem Checked with the community, November 2026.\n\\p",
+    "meant": "not a mistake: a \\rem line (and the \\s5 after verse 5) that must survive an edit nearby"
+  }
+]

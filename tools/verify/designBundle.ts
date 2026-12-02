@@ -5,8 +5,7 @@ import process from "node:process";
 
 const SURFACES = [
   { name: "/design", sentinel: "__sefer_design_surface__" },
-  { name: "/project/$slug/playground", sentinel: "__sefer_playground_surface__" },
-  { name: "/playground/history-diff", sentinel: "__sefer_history_diff_surface__" },
+  { name: "/tutorial", sentinel: "__sefer_tutorial_surface__" },
 ] as const;
 
 const DIST = "dist";

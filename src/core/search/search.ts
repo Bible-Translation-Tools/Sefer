@@ -13,7 +13,6 @@ import type { Change, SourceStamp } from "@wycliffeassociates/sefer-text/source"
 import { Data, Result } from "effect";
 
 import type { EngineHit } from "../galley/galley";
-import type { HaystackDocument } from "../resources/kinds/handle";
 import type { Reading, Readings } from "./reading";
 
 export interface Query {
@@ -479,55 +478,13 @@ export const findInReferences = (
   return Result.succeed(hits);
 };
 
-export interface DocumentHit {
-  readonly document: string;
-  readonly addresses: readonly Address[];
-  readonly from: number;
-  readonly to: number;
-  readonly preview: string;
-  readonly previewMatch: { readonly from: number; readonly to: number };
-}
-
-export const findInDocuments = (
-  documents: readonly HaystackDocument[],
-  query: Query,
-  options?: Pick<Options, "limit" | "previewWidth">,
-): Result.Result<readonly DocumentHit[], SearchError> => {
-  const prepared = patternToRun(query, options?.limit);
-  if (Result.isFailure(prepared)) return Result.fail(prepared.failure);
-  const pattern = prepared.success;
-  if (pattern === null) return Result.succeed([]);
-  const limit = options?.limit;
-
-  const hits: DocumentHit[] = [];
-  for (const document of documents) {
-    const { text } = document;
-    for (const { from, to } of matchesIn(
-      pattern,
-      text,
-      query.wholeWord === true,
-      query.ignoreAccents === true,
-    )) {
-      hits.push({
-        document: document.id,
-        addresses: document.addresses,
-        from,
-        to,
-        ...previewAt(text, from, to, options?.previewWidth),
-      });
-      if (limit !== undefined && hits.length >= limit) return Result.succeed(hits);
-    }
-  }
-  return Result.succeed(hits);
-};
-
 const isFresh = (hit: Hit, book: Book): boolean =>
   book.source().stamp.revision === hit.stamp.revision;
 
 const stale = (description: string): Refusal =>
   new Refusal({ rule: "search.replace", reason: "Stale", description });
 
-export const planReplace = (
+const planReplace = (
   book: Book,
   hits: readonly Hit[],
   insert: string,

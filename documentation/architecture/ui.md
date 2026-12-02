@@ -123,19 +123,20 @@ import from the directory, never from a file inside it.
 | `Badge`              | `tone` neutral/brand/warning/error/success/muted, `size`. `severityTone(severity)` maps a finding's severity to one.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `Card`               | Every `<section>` prop, plus `padded` (off for full-bleed bodies).                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `PanelHeader`        | `title`, `subtitle`, `actions`, `level` 2/3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `Table*`             | `Table`, `TableHead`, `TableBody`, `TableRow`, `TableHeader` (`sort` asc/desc/none + `onSort` makes it a sort control and sets `aria-sort`), `TableCell`.                                                                                                                                                                                                                                                                                                                                                                            |
 | `Tooltip`            | `label`, `side`, `children` (the element it wraps).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `Popover`            | `trigger`, `children`, `label`, `side`, `align`, `variant` panel/menu, optional `open`/`onOpenChange`, `triggerClass`, `fitViewport`.                                                                                                                                                                                                                                                                                                                                                                                                |
-| `Menu`               | `label`, `trigger`, `size` md/lg, and `Popover`'s placement props; rows `MenuItem` (acts, closes), `MenuRadio` (chooses, closes), `MenuCheckbox` (toggles, stays open), `MenuLabel`, `MenuSeparator`. Arrows, Home/End, focus on open.                                                                                                                                                                                                                                                                                               |
+| `Menu`               | `label`, `trigger`, `size` md/lg, and `Popover`'s placement props; rows `MenuItem` (acts, closes; `keepOpen` and `expanded` for a row that unfolds part of the menu), `MenuRadio` (chooses, closes), `MenuCheckbox` (toggles, stays open), `MenuLabel`, `MenuSeparator`. Arrows, Home/End, typeahead, focus on open.                                                                                                                                                                                                                 |
 | `Dialog`             | `open`, `onOpenChange`, `title` (required), `description`, `footer`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `Resizable`          | `.Root` (`orientation`, `onSizesChange`), `.Panel` (`initialSize`, `minSize`, `maxSize`, `onCollapse` + `collapseHint`: drag well past the minimum to close), `.Handle` (`label`, `edge`: sits on the panel's border).                                                                                                                                                                                                                                                                                                               |
+| `Resizable`          | `.Root` (`orientation`, `onSizesChange`), `.Panel` (`initialSize`, `minSize`, `maxSize` as fractions, `minPixels`/`maxPixels` read at each press, `onCollapse` + `collapseHint`: drag well past the minimum to close), `.Handle` (`label`, `edge`: sits on the panel's border, `quiet`).                                                                                                                                                                                                                                             |
 | `Kbd`                | A keycap. Show the chord exactly as `src/app/commands.ts` spells it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `EmptyState`         | `icon`, `title`, `description`, one `action`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `DelayedSpinner`     | No props. Any wait: blank for `PENDING_MS` (750ms), then a spinner, never a word.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `createHeld`         | `createHeld(question, load, same?)` → `{ value, answered, failure, late }`. The ONE way a pane consumes a resource handle: a new question interrupts the Effect in flight, the last answer stays on screen undimmed, `answered` is the question that answer is for (label with it, not with the live question), `failure` is the typed error or a `HeldDefect` when the load died, and `late` turns true after `PENDING_MS` for a `DelayedSpinner`. A pane that wrote its own loading state would flicker differently from the next. |
-| `FilterList`         | `items`, `match(item, query)`, `key`, `children(item)`, `onPick`, `current`, `placeholder`, `label`, and optionally `onQuery` (what was typed, for a caller that searches elsewhere) and `searching` (says "Searching…" rather than "Nothing matches" while that runs). A list you can type at: a filter box that takes focus, arrows, Enter. The book and chapter pickers and the palette are its shape.                                                                                                                            |
+| `CommandMenu`        | `open`, `onClose`, `label`, `placeholder`, `empty`, `rows` (`{ value, title, keys?, testId? }`, in display order), `shows(value)` (the caller's visibility rule, ui-sdk's `filter`), `query`/`onQuery`, `onRun`. The command palette's frame: ui-sdk's Command in a modal dialog; Enter runs the highlighted row, the first showing until the arrows move.                                                                                                                                                                           |
+| `MultiSelect`        | `items`, `key`, `children(item)` (the row, with its count), `selected`, `onToggle`, `onSelectMany` (the "Select all" row), `label`, `summary` (the trigger's "all" / "3 of 19"), `narrowed`, `match` (the filter box), `placeholder`, `single`, `look` chip/field, `trigger` (a field's text), `testId`, `empty`. A pick-list in a popup: a drawn checkbox per row, the filter box focused on open.                                                                                                                                  |
+| `FilterList`         | `items`, `match(item, query)`, `key`, `children(item)`, `onPick`, `current`, `placeholder`, `label`, and optionally `onQuery` (what was typed, for a caller that searches elsewhere) and `searching` (says "Searching…" rather than "Nothing matches" while that runs). A list you can type at: a filter box that keeps focus, arrows move a highlight, Enter picks. The book and chapter pickers are its shape.                                                                                                                     |
 | `VirtualList`        | `sections` (each a key plus keyed rows with a height estimate), `row(item, key)` — `item` is an ACCESSOR, because a row outlives the model it was built from — `pinned`, `focus`, `empty`, `role`, `ref(goTo)`: a section key goes to its first row, a row key to that row. A windowed list with no section headers: every card names its own place.                                                                                                                                                                                 |
-| `toasts` + `Toaster` | `info`/`success`/`error`/`progress`/`update`/`dismiss` over a module-level list; `<Toaster />` is the viewport, mounted once in `src/routes/_app.tsx`.                                                                                                                                                                                                                                                                                                                                                                               |
+| `toasts` + `Toaster` | `info`/`success`/`error`/`progress`/`update`/`advance`/`dismiss`, the one facade over ui-sdk's toast queue; `<Toaster />` is the region, mounted once in `src/routes/_app.tsx`.                                                                                                                                                                                                                                                                                                                                                      |
 
 Icons are `lucide-solid`, imported one at a time
 (`import Search from "lucide-solid/icons/search"`), never from the barrel.
@@ -165,23 +166,151 @@ instead of dropping the fill for a frame. `Button variant="primary"` is the
 only thing that puts the class on an element; the colours are the
 `--button-primary-*` tokens, light and dark, like every other surface.
 
-### corvu lives only inside `primitives/`
+### ui-sdk replaces corvu, behind the same primitives
 
-`Tooltip.tsx`, `Popover.tsx` and `Dialog.tsx` are the only files in the
-repository that may import `@corvu-next/*`. The library is thin and will
-probably be swapped; these three wrappers are the seam, so a swap is three
-files rather than every toolbar in the product. Nothing outside the directory
-imports corvu, and nothing outside it should. `Menu` is built on our
-`Popover`, not on corvu: corvu has no menu, and what a menu adds (roles, the
-arrow keys, focus on open) is ours either way.
+[ui-sdk](https://ui-sdk.dev) (`@ui-sdk/solid` over the framework-free
+`@ui-sdk/core`, pinned exactly while it is a beta) is where the primitives'
+behaviour is going: it replaces corvu and, over time, the behaviour we wrote by
+hand (`Menu`'s roving focus, `SegmentedControl`'s arrows, `Switch`, the
+toasts). The swap happens one primitive at a time and BEHIND THE SAME PRIMITIVE
+APIs, so a screen never notices.
 
-`Resizable` is the exception in the other direction: it is ours.
-`@corvu-next/resizable` does not survive Solid 2 RC — it fills its panel index
-inside a signal updater, Solid 2 runs that updater lazily, and the handle then
-asks for a size at index `-1` and dies. The package is not installed; the file
-keeps corvu's `Root`/`Panel`/`Handle` shape so that swapping back later is one
-import. Collapsing is the caller's: `onCollapse` asks, and the workspace hides the
-panel with a class rather than shrinking it to zero, so its width comes back.
+Why ui-sdk: the behaviour of a popup, a list or a menu (focus in and back,
+roles, arrows and typeahead, dismissal, placement, the top layer) is a great
+deal of careful code that is the same in every product, and we would rather
+own the look and the decisions than that code. corvu covered three popups,
+pinned Solid to a beta and wrote its own signals from inside effects (the
+`EFFECT_WRITES_OWN_SOURCE` warnings); ui-sdk is written for Solid 2, covers
+lists, menus, commands, toasts and the resizable split too, and is unstyled,
+so our tokens stay the whole look.
+
+What has moved, and what each one kept:
+
+- **`Tooltip`** — ui-sdk's tooltip. The trigger is our `inline-flex` span
+  around the caller's element (hover and focus reach it from inside), with
+  the content inside the span too, so the caller's siblings are unchanged.
+  250 ms to open, 80 ms to close, a press leaves it up (`closeOnPress={false}`),
+  and `side` passes through; it flips when there is no room.
+- **`Dialog`** — ui-sdk's dialog, modal: the page behind is inert and does
+  not scroll, Tab stays inside, Escape or a press on the backdrop
+  (`DialogBackdrop`, our overlay) closes it, and focus goes back where it
+  came from. A popover or tooltip opened inside stacks above it by opening
+  later. The toaster is a `persistentElements` entry, so its buttons stay
+  usable while a dialog is open.
+- **The command palette** (`CommandMenu`, used by `src/app/ui/CommandPalette.tsx`)
+  — ui-sdk's Command inside a modal ui-sdk dialog, so it is in the top layer
+  like every other popup instead of a `fixed` overlay below them. What shows
+  is still ours: the palette lists "Go to Psalms 23" first when the query
+  reads as a reference and no plain command matches, then the commands whose
+  title contains the query, then the settings commands (`hiddenUntilTyped`)
+  once two letters are typed, matched at word starts against title and
+  keywords. That rule is Command's custom `filter`; the rows keep the order
+  they are listed in. Shortcuts show through `CommandShortcut` (⌘⇧S, not
+  `Mod-Shift-s`) and are never bound there, since the app's key handler
+  already runs them.
+- **`MultiSelect`** — ui-sdk's Select, `multiple` unless `single`, with a
+  search field (`SelectInput`) when there is a `match` and a "Select all"
+  row (`SelectSelectAll`) when there is an `onSelectMany`. The Findings
+  "Codes" picker is the shape every multi-select keeps: the filter box takes
+  focus on open (ui-sdk would put it on the first chosen row, and there every
+  row starts chosen, so the primitive focuses the box once the popup is up),
+  each row a drawn checkbox (`CheckMark`) and the caller's count badge, a
+  summary on the trigger. "Select all" picks every row the filter shows and,
+  once they are all picked, reads "Clear all" and clears them; the caller
+  gets the whole selection after it (`onSelectMany`), because picking rows
+  one by one would read a selection Solid has not written yet. Producer,
+  Codes and Books (Findings and Find's custom books) all have it; Producer
+  and Findings' Books are listed by count like Codes. The two single pickers
+  (Book names, Find's source text) keep a plain check. A `field` trigger is
+  the Book names dialog's: the trigger is ui-sdk's own button, so a caller
+  hands it text, not a button of its own.
+- **`FilterList`** — ui-sdk's Command, inline: the filter is the caller's
+  `match`, Enter picks the highlighted row.
+- **The landing tables** (`WacsProjects`, `WriterLanguages`) stay ours: they
+  are sortable tables (rows and cells, sort headers) over `VirtualList`, and
+  ui-sdk's Listbox would make them options in a list and bring no windowing.
+- **`toasts` and `Toaster`** — `toasts.*` is still the only way to post one,
+  over a ui-sdk queue of our own (`createToaster()`, not ui-sdk's shared
+  `toast`). `progress` is a `loading` toast (a spinner, no timer); `update`
+  says how it ended, keeping the tone it started with unless told, with a
+  fresh timer; `advance` changes only the words of one still loading; an
+  error with nowhere to go is shown anyway. ui-sdk adds what ours lacked:
+  timers that pause while the pointer or focus is in the stack, F6 to reach
+  the newest toast, Escape to dismiss it, swipe, and announcements through a
+  live region. The region is in the top layer and every toast shows in a
+  column, newest at the bottom, as before. The top layer stacks by showing
+  order, so `raiseToasts()` shows the region again after each new toast and
+  when a dialog opens; toasts have always sat above dialogs here.
+- **`Popover`** — ui-sdk's popover, non-modal (`modal={false}`): the page
+  stays usable, and focus or a press leaving the panel closes it. The trigger
+  is the same `inline-flex` span (`triggerClass` still styles it); a click or
+  Enter on the caller's element inside reaches it. The span takes no focus, so
+  `wrappedTrigger()` copies `aria-expanded`/`aria-controls` onto the element
+  inside and sends focus back to that element on close. `fitViewport` is
+  `max-h-(--available-height)`, ui-sdk's measure of the room beside the
+  trigger. `restoreFocus={false}` is `finalFocus="none"`.
+  `keepOpenForPasswordManagers` cancels a close (`details.cancel()`) whose
+  outside press or focus move landed in an iframe or a custom element.
+- **`Menu`** — ui-sdk's menu, over the same trigger span: arrows, Home/End and
+  typeahead are ui-sdk's, and our hand-written `rove` is gone. Two differences
+  from ours, both the menu pattern's: a disabled row can take the keyboard (it
+  shows where you are and does nothing), and a menu opened with the mouse
+  focuses the menu rather than its first row. `MenuRadio` is a one-item radio
+  group, because callers set `checked` per row and mix radios among plain
+  rows (the line menu's kinds); it closes on pick (`closeOnSelect`) as ours
+  always did. A menu rendered open — the editor's right-click menu — moves
+  focus to its first row itself, since ui-sdk only does that for its trigger.
+- **`Coachmark`** — ui-sdk's popover, controlled and not dismissible, with
+  no trigger at all: the wrapper is only its `anchor`, so the control inside
+  keeps its own presses and keys. It takes no focus when it appears, and keeps
+  its settle timer, its `ResizeObserver` and its `aria-describedby` on the
+  control. The arrow is a `PopoverArrow` square on the edge facing the control.
+
+The rules it keeps:
+
+- **Only `primitives/` imports it.** `pnpm lint` fails an import of
+  `@ui-sdk/*` anywhere else in `src/`; the wrappers are the seam, so a
+  library swap is a few files rather than every toolbar in the product.
+- **Its parts are unstyled.** They carry `data-slot` and state attributes
+  (`data-pressed`, `data-highlighted`, `data-side`, …); a primitive styles them
+  with Tailwind over the tokens. `@ui-sdk/core/web.css`, its default look, is
+  never imported. `app.css` declares the `ui-sdk` cascade layer first, so the
+  little CSS ui-sdk adds for its behaviours is the weakest layer on the page.
+- **One core in development.** `vite.config.ts` leaves `@ui-sdk/core` out of
+  dependency pre-bundling; otherwise the app and `@ui-sdk/solid` load two
+  copies and the components throw.
+- **Popups use the browser's top layer**, not a portal and a z-index. A
+  tooltip inside a popover, or a popover inside a dialog, stacks by open
+  order; a hand-rolled `fixed` overlay (the line menu's frame, the Cmd+F find box) sits
+  below any open ui-sdk popup.
+
+Before writing one, read `node_modules/@ui-sdk/solid/docs/llms.txt`, and each
+component's page under `docs/components/`.
+
+### `Resizable`: ui-sdk's split, our bounds and our close
+
+`Resizable` is ui-sdk's resizable (the drag, the arrow keys, Home/End, Enter
+to close a panel that can close, the separator's `aria-valuenow` and the
+page-wide cursor) behind the `Root`/`Panel`/`Handle` shape it always had.
+Three things ui-sdk does differently stay ours, built on top of it:
+
+- **Bounds in fractions and pixels.** A panel's `minSize`/`maxSize` is a
+  fraction and its `minPixels`/`maxPixels` a measure (the editor's floor is
+  the text's measure in its own font). The tighter of the two goes to ui-sdk
+  in pixels once the split has a width, and the pixel functions are read again
+  at each press on a handle, as they always were.
+- **Closing is the caller's.** A panel with `onCollapse` is `collapsible` to
+  ui-sdk, which would shrink it to nothing. The close is refused
+  (`details.cancel()` in `onLayoutChange`), the sizes go back to where the
+  drag began, and `onCollapse` asks; the workspace hides the panel with a
+  class rather than shrinking it to zero, so its width comes back.
+- **The collapse hint.** ui-sdk holds a panel at its minimum until the drag
+  passes halfway to closed and does not say how far past the minimum the
+  pointer is, so the handle measures that from the pointer itself.
+
+ui-sdk lays panels out with an inline `flex` shorthand, so a caller's `grow`
+or `shrink` class on a panel loses to it; say it with `!` (the sidebar's rail
+is `shrink-0!`), as the `flex-basis` overrides already did.
 
 ### Cards: one frame, one editor, one list (`src/app/ui/multibuffer/`)
 
@@ -214,13 +343,17 @@ Two more pieces make a card's behaviour composable rather than special-cased:
   the reader has done to a card: its reach (the context steps), its own USFM
   switch, the paired side's width, the lines unfolded in it. Held by the
   screen by card key, not by the card, because the list unmounts a card that
-  scrolls out and the reader's choices must survive that.
+  scrolls out and the reader's choices must survive that. Each key is its own
+  signal, so `view(key)` wakes only that card: read through one map, a "Why?"
+  on one Findings card re-ran every mounted card.
 - **The card spec** (`excerpts/cardSpec.ts`) — what a screen's cards DO, each
   behaviour a union: `marks` (hits, or toned), `edit` (none, or a satellite),
   `usfm` (never, or when a card has a reason), `context` (none, or the steps),
-  `open` (none, or to the editor), plus the `title`, `info`, `notes` and
-  `actions` slots as functions of the card and its view. `excerptCard(...)` is
-  Find's card; Findings names only what differs. The outline's options are a
+  `open` (none, or to the editor: the card's title becomes the link), plus the `title`, `info`, `notes` and
+  `actions` slots as functions of the card and its view (`notes` of the card
+  alone, so a card's lines are not rebuilt when its view moves). `excerptCard(...)` is
+  the default; Find and Key terms both edit in place with chapter context;
+  Findings names only what differs. The outline's options are a
   separate `OutlineSpec`, because they describe the list, not a card.
 
 ### The multibuffer: `virtual-core`, and why not `solid-virtual`
@@ -312,9 +445,10 @@ replaces all of them, and then there is no place left to hold.
   scope Solid 2 refuses (`PRIMITIVE_IN_FORBIDDEN_SCOPE`) and the page dies. Pass
   a plain variable for anything a library reads late — see `staticOrientation`
   in `Resizable.tsx`.
-- **`display: contents` has no box.** corvu's tooltip measures the trigger's
-  rect to build the pointer's safe area, so a contents-display wrapper measures
-  zero and the tooltip never opens. `Tooltip` wraps in `inline-flex` instead.
+- **`display: contents` has no box.** A tooltip or popover places itself
+  against its trigger's rect (and corvu built the pointer's safe area from
+  it), so a contents-display wrapper measures zero and the popup has nowhere
+  to go. Our trigger wrappers are `inline-flex` instead.
 
 ## Icons: one glyph, one command
 

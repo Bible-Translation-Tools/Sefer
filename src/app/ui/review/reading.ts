@@ -40,20 +40,6 @@ const cut = (mask: MaskMap, text: string, from: number, to: number): string => {
   return out;
 };
 
-export const textOf = (
-  galley: GalleyService,
-  text: string,
-  range: EngineRange | undefined,
-  markup: boolean,
-): string | undefined => {
-  if (range === undefined) return undefined;
-  const raw = text.slice(range.from, range.to);
-  if (markup) return raw;
-  const mask = maskOf(galley, text, "text");
-  if (mask === undefined) return raw;
-  return cut(mask, text, range.from, range.to);
-};
-
 export const verseTextOf = (galley: GalleyService, text: string, range: EngineRange): string => {
   const mask = maskOf(galley, text, "verseText");
   if (mask === undefined) return text.slice(range.from, range.to);

@@ -400,7 +400,7 @@ const CatalogueToolbar = (props: {
   readonly repos: Repos;
   readonly onRepos: (repos: Repos) => void;
 }) => (
-  <div data-tour="wacs-repos" class="flex flex-wrap items-center gap-3">
+  <div class="flex flex-wrap items-center gap-3">
     <PanelHeader title={m.common_projects_available_on_wacs()} />
     <SegmentedControl
       size="md"

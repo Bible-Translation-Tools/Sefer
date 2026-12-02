@@ -18,7 +18,6 @@ import {
 
 import type { BookSummary } from "#core/analysis/projectAnalysis";
 import type { Finding } from "#core/findings/finding";
-import type { Inventory } from "#core/findings/inventory";
 import type { Rung } from "#core/findings/suppressions";
 import type { ProjectPhase } from "#core/project/lifecycle";
 import type { Project } from "#core/project/project";
@@ -31,6 +30,7 @@ import { createLocation, type Location } from "./location";
 import { watchOnboarding } from "./onboarding";
 import { registerProjectCommands } from "./projectCommands";
 import { composeServices, fixtureRequested, type Services } from "./services";
+import { registerSettingCommands } from "./settingCommands";
 import { shellKeys, type LastLocation } from "./settings";
 import { createFindingsNav } from "./shell/findingsNav";
 import { createLifecycle } from "./shell/lifecycle";
@@ -49,6 +49,7 @@ import { createUpdateCheck } from "./shell/updateCheck";
 import type { ShellEvent } from "./shellEvent";
 import { makeShellStores, type BackupStatus, type SaveState } from "./shellStores";
 import { makeSuppressionStore } from "./suppressions";
+import { createAccount } from "./ui/cloud/account";
 
 export type { SaveState } from "./shellStores";
 
@@ -138,14 +139,15 @@ export interface Shell {
   readonly setImportOpen: (open: boolean) => void;
   readonly bookNamesOpen: Accessor<boolean>;
   readonly setBookNamesOpen: (open: boolean) => void;
+  /** The chapter labels dialog (ui/rules/ChapterLabels.tsx): a chapter's title and the palette open it. */
+  readonly chapterLabelsOpen: Accessor<boolean>;
+  readonly setChapterLabelsOpen: (open: boolean) => void;
 
   readonly findingCounts: Accessor<{ readonly errors: number; readonly warnings: number }>;
 
   readonly summaryOf: (bookId: BookId) => BookSummary | undefined;
 
   readonly bookCensus: Accessor<readonly BookSummary[]>;
-
-  readonly inventory: Accessor<Inventory>;
 
   readonly stampOf: (bookId: BookId) => SourceStamp | undefined;
 
@@ -248,6 +250,9 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
   const [paletteOpen, setPaletteOpen] = createSignal(false, { name: "paletteOpen" });
   const [importOpen, setImportOpen] = createSignal(false, { name: "importOpen" });
   const [bookNamesOpen, setBookNamesOpen] = createSignal(false, { name: "bookNamesOpen" });
+  const [chapterLabelsOpen, setChapterLabelsOpen] = createSignal(false, {
+    name: "chapterLabelsOpen",
+  });
   const [cursor, setCursor] = createSignal(0, { name: "findingCursor" });
   const [reveal, setReveal] = createSignal<Reveal | undefined>(undefined, { name: "reveal" });
 
@@ -279,7 +284,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
   } = stores;
   const suppressions = makeSuppressionStore({ services, changed });
   const suppressedFindings = (): readonly Finding[] => {
@@ -422,10 +426,13 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setBookNamesOpen: (open) => {
       setBookNamesOpen(open);
     },
+    chapterLabelsOpen,
+    setChapterLabelsOpen: (open) => {
+      setChapterLabelsOpen(open);
+    },
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
     stampOf,
     historyDepth: () => {
       const book = focused();
@@ -469,6 +476,12 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setPaletteOpen: shell.setPaletteOpen,
     setImportOpen: shell.setImportOpen,
     setBookNamesOpen: shell.setBookNamesOpen,
+    setChapterLabelsOpen: shell.setChapterLabelsOpen,
+    // After the palette has closed, so its dismissal does not close the popover too.
+    openAccount: () => {
+      setTimeout(() => createAccount(shell).setPanelOpen(true));
+    },
+    setChapterScope: shell.setChapterScope,
     sidebarOpen: shell.sidebarOpen,
     setSidebarOpen: shell.setSidebarOpen,
     aim,
@@ -477,6 +490,7 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
   };
 
   onCleanup(registerShellCommands(bridge));
+  onCleanup(registerSettingCommands(bridge));
   onCleanup(
     registerProjectCommands({
       services,

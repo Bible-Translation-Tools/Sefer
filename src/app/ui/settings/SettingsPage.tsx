@@ -1,5 +1,4 @@
 import type { JSX } from "@solidjs/web";
-import { Link, useNavigate } from "@tanstack/solid-router";
 import { Effect, Fiber, Result, Stream } from "effect";
 import Minus from "lucide-solid/icons/minus";
 import Plus from "lucide-solid/icons/plus";
@@ -7,11 +6,16 @@ import { For, Show, createSignal, onCleanup, untrack } from "solid-js";
 
 import { exportDiagnostics } from "#app/diagnostics";
 import { BUILD_ENDPOINTS, endpointsChangedSinceBoot } from "#app/endpoints";
-import type { Message } from "#app/i18n";
 import { m } from "#app/paraglide/messages";
 import { useShell } from "#app/ProjectContext";
-import { SETTING_GROUPS, shellKeys, shellSettings, type AnyDescriptor } from "#app/settings";
-import { TutorialsCard } from "#app/tour/TutorialsCard";
+import {
+  SETTING_GROUPS,
+  settingShown,
+  shellKeys,
+  shellSettings,
+  storedAppearance,
+  type AnyDescriptor,
+} from "#app/settings";
 import { CloudPanel } from "#app/ui/CloudPanel";
 import { DesktopDownloadCard } from "#app/ui/DesktopDownloadCard";
 import {
@@ -24,16 +28,10 @@ import {
   Select,
   Switch,
 } from "#app/ui/primitives";
-import { NAV_ROW, SettingsNav, createSettingsNav } from "#app/ui/SettingsNav";
+import { SettingsNav, createSettingsNav } from "#app/ui/SettingsNav";
 import { SourceTextsCard } from "#app/ui/SourceTextsCard";
 import { SousSettingsPanel } from "#app/ui/SousSettingsPanel";
-import {
-  applyAppearance,
-  parseDiffPalette,
-  parseDiffRemoved,
-  parseTheme,
-  type Appearance,
-} from "#app/ui/theme";
+import { applyAppearance, type Appearance } from "#app/ui/theme";
 import { UpdatePanel } from "#app/ui/UpdatePanel";
 import type { SettingKey } from "#core/host/settings";
 import { CHANNEL_ENDPOINTS, LOCAL_WACS, WEB_TRANSPORT_SPEC } from "#core/remote/channels";
@@ -94,7 +92,10 @@ function createAdvancedVisible(services: Services, keys: Keys): () => boolean {
   return advancedVisible;
 }
 
-function createSettingsModel(services: Services, keys: Keys): SettingsModel {
+function createSettingsModel(
+  services: Services,
+  descriptors: readonly AnyDescriptor[],
+): SettingsModel {
   const [tick, setTick] = createSignal(0, { name: "settingsTick" });
   const [problem, setProblem] = createSignal("", { name: "settingsProblem" });
 
@@ -108,15 +109,23 @@ function createSettingsModel(services: Services, keys: Keys): SettingsModel {
     return services.settings.get(key);
   };
 
-  const appearance = (): Appearance => ({
-    theme: parseTheme(services.settings.get(keys.theme)),
-    fontSize: services.settings.get(keys.fontSize),
-    zoom: services.settings.get(keys.zoom),
-    diffPalette: parseDiffPalette(services.settings.get(keys.diffPalette)),
-    diffRemoved: parseDiffRemoved(services.settings.get(keys.diffRemoved)),
-  });
+  const appearance = (): Appearance => storedAppearance(services.settings);
 
   applyAppearance(appearance());
+
+  // A row changed from elsewhere (the palette's settings commands) is redrawn too.
+  const elsewhere = services.runtime.runFork(
+    Stream.runForEach(
+      Stream.mergeAll(
+        descriptors.map((descriptor) => services.settings.changes<unknown>(descriptor.key)),
+        { concurrency: "unbounded" },
+      ),
+      () => Effect.sync(() => setTick((held) => held + 1)),
+    ),
+  );
+  onCleanup(() => {
+    Effect.runFork(Fiber.interrupt(elsewhere));
+  });
 
   const write = <S,>(key: SettingKey<S>, value: S): void => {
     void services.run(Effect.result(services.settings.set(key, value))).then((result) => {
@@ -458,9 +467,10 @@ function SettingsGroup(props: {
     props.descriptors.filter(
       (descriptor) =>
         descriptor.group === props.group.id &&
-        ((props.group.id !== "advanced" && props.group.id !== "network") ||
-          props.advancedVisible) &&
-        (descriptor.hosts === undefined || descriptor.hosts.includes(services.hostInfo.kind())),
+        settingShown(descriptor, {
+          advanced: props.advancedVisible,
+          host: services.hostInfo.kind(),
+        }),
     );
   return (
     <Show when={rows().length > 0}>
@@ -567,16 +577,14 @@ function PreferencesTab(props: {
   );
 }
 
-export function SettingsPage(props: { readonly tab: SettingsTab | undefined }) {
+export function SettingsPage() {
   const shell = useShell();
   const { services } = shell;
-  const tab = (): SettingsTab => props.tab ?? "preferences";
   const keys = shellKeys(services.settings);
   const descriptors = shellSettings(services.settings);
   const advancedVisible = createAdvancedVisible(services, keys);
-  const model = createSettingsModel(services, keys);
+  const model = createSettingsModel(services, descriptors);
   const nav = createSettingsNav();
-  const navigate = useNavigate();
 
   return (
     <div class="flex items-start gap-8 p-6">
@@ -586,74 +594,16 @@ export function SettingsPage(props: { readonly tab: SettingsTab | undefined }) {
       >
         <PanelHeader title={m.common_settings()} />
         <nav aria-label={m.settings_nav_label()} class="mt-3">
-          <ul>
-            <li>
-              <SettingsNav
-                nav={nav}
-                showing={tab() === "preferences"}
-                onPick={() =>
-                  shell.slug() === ""
-                    ? navigate({ to: "/settings", search: {} })
-                    : navigate({
-                        to: "/project/$slug/settings",
-                        params: { slug: shell.slug() },
-                        search: {},
-                      })
-                }
-              />
-            </li>
-            <For each={SETTINGS_TABS}>
-              {(entry) => (
-                <li>
-                  <Show
-                    when={shell.slug() !== ""}
-                    fallback={
-                      <Link
-                        to="/settings"
-                        search={{ tab: entry.id }}
-                        class={NAV_ROW}
-                        aria-current={tab() === entry.id ? "page" : undefined}
-                        data-settings-tab={entry.id}
-                      >
-                        {entry.label()}
-                      </Link>
-                    }
-                  >
-                    <Link
-                      to="/project/$slug/settings"
-                      params={{ slug: shell.slug() }}
-                      search={{ tab: entry.id }}
-                      class={NAV_ROW}
-                      aria-current={tab() === entry.id ? "page" : undefined}
-                      data-settings-tab={entry.id}
-                    >
-                      {entry.label()}
-                    </Link>
-                  </Show>
-                </li>
-              )}
-            </For>
-          </ul>
+          <SettingsNav nav={nav} />
         </nav>
       </aside>
 
-      <main class="min-w-0 max-w-4xl flex-1 space-y-5">
-        <Show when={tab() === "tutorials"}>
-          <TutorialsCard kind="tutorial" />
-        </Show>
-
-        <Show when={tab() === "workflows"}>
-          <TutorialsCard kind="workflow" />
-        </Show>
-
-        {/* Kept mounted on the other tabs: the side menu lists its sections. */}
-        <div class={tab() === "preferences" ? "space-y-5" : "hidden"} ref={nav.watch}>
-          <PreferencesTab
-            descriptors={descriptors}
-            advancedVisible={advancedVisible()}
-            model={model}
-          />
-        </div>
+      <main class="min-w-0 max-w-4xl flex-1 space-y-5" ref={nav.watch}>
+        <PreferencesTab
+          descriptors={descriptors}
+          advancedVisible={advancedVisible()}
+          model={model}
+        />
       </main>
     </div>
   );
@@ -677,18 +627,3 @@ function DiffSample() {
     </div>
   );
 }
-
-export type SettingsTab = "preferences" | "tutorials" | "workflows";
-const SETTINGS_TABS: readonly {
-  readonly id: Exclude<SettingsTab, "preferences">;
-  readonly label: Message;
-}[] = [
-  { id: "tutorials", label: m.tour_tutorials },
-  { id: "workflows", label: m.tour_workflows },
-];
-
-/** The `?tab=` both settings routes accept. */
-export const settingsSearch = (
-  search: Record<string, unknown>,
-): { readonly tab?: Exclude<SettingsTab, "preferences"> } =>
-  search["tab"] === "tutorials" || search["tab"] === "workflows" ? { tab: search["tab"] } : {};

@@ -212,12 +212,12 @@ Screens split by whether they need scripture.
 These need nothing, they are most of what polish touches, and they run anywhere
 including a deployed worker with no filesystem. Mocked data is fine here.
 
-**Data-bearing** — editor, review, inventory, terms. Prefer real text. A
+**Data-bearing** — editor, review, findings, terms. Prefer real text. A
 designer judging line length and density on lorem ipsum produces a layout that
 breaks on long book names, on Greek, and on Hebrew — and this application is
-made of exactly those. The playground (`/project/$slug/playground`) already
-hands experiments real books and the real engine; use it when the question is
-about text.
+made of exactly those. Open the real screen over a fixture
+(`?fixture=1`, e.g. `/project/en-ulb-seeded/book/MAT?fixture=1`) when the
+question is about text.
 
 The rule of thumb: **mock what you are not looking at, never what you are
 looking at.** A mocked project list behind a dialog you are positioning is

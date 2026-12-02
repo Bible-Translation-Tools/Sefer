@@ -16,9 +16,16 @@ const CORE_FORBIDDEN = [
   "#dev/**",
   "@wycliffeassociates/sefer-editor",
   "@wycliffeassociates/sefer-editor/*",
+  "@ui-sdk/**",
 ];
 const CORE_MESSAGE =
   "Core stays framework and host independent; depend on a core contract instead. `pnpm boundaries` is the authoritative check.";
+
+// The UI component libraries, which only `src/app/ui/primitives/` may import.
+// `**`, not `*`: the pattern has to reach deep entries like `@ui-sdk/solid/slider`.
+const UI_LIBRARIES = ["@ui-sdk/**"];
+const UI_LIBRARIES_MESSAGE =
+  "ui-sdk lives only inside src/app/ui/primitives/; import the primitive from #app/ui/primitives instead.";
 
 export default defineConfig({
   jsPlugins: ["eslint-plugin-solid", "./tools/oxlint/anti-slop/index.ts"],
@@ -51,6 +58,22 @@ export default defineConfig({
       // console, which is the one place printing IS the job.
       files: ["src/platform/observability.ts", "src/**/*.test.{ts,tsx}"],
       rules: { "no-console": "off" },
+    },
+    {
+      // The component libraries are the primitives' business: a screen imports
+      // `#app/ui/primitives`, so swapping a library is a change to those files
+      // alone (documentation/architecture/ui.md).
+      files: ["src/**/*.{ts,tsx}"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { patterns: [{ group: UI_LIBRARIES, message: UI_LIBRARIES_MESSAGE }] },
+        ],
+      },
+    },
+    {
+      files: ["src/app/ui/primitives/**/*.{ts,tsx}"],
+      rules: { "no-restricted-imports": "off" },
     },
     {
       files: ["src/core/**/*.{ts,tsx}"],

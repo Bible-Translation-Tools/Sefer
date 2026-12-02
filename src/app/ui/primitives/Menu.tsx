@@ -1,30 +1,37 @@
 import type { JSX } from "@solidjs/web";
+import {
+  Menu as UiMenu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem as UiMenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator as UiMenuSeparator,
+  MenuTrigger,
+} from "@ui-sdk/solid/menu";
 import Check from "lucide-solid/icons/check";
-import { createContext, createSignal, useContext } from "solid-js";
+import { createContext, createSignal, onSettled, untrack, useContext } from "solid-js";
 
 import { cx, variants, type ClassValue } from "./cx";
-import { Popover, type PopoverAlign, type PopoverSide } from "./Popover";
+import { wrappedTrigger, type PopoverAlign, type PopoverSide } from "./Popover";
 
 export type MenuSize = "md" | "lg";
 
-interface MenuContext {
-  readonly close: () => void;
-  readonly size: () => MenuSize;
-}
+const MenuSizeValue = createContext<{ readonly size: () => MenuSize }>();
 
-const MenuContextValue = createContext<MenuContext>();
-
-const useMenu = (): MenuContext => {
-  const held = useContext(MenuContextValue);
+const useSize = (): (() => MenuSize) => {
+  const held = useContext(MenuSizeValue);
   if (held === undefined) throw new Error("a menu row must be inside <Menu>");
-  return held;
+  return held.size;
 };
 
+// ui-sdk's items are focusable even when disabled (the menu pattern asks it),
+// so a disabled row still shows where the keyboard is, and looks off by `data-disabled`.
 const row = variants({
   base: [
-    "flex w-full cursor-pointer items-center text-start text-on-surface-primary",
-    "outline-none hover:not-disabled:bg-surface-secondary focus-visible:bg-surface-secondary",
-    "disabled:cursor-not-allowed disabled:text-on-surface-tertiary",
+    "flex w-full cursor-pointer items-center text-start text-on-surface-primary outline-none",
+    "data-highlighted:bg-surface-secondary",
+    "data-disabled:cursor-not-allowed data-disabled:text-on-surface-tertiary",
   ].join(" "),
   variants: {
     size: {
@@ -34,30 +41,6 @@ const row = variants({
   },
   defaults: { size: "md" },
 });
-
-const ITEMS = '[role^="menuitem"]:not(:disabled)';
-
-const itemForKey = (
-  key: string,
-  items: readonly HTMLElement[],
-  at: number,
-): HTMLElement | undefined => {
-  if (key === "ArrowDown") return items[(at + 1) % items.length];
-  if (key === "ArrowUp") return items[(at - 1 + items.length) % items.length];
-  if (key === "Home") return items[0];
-  if (key === "End") return items.at(-1);
-  return undefined;
-};
-
-const rove = (event: KeyboardEvent, menu: HTMLElement): void => {
-  const items = [...menu.querySelectorAll<HTMLElement>(ITEMS)];
-  if (items.length === 0) return;
-  const at = items.findIndex((item) => item === document.activeElement);
-  const next = itemForKey(event.key, items, at);
-  if (next === undefined) return;
-  event.preventDefault();
-  next.focus();
-};
 
 export interface MenuProps {
   readonly label: string;
@@ -75,6 +58,11 @@ export interface MenuProps {
   readonly fitViewport?: boolean;
 }
 
+/**
+ * A menu on ui-sdk's: arrows, Home/End and typeahead, focus on the first row
+ * when it opens, back to the trigger when it closes. Non-modal (`modal={false}`)
+ * like the popovers, so a press outside both closes it and reaches what it hit.
+ */
 export function Menu(props: MenuProps) {
   const [own, setOwn] = createSignal(false, { name: "menuOpen" });
   const open = (): boolean => props.open ?? own();
@@ -82,32 +70,57 @@ export function Menu(props: MenuProps) {
     setOwn(next);
     props.onOpenChange?.(next);
   };
+  const trigger = wrappedTrigger();
+  // A menu rendered open (the editor's right-click menu) was opened by
+  // something other than its trigger, so ui-sdk leaves focus where it was;
+  // ours always took the first row, so arrows and typeahead work at once.
+  let content: HTMLElement | undefined;
+  onSettled(() => {
+    if (!untrack(open)) return;
+    requestAnimationFrame(() =>
+      content
+        ?.querySelector<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])')
+        ?.focus(),
+    );
+  });
 
   return (
-    <MenuContextValue value={{ close: () => change(false), size: () => props.size ?? "md" }}>
-      <Popover
-        variant="menu"
-        label={props.label}
-        side={props.side}
-        align={props.align}
-        open={open()}
-        onOpenChange={change}
-        class={props.class}
-        triggerClass={props.triggerClass}
-        fitViewport={props.fitViewport}
-        restoreFocus={props.restoreFocus}
-        initialFocus={ITEMS}
-        trigger={props.trigger}
-      >
-        <div
-          role="menu"
+    <MenuSizeValue value={{ size: () => props.size ?? "md" }}>
+      <UiMenu modal={false} open={open()} onOpenChange={change}>
+        <MenuTrigger
+          ref={trigger.ref}
+          class={cx("inline-flex", props.triggerClass)}
+          render={(part) => (
+            // ui-sdk makes a non-button trigger a button with a tab stop; the
+            // caller's control inside already is one, so the span keeps no role
+            // and leaves the Tab order (-1, which its roving check still accepts).
+            <span {...part} role={undefined} tabindex={-1}>
+              {props.trigger}
+            </span>
+          )}
+        />
+        <MenuContent
+          ref={(element: HTMLElement) => {
+            content = element;
+          }}
           aria-label={props.label}
-          onKeyDown={(event) => rove(event, event.currentTarget)}
+          side={props.side ?? "bottom"}
+          align={props.align ?? "center"}
+          sideOffset={8}
+          collisionPadding={8}
+          finalFocus={props.restoreFocus === false ? "none" : trigger.control}
+          class={cx(
+            "rounded-xl border border-surface-border bg-surface-primary px-0 py-2 text-small",
+            "text-on-surface-primary shadow-large outline-none",
+            props.fitViewport === true &&
+              "scrollbar-subtle max-h-(--available-height) overflow-y-auto",
+            props.class,
+          )}
         >
           {props.children}
-        </div>
-      </Popover>
-    </MenuContextValue>
+        </MenuContent>
+      </UiMenu>
+    </MenuSizeValue>
   );
 }
 
@@ -120,96 +133,106 @@ interface RowProps {
   readonly "data-testid"?: string;
 }
 
-export function MenuItem(props: RowProps & { readonly onSelect: () => void }) {
-  const menu = useMenu();
+/**
+ * Acts and closes. `keepOpen` for a row that changes the menu itself, like a
+ * group that unfolds (`expanded` says whether it is).
+ */
+export function MenuItem(
+  props: RowProps & {
+    readonly onSelect: () => void;
+    readonly keepOpen?: boolean;
+    readonly expanded?: boolean;
+  },
+) {
+  const size = useSize();
   return (
-    <button
-      type="button"
-      role="menuitem"
-      tabindex={-1}
+    <UiMenuItem
+      aria-expanded={props.expanded === undefined ? undefined : props.expanded ? "true" : "false"}
       disabled={props.disabled}
+      closeOnSelect={props.keepOpen !== true}
       title={props.title}
       data-testid={props["data-testid"]}
-      class={row({ size: menu.size() }, props.class)}
-      onClick={() => {
-        menu.close();
-        props.onSelect();
-      }}
+      class={row({ size: size() }, props.class)}
+      onSelect={() => props.onSelect()}
     >
       {props.icon}
       {props.children}
-    </button>
+    </UiMenuItem>
   );
 }
 
+/**
+ * Chooses and closes. Each row is its own one-item radio group: callers pass
+ * `checked` per row and interleave radios with plain items (the line menu's
+ * kinds sit among its actions), which a single group around the set could
+ * not hold. Picking closes the menu (`closeOnSelect`), as our radios always have.
+ */
 export function MenuRadio(
   props: RowProps & { readonly checked: boolean; readonly onSelect: () => void },
 ) {
-  const menu = useMenu();
+  const size = useSize();
   return (
-    <button
-      type="button"
-      role="menuitemradio"
-      tabindex={-1}
-      aria-checked={props.checked ? "true" : "false"}
-      disabled={props.disabled}
-      title={props.title}
-      data-testid={props["data-testid"]}
-      class={row({ size: menu.size() }, props.class)}
-      onClick={() => {
-        menu.close();
-        props.onSelect();
-      }}
+    <MenuRadioGroup
+      class="contents"
+      value={props.checked ? "on" : null}
+      onValueChange={() => props.onSelect()}
     >
-      {props.icon}
-      <span class="min-w-0 flex-1">{props.children}</span>
-      <Check
-        size={16}
-        aria-hidden="true"
-        class={cx("shrink-0 text-brand", !props.checked && "invisible")}
-      />
-    </button>
+      <MenuRadioItem
+        value="on"
+        closeOnSelect
+        disabled={props.disabled}
+        title={props.title}
+        data-testid={props["data-testid"]}
+        class={row({ size: size() }, props.class)}
+      >
+        {props.icon}
+        <span class="min-w-0 flex-1">{props.children}</span>
+        <Check
+          size={16}
+          aria-hidden="true"
+          class={cx("shrink-0 text-brand", !props.checked && "invisible")}
+        />
+      </MenuRadioItem>
+    </MenuRadioGroup>
   );
 }
 
+/** Toggles and stays open. */
 export function MenuCheckbox(
   props: RowProps & { readonly checked: boolean; readonly onChange: (checked: boolean) => void },
 ) {
-  const menu = useMenu();
+  const size = useSize();
   return (
-    <button
-      type="button"
-      role="menuitemcheckbox"
-      tabindex={-1}
-      aria-checked={props.checked ? "true" : "false"}
+    <MenuCheckboxItem
+      value={props["data-testid"] ?? "checkbox"}
+      checked={props.checked}
+      onCheckedChange={(next) => props.onChange(next)}
       disabled={props.disabled}
       title={props.title}
       data-testid={props["data-testid"]}
-      class={row({ size: menu.size() }, cx("group", props.class))}
-      onClick={() => props.onChange(!props.checked)}
+      class={row({ size: size() }, cx("group", props.class))}
     >
       {props.icon}
       <span class="min-w-0 flex-1 truncate">{props.children}</span>
-
       <span
         aria-hidden="true"
-        class="flex size-4 shrink-0 items-center justify-center rounded-sm border-2 border-on-surface-tertiary text-transparent transition-colors group-aria-checked:border-brand group-aria-checked:bg-brand group-aria-checked:text-button-primary-on-surface"
+        class="flex size-4 shrink-0 items-center justify-center rounded-sm border-2 border-on-surface-tertiary text-transparent transition-colors group-data-checked:border-brand group-data-checked:bg-brand group-data-checked:text-button-primary-on-surface"
       >
         <Check size={12} strokeWidth={3} />
       </span>
-    </button>
+    </MenuCheckboxItem>
   );
 }
 
 export function MenuLabel(props: { readonly children: JSX.Element; readonly inset?: string }) {
-  const menu = useMenu();
+  const size = useSize();
   return (
     <p
       role="presentation"
       class={cx(
         "pb-1 font-semibold tracking-wide text-on-surface-tertiary uppercase",
-        menu.size() === "lg" ? "pt-2 text-small" : "pt-1 text-smallest",
-        props.inset ?? (menu.size() === "lg" ? "px-4" : "px-3"),
+        size() === "lg" ? "pt-2 text-small" : "pt-1 text-smallest",
+        props.inset ?? (size() === "lg" ? "px-4" : "px-3"),
       )}
     >
       {props.children}
@@ -218,5 +241,5 @@ export function MenuLabel(props: { readonly children: JSX.Element; readonly inse
 }
 
 export function MenuSeparator() {
-  return <div role="separator" class="my-2 border-t border-surface-border" />;
+  return <UiMenuSeparator class="my-2 border-t border-surface-border" />;
 }

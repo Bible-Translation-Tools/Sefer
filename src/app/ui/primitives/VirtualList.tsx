@@ -301,6 +301,10 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
                 },
               );
 
+              // The row's item, changing only when the item does: `flat` is rebuilt whenever any
+              // row comes or goes, and read straight through it every mounted row redrew.
+              const item = createMemo(() => entry()?.row.item, { name: "virtualItem" });
+
               return (
                 <Show when={entry()}>
                   {(row) => (
@@ -309,7 +313,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
                       class="absolute inset-x-0 top-0"
                       style={{ transform: `translateY(${start()}px)` }}
                     >
-                      {props.row(() => row().row.item, key)}
+                      {props.row(() => item() ?? row().row.item, key)}
                     </div>
                   )}
                 </Show>

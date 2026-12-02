@@ -18,9 +18,8 @@ This folder holds durable project guidance for humans and agents. Root `AGENTS.m
 - Parsing or proofreading USFM through the pinned engine: [Galley](./architecture/galley.md).
 - Editing USFM — the editing phases, the editor-backed Book, windows and satellites, the render window, two editors aligned by verse, and what a keystroke costs: [editor](./architecture/editor.md).
 - Reading a diagnostic or applying an offered repair: [findings and fixes](./architecture/findings.md).
-- Reading how the project uses a character, or the Sous pattern table: [character inventory](./architecture/inventory.md).
 - Reading the build-time environment and the per-channel endpoints: [configuration](./architecture/configuration.md).
-- The project list, import sources, the Catalogue, and Create: [the landing screens](./architecture/landing.md).
+- The project list, import sources, a book to Word and back, the Catalogue, and Create: [the landing screens](./architecture/landing.md).
 - Key terms, the STET catalogue and guides: [key terms (STET)](./architecture/stet.md).
 - Opening a folder of books, the four Book states, external changes: [project](./architecture/project.md).
 - Asking the host for paths, settings, credentials, or a dialog: [host capabilities](./architecture/host.md).
@@ -29,13 +28,14 @@ This folder holds durable project guidance for humans and agents. Root `AGENTS.m
 - How edits reach the file on their own (autosave) and when a version is recorded: [review](./architecture/review.md), "Save".
 - Comparing against the saved baseline or running one command across books: [diff and multibook](./architecture/diff-and-multibook.md).
 - Asking "where in scripture": what somebody typed, the place it means, and where it is in one text: [location](./architecture/location.md).
-- Finding text across the project, and Replace all behind its Advanced setting: [search](./architecture/search.md).
+- Finding text across the project, and replacing one match per click: [search](./architecture/search.md).
 - Committing receipts, reading history, project admin: [git](./architecture/git.md).
 - Sharing a project online, reading the two clocks, or deciding what a Receive would change: [cloud sync](./architecture/sync.md).
-- Composing the services, adding a command, a route, or a design token: [application shell](./architecture/shell.md).
+- Composing the services, adding a command (every setting is one too), a route, or a design token: [application shell](./architecture/shell.md).
 - Building a screen, a reusable component, or reaching for a colour: [the UI layer](./architecture/ui.md).
 - Writing any interface copy, or touching the interface language: [interface language](./architecture/i18n.md).
 - Prototyping a screen, deploying the design build, or pointing at a pixel and saying what is wrong with it: [the design surface](./architecture/design.md); the visual direction it works toward: [design direction](./architecture/design-direction.md); setting a designer's machine up: [designer setup](./agents/designer-setup.md).
+- Watching how Sefer is used, one short recorded clip per task, or recording one again after its screen changed: [clips](./clips/README.md). What volunteers check before V1: [volunteer testing](./volunteer-testing.md).
 - Finding a route that is only in dev builds, or what to show a product owner on the `dev` channel: [dev-only routes](./dev-only-routes.md).
 - Using shared product terms: [glossary](./glossary.md).
 - Adding logs, spans, or agent-visible runtime evidence: [observability shorthand](./architecture/observability.md).

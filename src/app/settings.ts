@@ -1,4 +1,8 @@
 import { Schema } from "effect";
+import Moon from "lucide-solid/icons/moon";
+import Sun from "lucide-solid/icons/sun";
+import SunMoon from "lucide-solid/icons/sun-moon";
+import type { Component } from "solid-js";
 
 import { PRODUCERS, SEVERITIES } from "#core/findings/filter";
 import type { SettingKey, SettingsService } from "#core/host/settings";
@@ -8,7 +12,14 @@ import type { Message } from "./i18n";
 import { automaticLocale, nativeName, shippedLocales } from "./locale";
 import { m } from "./paraglide/messages";
 import { SousOverrides } from "./sousSettings";
-import { DEFAULT_EDITOR_FONT_SIZE, EDITOR_FONT_SIZE_RANGE } from "./ui/theme";
+import {
+  DEFAULT_EDITOR_FONT_SIZE,
+  EDITOR_FONT_SIZE_RANGE,
+  parseDiffPalette,
+  parseDiffRemoved,
+  parseTheme,
+  type Appearance,
+} from "./ui/theme";
 
 export type SettingGroup = "appearance" | "editor" | "network" | "advanced";
 
@@ -44,7 +55,17 @@ export interface NumberSetting extends Described {
 export interface ChoiceSetting extends Described {
   readonly kind: "choice";
   readonly key: SettingKey<string>;
-  readonly options: readonly { readonly value: string; readonly label: string }[];
+  /**
+   * `icon` and `swatch` are for the command palette, which draws a short
+   * choice in its row (`settingCommands.ts`): an icon, or the two colours of a
+   * diff palette, instead of the label.
+   */
+  readonly options: readonly {
+    readonly value: string;
+    readonly label: string;
+    readonly icon?: Component<{ readonly size?: number }>;
+    readonly swatch?: string;
+  }[];
   /** A sample drawn under the row that shows the choice in force. */
   readonly preview?: "diff";
   /** A dropdown instead of the segmented toggle, for a list that grows (languages). */
@@ -116,8 +137,6 @@ export interface ShellKeys {
   readonly preferChapterView: SettingKey<boolean>;
   readonly lineByLine: SettingKey<boolean>;
   readonly annotateEmptyParagraphs: SettingKey<boolean>;
-  /** Enables the destructive multi-match action in Find. */
-  readonly enableReplaceAll: SettingKey<boolean>;
   readonly showGatewayProjects: SettingKey<boolean>;
   /** Tech and project manager mode: the Writer migration screens, which are slow and confusing for a translator. */
   readonly techMode: SettingKey<boolean>;
@@ -197,7 +216,6 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
       Schema.Boolean,
       true,
     ),
-    enableReplaceAll: settings.register("find.enableReplaceAll", Schema.Boolean, false),
     showGatewayProjects: settings.register("projects.showGateways", Schema.Boolean, false),
     techMode: settings.register("shell.techMode", Schema.Boolean, false),
     excerptContext: settings.register("excerpts.context", Schema.Number, 0),
@@ -264,9 +282,9 @@ const appearanceRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     kind: "choice",
     group: "appearance",
     options: [
-      { value: "system", label: m.settings_system() },
-      { value: "light", label: m.settings_light() },
-      { value: "dark", label: m.settings_dark() },
+      { value: "system", label: m.settings_system(), icon: SunMoon },
+      { value: "light", label: m.settings_light(), icon: Sun },
+      { value: "dark", label: m.settings_dark(), icon: Moon },
     ],
   },
   {
@@ -304,8 +322,8 @@ const diffRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     kind: "choice",
     group: "appearance",
     options: [
-      { value: "standard", label: m.settings_red_and_green() },
-      { value: "blue-orange", label: m.settings_blue_and_orange() },
+      { value: "standard", label: m.settings_red_and_green(), swatch: "standard" },
+      { value: "blue-orange", label: m.settings_blue_and_orange(), swatch: "blue-orange" },
     ],
   },
   {
@@ -440,13 +458,6 @@ const advancedRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     unit: "ms",
   },
   {
-    key: keys.enableReplaceAll,
-    label: m.settings_enable_replace_all(),
-    description: m.settings_allow_find_to_replace_every(),
-    kind: "boolean",
-    group: "advanced",
-  },
-  {
     key: keys.showGatewayProjects,
     label: m.settings_show_gateway_languages_on_the(),
     description: m.settings_lists_the_gateway_languages_on(),
@@ -491,6 +502,30 @@ export const shellSettings = (settings: SettingsService): readonly AnyDescriptor
     ...advancedRows(keys),
     ...networkRows(keys),
   ];
+};
+
+/**
+ * Whether a row is on the Settings page now: Advanced and Network only while
+ * advanced settings are shown, and a host-bound row only on its host. The
+ * page and the palette's settings commands (`settingCommands.ts`) both ask this.
+ */
+export const settingShown = (
+  descriptor: AnyDescriptor,
+  now: { readonly advanced: boolean; readonly host: "web" | "tauri" },
+): boolean =>
+  ((descriptor.group !== "advanced" && descriptor.group !== "network") || now.advanced) &&
+  (descriptor.hosts === undefined || descriptor.hosts.includes(now.host));
+
+/** The stored preferences that are also DOM state, for `applyAppearance`. */
+export const storedAppearance = (settings: SettingsService): Appearance => {
+  const keys = shellKeys(settings);
+  return {
+    theme: parseTheme(settings.get(keys.theme)),
+    fontSize: settings.get(keys.fontSize),
+    zoom: settings.get(keys.zoom),
+    diffPalette: parseDiffPalette(settings.get(keys.diffPalette)),
+    diffRemoved: parseDiffRemoved(settings.get(keys.diffRemoved)),
+  };
 };
 
 /** The cards `/settings` draws, in display order, with their headings. */

@@ -16,6 +16,12 @@
  * to answer first is which element could not have carried the class.
  */
 
+/* ui-sdk adds the little CSS its behaviours need (a closed popup stays hidden,
+   the browser's popover chrome comes off) in a layer named `ui-sdk`. Declared
+   first, it is the weakest layer, so Tailwind and the tokens win over it. Its
+   default stylesheet (`@ui-sdk/core/web.css`) is never imported here. */
+@layer ui-sdk;
+
 @import "./tokens.css";
 
 @layer base {

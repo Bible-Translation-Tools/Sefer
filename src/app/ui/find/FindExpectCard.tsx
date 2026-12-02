@@ -14,7 +14,7 @@ export interface FindExpectCardProps {
 
 export function FindExpectCard(props: FindExpectCardProps) {
   return (
-    <Card data-tour="find-expect">
+    <Card>
       <div class="flex flex-wrap items-center gap-3">
         <Input
           aria-label={m.find_expected_in_your_text()}
@@ -38,7 +38,7 @@ export function FindExpectCard(props: FindExpectCardProps) {
           }
         >
           {(split) => (
-            <div data-tour="find-expect-split">
+            <div>
               <SegmentedControl<Expected>
                 label={m.find_which_verses_to_show()}
                 items={[

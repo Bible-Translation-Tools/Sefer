@@ -169,12 +169,16 @@ export function StetView(props: StetViewProps) {
   };
 
   const [room, setRoom] = createSignal<number | undefined>(undefined, { name: "stetCardRoom" });
+  // Disconnected from the component body: Solid 2 refuses `onCleanup` inside
+  // a ref callback (CLEANUP_IN_FORBIDDEN_SCOPE).
+  let roomObserver: ResizeObserver | undefined;
+  onCleanup(() => roomObserver?.disconnect());
   const measure = (element: HTMLElement): void => {
-    const observer = new ResizeObserver(([entry]) => {
+    roomObserver?.disconnect();
+    roomObserver = new ResizeObserver(([entry]) => {
       if (entry !== undefined) setRoom(entry.contentRect.height);
     });
-    observer.observe(element);
-    onCleanup(() => observer.disconnect());
+    roomObserver.observe(element);
   };
   const CHROME = 164;
   const NEIGHBOUR = 100;
@@ -503,7 +507,6 @@ export function StetView(props: StetViewProps) {
   return (
     <div
       ref={measure}
-      data-tour="terms-cards"
       class="flex min-h-0 flex-1 gap-4"
       style={
         room() === undefined

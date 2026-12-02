@@ -205,11 +205,7 @@ const OfferState = (props: {
     description={m.landing_download_it_to_open_the()}
     action={
       <div class="flex gap-2">
-        <Button
-          data-tour="open-by-link-download"
-          onClick={props.onDownload}
-          disabled={props.downloading}
-        >
+        <Button onClick={props.onDownload} disabled={props.downloading}>
           {props.downloading ? m.landing_downloading() : m.common_download()}
         </Button>
         <Button variant="secondary" onClick={props.onProjects}>

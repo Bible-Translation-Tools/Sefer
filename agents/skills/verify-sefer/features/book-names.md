@@ -16,7 +16,7 @@ A translator checks and edits what each book is called, all books in one dialog:
 ## How to get to it (user POV)
 
 - Main menu (☰) › **Book names…**.
-- The command palette: **Book names**.
+- The command palette: **Edit book names and front matter**.
 - A book-names mark in the editor: **Review book names…**.
 
 ## Driving it with agent-browser

@@ -4,13 +4,13 @@ How to teach Sefer to hold something new — Translation Words, Macula, Translat
 
 ## The shape in one paragraph
 
-A Library row carries two facts: how it is packed (`ContainerKind`: `burrito | resourceContainer | looseUsfm`) and what it holds (`ContentKind`: `usfm | tn | tq | tw | macula-greek | macula-hebrew`, closed), plus the one reader that parses it (`Recognition["format"]`). The content kind is consulted in exactly two places: `recognize()` when a root is registered, and the renderer registry when a screen draws it. Between them, everything asks a `ResourceHandle` whether it has a slot (`places`, `documents`, `edit`), never which kind it is. A kind is: a recognition case, a reader, a kind-table row, an adapter that fills some slots, and a renderer case.
+A Library row carries two facts: how it is packed (`ContainerKind`: `burrito | resourceContainer | looseUsfm`) and what it holds (`ContentKind`: `usfm | tn | tq | tw | macula-greek | macula-hebrew`, closed), plus the one reader that parses it (`Recognition["format"]`). The content kind is consulted in exactly two places: `recognize()` when a root is registered, and the renderer registry when a screen draws it. Between them, everything asks a `ResourceHandle` whether it has a slot (`places`, `edit`), never which kind it is. A kind is: a recognition case, a reader, a kind-table row, an adapter that fills some slots, and a renderer case.
 
 ```text
 library.add(root)
   └─ classify (container) ─ recognize (content + format)         src/core/resources/kinds/content.ts
 kind table row: role · engineBooks · pack? · open                src/app/kinds/table.ts
-  └─ open → ResourceHandle<Entry> { info, places?, documents?, edit?, release }   src/core/resources/kinds/handle.ts
+  └─ open → ResourceHandle<Entry> { info, places?, edit?, release }   src/core/resources/kinds/handle.ts
 shell.resources (opened once, released with the project)         src/app/kinds/handles.ts
 renderer registry: switch (content) → pane                       src/app/ui/kinds/registry.tsx
 ```
@@ -21,7 +21,7 @@ renderer registry: switch (content) → pane                       src/app/ui/ki
 2. **Never reshape upstream's layout.** What is on disk stays as upstream wrote it, so git, export and a pull keep working. Anything Sefer derives (an index, a pack) lives under `<root>/.sefer/`, which a clone excludes from git.
 3. **Derived stores are stamped and rebuilt.** A pack says what it was built from (a listing fingerprint, or the commit imported) and is rebuilt when that moves. Never edit a pack by hand or treat it as the source of truth while the raw files are there.
 4. **Read-only on the Web unless decided otherwise.** On the Web a many-file resource is kept as packs only (OPFS pays per file: 29,300 files took 22.6 s against 0.14 s for 73 packs, [storage](storage.md)). Editing a non-USFM kind is a desktop concern, typed (`edit`) and not built.
-5. **Typed discriminants, not `kind === …` checks.** Code outside `content.ts`, `app/kinds/table.ts` and `ui/kinds/registry.tsx` never reads `Resource.content`. A workflow asks the table (`holdsEngineBooks(resource)`, `roleFor(resource)`); a screen asks the handle (`handle.documents !== undefined`).
+5. **Typed discriminants, not `kind === …` checks.** Code outside `content.ts`, `app/kinds/table.ts` and `ui/kinds/registry.tsx` never reads `Resource.content`. A workflow asks the table (`holdsEngineBooks(resource)`, `roleFor(resource)`); a screen asks the handle (`handle.places !== undefined`).
 6. **Address is the only place vocabulary.** A kind speaks to the rest of the app in `Address` (`packages/text/src/location/address.ts`): what it holds at a place, and the places an entry belongs to. No marker, no Book, no offsets into somebody else's text cross the handle.
 7. **Fail with `Unavailable`.** Every handle call is an Effect failing `Unavailable { reason: "Missing" | "Unreadable" | "Unsupported", description }`. "This resource has nothing for Philemon" is `Missing`, an ordinary answer a pane says in one line.
 8. **A copy from a git remote records its upstream, so it can be checked.** `Library.add(root, { url, commit })` with the commit it holds (`arrival.referenceCopy` does); the pattern and where checking belongs: [sync](sync.md), "Upstreams: one pattern for everything from a git remote".
@@ -43,20 +43,19 @@ In order. TN's file is named at each step; a new kind copies its shape.
 
 **6. Write the adapter**, a function returning `Effect<ResourceHandle<Entry>, Unavailable>`. In `src/core/resources/kinds/<kind>/adapter.ts` when it needs only the `FileSystem` port (TN: `openTranslationNotes`, holding three books' packs and loading others on demand); in `src/platform/*/` when it fetches or loads wasm, which `pnpm boundaries` keeps out of core. Fill only the slots the kind has:
 
-| Slot                             | Fill it when                                              | TN                                                      |
-| -------------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| `info`                           | always                                                    | content, title, language, direction                     |
-| `places.at(address, context)`    | the kind answers "what is at this verse"                  | the notes whose chunk covers the verse                  |
-| `places.of(entry)`               | always, with `places`                                     | `[note.address]`                                        |
-| `documents.list(books, context)` | its text should be searchable by Find's default text find | one `HaystackDocument { id, text, addresses }` per note |
-| `edit`                           | never yet: read-only is its absence                       | absent                                                  |
-| `release`                        | always                                                    | drops held packs                                        |
+| Slot                          | Fill it when                             | TN                                     |
+| ----------------------------- | ---------------------------------------- | -------------------------------------- |
+| `info`                        | always                                   | content, title, language, direction    |
+| `places.at(address, context)` | the kind answers "what is at this verse" | the notes whose chunk covers the verse |
+| `places.of(entry)`            | always, with `places`                    | `[note.address]`                       |
+| `edit`                        | never yet: read-only is its absence      | absent                                 |
+| `release`                     | always                                   | drops held packs                       |
 
 **7. Add the kind-table row** in `src/app/kinds/table.ts`: `role` (the role a pick takes, `ROLES.translationNotes` for TN), `engineBooks` (true only for USFM books the engine registers), `pack` (how it is kept where its tree is too many files: TN's `packHelp`; omit to keep the tree as cloned), and `open` (the adapter).
 
 **8. Add the renderer case** in `src/app/ui/kinds/registry.tsx`: `byKind` gains a case drawing the kind's pane, which receives the handle typed for its kind. The pane consumes the handle through `createHeld` (`src/app/ui/primitives/held.ts`: the last answer held, a `DelayedSpinner` only after `PENDING_MS`) and follows `shell.place()`. TN: `NotesPane.tsx`. `ResourceCard` decides what a folded card shows. The reference column needs no change: it draws whatever the registry hands back, and lists the kind under Reference material because `roleFor` is not `source`.
 
-**9. Find, if any.** Nothing to do for the default: a handle with `documents` is searched by `Search.findInDocuments` under Find's "Search {title}" switch (scope `helps`), each hit joined by its Addresses to the project's verse card. A kind with a better question than text (Macula's facets) needs its own slot and panel, not built (below).
+**9. Find, if any.** Nothing: Find searches scripture only, and a handle has no searchable-text slot. Indexing a help's text for search was speculative and is gone. A kind with a real question to ask of it (Macula's facets) gets its own slot and panel when it is built (below).
 
 **10. Make it downloadable, if it is.** If the catalogue lists it, it arrives like any source text. If it is a help (TN today, and only TN by ruling), the catalogue lists it by `resource_type`: add a query beside `listTranslationNotes` in `src/app/catalogue.ts` and a section under the reference column's **Reference material**; `downloadHelp` (`src/app/kinds/download.ts`) brings it through `arrival.referenceCopy` with a progress toast: newest-only clone, recognised, packed on the Web, registered with `Resource.upstream { url, commit }` ([resources](resources.md), "Provenance and updates").
 
@@ -90,7 +89,7 @@ Containers say where the bytes are; recognition says what they are.
 
 - `recognize`: `{ content: "tw", format: "rcDictMarkdown" }` for RC `dict` + `tw` + `text/markdown`.
 - Reader `kinds/tw/rcDictMarkdown.ts`: one article per `bible/<category>/<slug>.md`, title from its first heading, and `bible/config.yaml` mapping each term to its occurrences (Addresses), so `places` needs no scan.
-- Entry `Article { slug, category, title, body, strongs? }`; `places.at` the articles occurring in a verse, `places.of` all their Addresses; `documents` one per article.
+- Entry `Article { slug, category, title, body, strongs? }`; `places.at` the articles occurring in a verse, `places.of` all their Addresses.
 - Pack: per category or one for the dictionary (1,011 articles), through the row's `pack`.
 - Row: role `tw` (already in `ROLES`), `engineBooks: false`. Registry: a pane listing the terms at the caret's verse.
 - Interface addition it would want: a kind-supplied hit card for Find (an article has many Addresses, so the default join makes a card per occurrence verse).
@@ -99,7 +98,7 @@ Containers say where the bytes are; recognition says what they are.
 **Macula** (Greek and Hebrew syntax trees, `@wycliffeassociates/macula`):
 
 - Container `builtin`, no `recognize`. Adapter in `src/platform/web/macula.ts`: `openCorpus` with the blob cached by checksum; `info()` validated through an Effect Schema at open.
-- `places.at(address)`: `read(book, chapter)` filtered to the verses, each `Passage` converted to an `Address` in the adapter. Entry: a verse with its words. No `documents`; no `edit` (an alignment fix is a write to the project's USFM).
+- `places.at(address)`: `read(book, chapter)` filtered to the verses, each `Passage` converted to an `Address` in the adapter. Entry: a verse with its words. No `edit` (an alignment fix is a write to the project's USFM).
 - Registry: its own right-to-left DOM, a word's parsing on hover, emitting only Addresses.
 - Interface additions it would need, all additive: an optional progress channel on `KindRow.open` (the Hebrew blob is about 44 MB); `open` given a fetch and a wasm URL (closing over its platform module, or taking `Services`); an optional handle slot for its faceted find plus a search panel Find shows beside the text find; an answer below the verse for aligned-word highlighting (plan §11.2), not forced by anything else.
 

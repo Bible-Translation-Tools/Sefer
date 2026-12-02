@@ -10,7 +10,6 @@ import {
   type Finding,
   type PublishedBook,
 } from "../findings/finding";
-import { EMPTY as EMPTY_INVENTORY, inventory, type Inventory } from "../findings/inventory";
 import { NO_SUPPRESSIONS, versesOf, type Suppressions } from "../findings/suppressions";
 import {
   describesExactly,
@@ -115,8 +114,6 @@ export interface ProjectAnalysisService {
 
   readonly versesIn: (bookId: BookId) => ReadonlyMap<string, readonly string[]> | undefined;
 
-  readonly inventory: () => Inventory;
-
   readonly watch: () => Stream.Stream<{ readonly bookId: BookId; readonly stamp: SourceStamp }>;
 }
 
@@ -207,7 +204,6 @@ const make = (
     let findingsCache: readonly Finding[] | undefined;
     let corpusCache: CorpusReader | undefined;
     let totalsCache: { readonly errors: number; readonly warnings: number } | undefined;
-    let inventoryCache: Inventory | undefined;
     let labelsCache: LabelJudgement | undefined;
     let namesCache: NameJudgement | undefined;
     let suppressions: Suppressions = NO_SUPPRESSIONS;
@@ -223,11 +219,17 @@ const make = (
     let armed = false;
     let causedBy: string | undefined;
 
+    /**
+     * The list before a suppression change, and nothing else: a suppression decides which findings
+     * are shown, never what one says, so the next list hands the same objects back. A fresh object
+     * for every finding redrew every card on the Findings page for one "Fine here".
+     */
+    let beforeSuppression: readonly Finding[] | undefined;
     const invalidateCaches = (): void => {
+      beforeSuppression = undefined;
       findingsCache = undefined;
       corpusCache = undefined;
       totalsCache = undefined;
-      inventoryCache = undefined;
       labelsCache = undefined;
       namesCache = undefined;
     };
@@ -366,6 +368,7 @@ const make = (
 
     const setSuppressions = (next: Suppressions): void => {
       suppressions = next;
+      beforeSuppression = findingsCache ?? beforeSuppression;
       findingsCache = undefined;
       labelsCache = undefined;
       namesCache = undefined;
@@ -381,12 +384,6 @@ const make = (
     const versesIn = (bookId: BookId): ReadonlyMap<string, readonly string[]> | undefined => {
       const analysis = entries.get(bookId)?.analysis;
       return analysis === undefined ? undefined : versesOf(bookId, analysis.text, analysis);
-    };
-
-    const characters = (): Inventory => {
-      if (inventoryCache !== undefined) return inventoryCache;
-      inventoryCache = snapshot === undefined ? EMPTY_INVENTORY : inventory(snapshot, resolveBook);
-      return inventoryCache;
     };
 
     const NO_LABELS: LabelJudgement = { marks: new Map(), count: 0, words: 0, books: 0 };
@@ -519,6 +516,21 @@ const make = (
       };
     };
 
+    const sameObjects = (
+      found: readonly Finding[],
+      before: readonly Finding[] | undefined,
+    ): readonly Finding[] => {
+      if (before === undefined) return found;
+      const held = new Map<string, Finding>();
+      for (const finding of before) if (!held.has(finding.id)) held.set(finding.id, finding);
+      return found.map((finding) => {
+        const was = held.get(finding.id);
+        if (was === undefined) return finding;
+        held.delete(finding.id);
+        return was;
+      });
+    };
+
     const findings = (): readonly Finding[] => {
       if (findingsCache !== undefined) return findingsCache;
       const out: Finding[] = [];
@@ -531,8 +543,9 @@ const make = (
       if (labels !== undefined) out.push(labels);
       const names = namesSummary();
       if (names !== undefined) out.push(names);
-      findingsCache = out;
-      return out;
+      findingsCache = sameObjects(out, beforeSuppression);
+      beforeSuppression = undefined;
+      return findingsCache;
     };
 
     const attach = (
@@ -638,6 +651,7 @@ const make = (
         const unwatchMetadata = project.metadataChanged(() => {
           namesCache = undefined;
           findingsCache = undefined;
+          beforeSuppression = undefined;
           for (const listener of suppressionListeners) listener();
         });
 
@@ -756,7 +770,6 @@ const make = (
       suppressed,
       onSuppressions,
       versesIn,
-      inventory: characters,
       watch: () => Stream.fromPubSub(pubsub),
     };
   });

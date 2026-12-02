@@ -66,6 +66,5 @@ Preconditions:
 - History's `[data-commits]` is `0` while the log loads; wait for a number.
 - **Add a book…** is in the book sidebar, not on the History screen.
 
-Last walked end to end: 2026-10-27, Web, `bwc`, through the "From BTT Writer"
-tour on the `tutorials` branch. Not walked: folder and zip, From a URL,
+Last walked end to end: 2026-10-27, Web, `bwc`. Not walked: folder and zip, From a URL,
 Compare's reader, Add a book's write, Stop following, desktop.

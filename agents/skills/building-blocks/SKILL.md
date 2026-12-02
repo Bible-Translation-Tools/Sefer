@@ -142,7 +142,7 @@ app. Done right: the import dialog's preview.
 
 `src/app/ui/primitives/`: Button, IconButton, Dialog, Popover, Menu, Select,
 Switch, Tooltip, Table, VirtualList, Toaster (`toasts`), and the rest
-(`index.ts`). `@corvu/*` only inside `primitives/`; a long list is a
+(`index.ts`). `@ui-sdk/*` only inside `primitives/` (lint enforces it); a long list is a
 `VirtualList`. Copy is a message: `m.<id>()` from `src/app/messages/en.json`
 (`documentation/architecture/i18n.md`).
 

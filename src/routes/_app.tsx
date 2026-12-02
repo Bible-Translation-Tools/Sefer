@@ -5,11 +5,11 @@ import { installCommandKeys } from "#app/commands";
 import { m } from "#app/paraglide/messages";
 import { readyShell, useShell, useShellState } from "#app/ProjectContext";
 import { SIDEBAR_WIDTH } from "#app/settings";
-import { TourOutlet } from "#app/tour/TourOutlet";
 import { CommandPalette } from "#app/ui/CommandPalette";
 import { ImportDocumentDialog } from "#app/ui/import/ImportDocumentDialog";
 import { PageDoor, Resizable, Toaster, cx } from "#app/ui/primitives";
 import { BookNamesDialog } from "#app/ui/rules/BookNames";
+import { ChapterLabelsDialog } from "#app/ui/rules/ChapterLabels";
 import { AppBar } from "#app/ui/workspace/AppBar";
 import { BackToEditor } from "#app/ui/workspace/BackToEditor";
 import { VersionTabs } from "#app/ui/workspace/ChangesHistorySidebar";
@@ -82,7 +82,7 @@ function Workspace() {
           title: m.shell_keep_dragging_to_close_the(),
           detail: m.shell_release_to_keep_it_open(),
         }}
-        class={showing() ? undefined : rail() ? "shrink-0 [flex-basis:auto]!" : "hidden"}
+        class={showing() ? undefined : rail() ? "shrink-0! [flex-basis:auto]!" : "hidden"}
       >
         <div class={cx("flex h-full flex-col", !showing() && "bg-surface-canvas")}>
           <Show when={rail()}>
@@ -170,8 +170,13 @@ function Chrome() {
           </Show>
         )}
       </Show>
+      {/* Mounted only while open: each opening starts from the books as they are. */}
       <Show when={shell()}>
-        <TourOutlet />
+        {(ready) => (
+          <Show when={ready().chapterLabelsOpen()}>
+            <ChapterLabelsDialog open onOpenChange={ready().setChapterLabelsOpen} />
+          </Show>
+        )}
       </Show>
       <Toaster />
     </div>

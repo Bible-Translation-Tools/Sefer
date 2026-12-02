@@ -142,12 +142,14 @@ function createStep(options: CursorOptions, refs: CursorRefs, signals: CursorSig
     id: "review.change.next",
     title: m.review_next_change,
     keys: "Alt-F5",
+    palette: false,
     run: () => step(1),
   });
   const releasePrevious = registerCommand({
     id: "review.change.previous",
     title: m.review_previous_change,
     keys: "Alt-Shift-F5",
+    palette: false,
     run: () => step(-1),
   });
   onCleanup(() => {

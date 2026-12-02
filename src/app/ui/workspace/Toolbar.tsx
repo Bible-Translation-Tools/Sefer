@@ -11,7 +11,7 @@ import { bookName } from "./books";
 /**
  * How the book shows, and its formatting (Thomas, 2026-11-16): Save & Review is
  * the app bar's Save; formatting from the source moves to the reference side,
- * where it is clear which text it means; export, rename and the inventory
+ * where it is clear which text it means; export and rename
  * live elsewhere. The commands stay in the palette.
  */
 function KebabMenu(props: { open: boolean; onOpenChange: (open: boolean) => void }) {

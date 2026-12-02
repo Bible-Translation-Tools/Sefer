@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/solid-router";
 import SearchIcon from "lucide-solid/icons/search";
-import { Show } from "solid-js";
+import { Show, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 import { useShell } from "#app/ProjectContext";
@@ -11,18 +11,20 @@ import { createFindExpect } from "#app/ui/find/createFindExpect";
 import { createFindMatches } from "#app/ui/find/createFindMatches";
 import { createFindPairing } from "#app/ui/find/createFindPairing";
 import { createFindQuery } from "#app/ui/find/createFindQuery";
-import { createFindReplace } from "#app/ui/find/createFindReplace";
 import { createFindResults } from "#app/ui/find/createFindResults";
 import { createFindSearch } from "#app/ui/find/createFindSearch";
 import { createFindSources } from "#app/ui/find/createFindSources";
 import { createFindTriggers } from "#app/ui/find/createFindTriggers";
 import { FindExpectCard } from "#app/ui/find/FindExpectCard";
-import { FindReplaceCard } from "#app/ui/find/FindReplaceCard";
 import { FindScopeRow } from "#app/ui/find/FindScopeRow";
 import { FindSearchBar } from "#app/ui/find/FindSearchBar";
 import type { FindSearch, Scope } from "#app/ui/find/helpers";
-import { Card, EmptyState, PanelHeader } from "#app/ui/primitives";
+import { replaceMatch } from "#app/ui/find/replace";
+import type { CardAction } from "#app/ui/multibuffer/CardAction";
+import { Card, EmptyState, Input, PanelHeader } from "#app/ui/primitives";
 import { ShellGate } from "#app/ui/ShellGate";
+import type { Excerpt } from "#core/excerpts/excerpts";
+import type * as Search from "#core/search/search";
 
 type Params = ReturnType<typeof Route.useSearch>;
 
@@ -45,10 +47,9 @@ function createFindModel(
 
   const query = createFindQuery(asked);
   const results = createFindResults();
-  const sources = createFindSources({ shell, scope, rerunHelps: () => void search.run() });
+  const sources = createFindSources(shell);
   const books = createFindBooks({ shell, scope, markup: query.markup });
   const search = createFindSearch({ shell, scope, query, results, sources, books });
-  const replace = createFindReplace({ shell, scope, query, results, books, run: search.run });
   const { commit } = createFindTriggers({
     asked,
     scope,
@@ -82,9 +83,49 @@ function createFindModel(
 
   const mode = (): "regular" | "usfm" => (shell.mode() === "usfm" ? "usfm" : "regular");
 
+  // The default replace term: nothing changes until a result's own Replace is clicked.
+  const [replacement, setReplacement] = createSignal("", { name: "findReplacement" });
+  const replaces = (): boolean => scope() !== "reference";
+  // One click replaces the card's first remaining match, in reading order;
+  // the card stays while it has more and drops out after its last.
+  const replaceResult = (excerpt: Excerpt): void => {
+    const first = results
+      .hits()
+      .filter(
+        (hit) =>
+          hit.bookId === excerpt.bookId &&
+          excerpt.hits.some((own) => own.from === hit.from && own.to === hit.to),
+      )
+      .reduce<Search.Hit | undefined>(
+        (earliest, hit) => (earliest === undefined || hit.from < earliest.from ? hit : earliest),
+        undefined,
+      );
+    if (
+      first !== undefined &&
+      replaceMatch(shell, first, replacement(), () => search.retake(excerpt.bookId))
+    )
+      search.retake(excerpt.bookId);
+  };
+  const replaceActions = (excerpt: Excerpt): readonly CardAction[] =>
+    replacement() === "" || !replaces()
+      ? []
+      : [
+          {
+            kind: "button",
+            id: "replace",
+            label: m.find_replace_with_term({ replacement: replacement() }),
+            emphasis: "secondary",
+            onPress: () => replaceResult(excerpt),
+          },
+        ];
+
+  // The key terms card: one click edits in place, the gutter widens the
+  // context (from the "Context around a result" setting) up to the chapter,
+  // and the title opens the place in the editor.
   const card = excerptCard(
-    { kind: "steps", step: feed.expand },
+    { kind: "chapter", from: feed.initial, step: feed.expand },
     { kind: "editor", to: feed.openInEditor },
+    { edit: { kind: "direct" }, actions: replaceActions },
   );
 
   return {
@@ -97,7 +138,9 @@ function createFindModel(
     results,
     sources,
     books,
-    replace,
+    replacement,
+    setReplacement,
+    replaces,
     commit,
     expect,
     feedHits,
@@ -118,6 +161,15 @@ function FindControls(props: { readonly model: FindModel }) {
     <Card>
       <div class="flex flex-col gap-3">
         <FindSearchBar query={props.model.query} commit={props.model.commit} />
+        <Show when={props.model.replaces()}>
+          <Input
+            data-testid="find-replacement"
+            aria-label={m.find_replace_with()}
+            placeholder={m.find_replace_placeholder()}
+            value={props.model.replacement()}
+            onInput={(event) => props.model.setReplacement(event.currentTarget.value)}
+          />
+        </Show>
         <FindScopeRow
           shell={props.model.shell}
           scope={props.model.scope}
@@ -142,20 +194,6 @@ function FindNotices(props: { readonly model: FindModel }) {
           params={props.model.params}
           updateSearch={props.model.updateSearch}
           expect={props.model.expect}
-        />
-      </Show>
-
-      <Show
-        when={
-          props.model.replace.replaceEnabled() &&
-          props.model.scope() !== "reference" &&
-          props.model.scope() !== "helps"
-        }
-      >
-        <FindReplaceCard
-          scope={props.model.scope}
-          results={props.model.results}
-          replace={props.model.replace}
         />
       </Show>
 
@@ -238,8 +276,7 @@ export const Route = createFileRoute("/_app/project/$slug/find")({
     search["scope"] === "ot" ||
     search["scope"] === "nt" ||
     search["scope"] === "custom" ||
-    search["scope"] === "reference" ||
-    search["scope"] === "helps"
+    search["scope"] === "reference"
       ? { scope: search["scope"] }
       : {}),
     ...((typeof search["expect"] === "string" && search["expect"] !== "") ||

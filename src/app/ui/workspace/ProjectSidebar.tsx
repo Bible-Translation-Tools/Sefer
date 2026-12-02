@@ -4,24 +4,17 @@ import ArrowRight from "lucide-solid/icons/arrow-right";
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import Library from "lucide-solid/icons/library";
 import Plus from "lucide-solid/icons/plus";
-import SearchIcon from "lucide-solid/icons/search";
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { Show, createEffect, createSignal } from "solid-js";
 
 import { onboarding } from "../../onboarding";
 import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
 import { shellKeys } from "../../settings";
-import { Badge, Button, Coachmark, Input } from "../primitives";
-import { BookChaptersRow, chaptersOf, type ChapterTile } from "./BookChapters";
-import { bookName, testamentOf, type Testament } from "./books";
+import { Badge, Button, Coachmark } from "../primitives";
+import { chaptersOf, type ChapterTile } from "./BookChapters";
+import { BookPicker } from "./BookPicker";
 import { projectLanguage, projectName } from "./project";
-import { chapterOf, typedChapter } from "./typedPlace";
-
-interface Row {
-  readonly id: string;
-  readonly name: string;
-  readonly testament: Testament;
-}
+import { typedChapter } from "./typedPlace";
 
 type Shell = ReturnType<typeof useShell>;
 
@@ -41,117 +34,21 @@ function currentChapter(shell: Shell): number | undefined {
   return held?.bookId === book.id ? held.at : undefined;
 }
 
-function BookRow(props: {
-  readonly row: Row;
-  readonly open: boolean;
-  readonly wanted: string;
-  readonly current: number | undefined;
-  readonly onToggle: () => void;
-}) {
-  const shell = useShell();
-  const focused = (): boolean => shell.focused()?.id === props.row.id;
-  const chapters = createMemo(
-    (): readonly ChapterTile[] => {
-      if (!props.open) return [];
-      // The grid starts at chapter 1: no Intro tile. Open question for the
-      // developer — see planning/items/2026-10-19-intro-tile-in-the-chapter-grid.mdx.
-      const all = chaptersOf(shell, props.row.id).filter((chapter) => !chapter.intro);
-      const wanted = props.wanted;
-      return wanted === "" ? all : all.filter((chapter) => chapter.label.startsWith(wanted));
-    },
-    { name: "sidebarChapters" },
-  );
-  return (
-    <BookChaptersRow
-      id={props.row.id}
-      name={props.row.name}
-      open={props.open}
-      marked={focused()}
-      chapters={chapters()}
-      chosen={(chapter) => focused() && props.current === chapter.index}
-      onToggle={props.onToggle}
-      onChapter={(chapter) => openChapter(shell, props.row.id, chapter)}
-      bookTestId={`sidebar-book-${props.row.id}`}
-      chapterTestId={(chapter) => `chapter-tile-${chapter.intro ? "intro" : chapter.label}`}
-    />
-  );
-}
-
 export function ProjectSidebar() {
   const shell = useShell();
-  // Both testaments are listed under their headings, and the search is always open.
   const navigate = useNavigate();
-  const [query, setQuery] = createSignal("", { name: "sidebarQuery" });
-  const [opened, setOpened] = createSignal<string | null | undefined>(undefined, {
-    name: "sidebarOpened",
-  });
+  const focused = (id: string): boolean => shell.focused()?.id === id;
 
-  const rows = createMemo(
-    (): readonly Row[] => {
-      const project = shell.project();
-      if (project === undefined) return [];
-      const metadata = shell.metadata();
-      return project.books.map((book) => ({
-        id: book.id,
-        name: bookName(book.id, metadata),
-        testament: testamentOf(book.id),
-      }));
-    },
-    { name: "sidebarBooks" },
-  );
-
-  const search = createMemo(
-    () => {
-      const text = query().trim();
-      if (text === "") return undefined;
-      const citation = shell.location.read(text);
-      const chapter = chapterOf(citation.ok ? citation.addresses[0] : undefined);
-      return {
-        books: new Set(shell.location.books(text)),
-        chapter: chapter === undefined ? "" : String(chapter),
-      };
-    },
-    { name: "sidebarSearch" },
-  );
-  const searching = (): boolean => search() !== undefined;
-  const emptyNote = (): string => {
-    if (rows().length === 0) return m.common_this_project_has_no_books();
-    if (searching()) return m.workspace_no_book_matches_query({ query: query().trim() });
-    return m.workspace_no_books_in_this_testament();
-  };
-
-  const shown = createMemo(
-    (): readonly Row[] => {
-      const found = search();
-      if (found === undefined) return rows();
-      return rows().filter((row) => found.books.has(row.id));
-    },
-    { name: "sidebarShown" },
-  );
-
-  const takeSearch = (): void => {
-    const place = typedChapter(shell.location, query());
-    const first = shown()[0];
+  const take = (query: string, first: string | undefined): boolean => {
+    const place = typedChapter(shell.location, query);
     if (place !== undefined) shell.showReference(place);
     else if (first !== undefined)
       void navigate({
         to: "/project/$slug/book/$book",
-        params: { slug: shell.slug(), book: encodeURIComponent(first.id) },
+        params: { slug: shell.slug(), book: encodeURIComponent(first) },
       });
-    else return;
-    setQuery("");
-  };
-
-  const isOpen = (id: string): boolean => {
-    if ((search()?.chapter ?? "") !== "") return true;
-    const choice = opened();
-    return choice === undefined ? shell.focused()?.id === id : choice === id;
-  };
-
-  const toggle = (id: string): void => {
-    // A book's row only folds its chapter list open or shut; a chapter tile
-    // is what navigates.
-    setOpened(isOpen(id) ? null : id);
+    else return false;
+    return true;
   };
 
   /**
@@ -194,16 +91,6 @@ export function ProjectSidebar() {
     },
   );
 
-  const bookRow = (row: Row) => (
-    <BookRow
-      row={row}
-      open={isOpen(row.id)}
-      wanted={search()?.chapter ?? ""}
-      current={currentChapter(shell)}
-      onToggle={() => toggle(row.id)}
-    />
-  );
-
   return (
     <div
       class="flex h-full flex-col border-e border-sidebar-border bg-surface-primary"
@@ -223,77 +110,37 @@ export function ProjectSidebar() {
           </div>
         }
       >
-        {/* Always open, pinned above the list: the list scrolls under it. */}
-        <div class="flex items-center gap-controls px-4 py-2">
-          <Input
-            wrapperClass="min-w-0 flex-1"
-            type="search"
-            data-testid="sidebar-search"
-            icon={<SearchIcon />}
-            aria-label={m.sidebar_search_label()}
-            placeholder={m.common_search()}
-            value={query()}
-            onInput={(event) => setQuery(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setQuery("");
-              if (event.key === "Enter") takeSearch();
-            }}
-          />
-        </div>
-
-        <nav
-          ref={setList}
-          aria-label={m.common_books()}
-          class="min-h-0 flex-1 overflow-y-auto px-4 pb-4"
-        >
-          <Show
-            when={shown().length > 0}
-            fallback={<p class="px-2 py-4 text-small text-on-surface-tertiary">{emptyNote()}</p>}
+        {(project) => (
+          <BookPicker
+            books={project().books.map((book) => book.id)}
+            // The grid starts at chapter 1: no Intro tile. Open question for the
+            // developer — see planning/items/2026-10-19-intro-tile-in-the-chapter-grid.mdx.
+            chapters={(id) => chaptersOf(shell, id).filter((chapter) => !chapter.intro)}
+            openByDefault={focused}
+            marked={focused}
+            chosen={(id, chapter) => focused(id) && currentChapter(shell) === chapter.index}
+            onChapter={(id, chapter) => openChapter(shell, id, chapter)}
+            onTake={take}
+            bookTestId={(id) => `sidebar-book-${id}`}
+            chapterTestId={(chapter) => `chapter-tile-${chapter.intro ? "intro" : chapter.label}`}
+            listRef={setList}
           >
-            {/* Both testaments, each under its heading, 24px apart. */}
-            <div class="flex flex-col gap-6">
-              <For
-                each={
-                  [
-                    { testament: "ot", label: m.common_old_testament() },
-                    { testament: "nt", label: m.common_new_testament() },
-                  ] as const
-                }
+            <Show when={shell.services.settings.get(shellKeys(shell.services.settings).techMode)}>
+              <Button
+                variant="tertiary"
+                size="sm"
+                class="mt-2 w-full"
+                data-testid="add-book"
+                icon={<Plus aria-hidden="true" />}
+                onClick={() => {
+                  void navigate({ to: "/migrate", search: { into: project().root } });
+                }}
               >
-                {(section) => (
-                  <Show when={shown().some((row) => row.testament === section.testament)}>
-                    <section data-testid={`sidebar-testament-${section.testament}`}>
-                      <h3 class="flex h-12 items-center px-3 text-small font-semibold text-on-surface-secondary">
-                        {section.label}
-                      </h3>
-                      <ul>
-                        <For each={shown().filter((row) => row.testament === section.testament)}>
-                          {(row) => bookRow(row)}
-                        </For>
-                      </ul>
-                    </section>
-                  </Show>
-                )}
-              </For>
-            </div>
-          </Show>
-
-          <Show when={shell.services.settings.get(shellKeys(shell.services.settings).techMode)}>
-            <Button
-              variant="tertiary"
-              size="sm"
-              class="mt-2 w-full"
-              data-testid="add-book"
-              icon={<Plus aria-hidden="true" />}
-              onClick={() => {
-                const root = shell.project()?.root;
-                if (root !== undefined) void navigate({ to: "/migrate", search: { into: root } });
-              }}
-            >
-              {m.workspace_add_a_book()}
-            </Button>
-          </Show>
-        </nav>
+                {m.workspace_add_a_book()}
+              </Button>
+            </Show>
+          </BookPicker>
+        )}
       </Show>
 
       <Show when={shell.updateAvailable()}>

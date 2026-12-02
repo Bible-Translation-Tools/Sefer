@@ -169,6 +169,10 @@ export default defineConfig(({ mode }) => {
         // Imported only when the import dialog is given a file.
         "@wycliffeassociates/scripture-kitchen/docx",
       ],
+      // Pre-bundling @ui-sdk/core would give the app's own core imports one
+      // copy and @ui-sdk/solid's components another, and the components throw
+      // in development. Left out, both load the one core.
+      exclude: ["@ui-sdk/core"],
     },
     test: {
       projects: [

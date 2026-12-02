@@ -17,14 +17,6 @@ export interface FindingsRow {
   readonly front: boolean;
 }
 
-export interface FindingsHead {
-  readonly key: string;
-  readonly label: string;
-  readonly detail?: string;
-  readonly count: number;
-  readonly front: boolean;
-}
-
 export interface FindingsFeedOptions {
   readonly findings: Accessor<readonly Finding[]>;
   readonly view: Accessor<FindingsView>;
@@ -35,7 +27,6 @@ export interface FindingsFeed {
   readonly outline: Accessor<readonly OutlineRow[]>;
   readonly rows: Accessor<readonly FindingsRow[]>;
   readonly row: (key: string) => FindingsRow | undefined;
-  readonly head: (key: string) => FindingsHead | undefined;
   readonly toneOf: (source: number | undefined, excerpt: Excerpt) => MarkTone | undefined;
   readonly excerpts: ExcerptFeed;
 }
@@ -196,11 +187,22 @@ const tonesOf = (
   return out;
 };
 
-const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
+const sameRow = (was: FindingsRow, now: FindingsRow): boolean =>
+  was.excerpt === now.excerpt &&
+  was.sectionKey === now.sectionKey &&
+  was.bookName === now.bookName &&
+  was.front === now.front &&
+  was.findings.length === now.findings.length &&
+  was.findings.every((finding, at) => finding === now.findings[at]);
+
+/** `before` is the last pass's rows: a row that did not change is handed back, so its card stays drawn. */
+const sectionsOf = (
+  buckets: ReturnType<typeof bucketed>,
+  before: ReadonlyMap<string, FindingsRow>,
+) => {
   const groups: BookExcerpts[] = [];
   const outline: OutlineRow[] = [];
   const rows: FindingsRow[] = [];
-  const heads = new Map<string, FindingsHead>();
   const byKey = new Map<string, FindingsRow>();
 
   for (const bucket of buckets) {
@@ -208,7 +210,7 @@ const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
     for (const excerpt of bucket.excerpts) {
       const findings = inPlace(bucket.findings.get(excerpt.sid) ?? []);
       count += findings.length;
-      const row: FindingsRow = {
+      const fresh: FindingsRow = {
         key: `${bucket.key}${SEP}${excerpt.sid}`,
         sectionKey: bucket.key,
         excerpt,
@@ -216,6 +218,8 @@ const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
         bookName: bucket.bookName,
         front: bucket.front,
       };
+      const was = before.get(fresh.key);
+      const row = was !== undefined && sameRow(was, fresh) ? was : fresh;
       rows.push(row);
       byKey.set(row.key, row);
     }
@@ -226,16 +230,9 @@ const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
       count,
     });
     outline.push({ bookId: bucket.key, name: bucket.label, count });
-    heads.set(bucket.key, {
-      key: bucket.key,
-      label: bucket.label,
-      ...(bucket.detail === undefined ? {} : { detail: bucket.detail }),
-      count,
-      front: bucket.front,
-    });
   }
 
-  return { groups, outline, rows, heads, byKey };
+  return { groups, outline, rows, byKey };
 };
 
 export const createFindingsFeed = (options: FindingsFeedOptions): FindingsFeed => {
@@ -247,13 +244,16 @@ export const createFindingsFeed = (options: FindingsFeedOptions): FindingsFeed =
 
   const tones = createMemo(() => tonesOf(options.findings()), { name: "findingTones" });
 
+  let before: ReadonlyMap<string, FindingsRow> = new Map();
   const model = createMemo(
     () => {
       const buckets =
         options.view() === "book"
           ? byBook(excerpts.groups(), m.findings_front_matter())
           : bucketed(excerpts.groups(), options.view(), m.findings_every_finding());
-      return sectionsOf(buckets);
+      const built = sectionsOf(buckets, before);
+      before = built.byKey;
+      return built;
     },
     { name: "findingsSections" },
   );
@@ -263,7 +263,6 @@ export const createFindingsFeed = (options: FindingsFeedOptions): FindingsFeed =
     outline: () => model().outline,
     rows: () => model().rows,
     row: (key) => model().byKey.get(key),
-    head: (key) => model().heads.get(key),
     toneOf: (source, excerpt) =>
       source === undefined ? undefined : tones().get(excerpt.bookId)?.get(source),
     excerpts,

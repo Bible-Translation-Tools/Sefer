@@ -9,6 +9,8 @@ import type { Book } from "@wycliffeassociates/sefer-text/book";
 import { chaptersAddress } from "@wycliffeassociates/sefer-text/location/address";
 import * as TextResult from "@wycliffeassociates/sefer-text/result";
 import { Effect, Result } from "effect";
+import FileDown from "lucide-solid/icons/file-down";
+import FileText from "lucide-solid/icons/file-text";
 import FileUp from "lucide-solid/icons/file-up";
 import Info from "lucide-solid/icons/info";
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
@@ -21,9 +23,11 @@ import {
   type ImportChapters,
 } from "#core/documentImport/importPreview";
 
+import { textDirection } from "../../language";
 import { m } from "../../paraglide/messages";
 import { useServices, useShell } from "../../ProjectContext";
 import { shellKeys } from "../../settings";
+import { exportBookToWord, saveWordTemplate } from "../../wordExport";
 import { BookDiff, changed } from "../diff";
 import { ExcerptReader } from "../excerpts/ExcerptReader";
 import { Button, Dialog, Input, SegmentedControl, Select, Switch, Tooltip } from "../primitives";
@@ -740,6 +744,48 @@ function ImportInto(props: { readonly onClose: () => void }) {
           </Show>
         </div>
         <div class="flex min-h-0 min-w-0 flex-col gap-2">
+          <Show when={loaded() === undefined}>
+            <section
+              class="flex max-w-prose flex-col items-start gap-3 rounded-lg border border-surface-border p-4"
+              data-import-document-round-trip
+            >
+              <h3 class="text-body font-medium">{m.import_document_round_trip_title()}</h3>
+              <p class="text-small text-on-surface-secondary">{m.import_document_round_trip()}</p>
+              <div class="flex flex-wrap gap-2">
+                <Show when={book()}>
+                  {(into) => (
+                    <Button
+                      variant="secondary"
+                      icon={<FileDown />}
+                      data-import-document-export
+                      onClick={() =>
+                        void exportBookToWord(
+                          services,
+                          into().id,
+                          into().source().text,
+                          textDirection(metadataOf(shell.project())),
+                        )
+                      }
+                    >
+                      {m.import_document_export_book({
+                        book: books().find((row) => row.book.id === into().id)?.name ?? into().id,
+                      })}
+                    </Button>
+                  )}
+                </Show>
+                <Tooltip label={m.import_document_template_tip()}>
+                  <Button
+                    variant="tertiary"
+                    icon={<FileText />}
+                    data-import-document-template
+                    onClick={() => void saveWordTemplate(services)}
+                  >
+                    {m.import_document_template()}
+                  </Button>
+                </Tooltip>
+              </div>
+            </section>
+          </Show>
           <Show when={ready()}>
             <div class="flex items-center gap-2">
               <SegmentedControl<View>

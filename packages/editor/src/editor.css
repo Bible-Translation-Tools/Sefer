@@ -64,7 +64,6 @@
   --editor-word-hover: var(--surface-secondary);
   --editor-note-hover: var(--surface-secondary);
   --editor-focus-bg: color-mix(in srgb, var(--brand-base) 10%, transparent);
-  --editor-focus-bar: var(--brand-base);
   /* The paired verse or block. Stronger than the arrival focus it started as,
      and its own tokens rather than a reuse: this is read ACROSS two panes at
      once, so it has to be findable at a glance in the one the reader is not
@@ -1089,7 +1088,6 @@
 
 .cm-mode-regular .usfm-focus {
   background: var(--editor-focus-bg);
-  box-shadow: inset 3px 0 0 var(--editor-focus-bar);
   border-radius: 3px;
 }
 /* A find hit inside the page. The app's highlight token, not the paper
@@ -2042,14 +2040,18 @@
    block. Standard is Zed's and GitHub's red and green; blue-orange is GitHub's
    protanopia-deuteranopia pair, for readers who cannot tell red from green.
    Blue is the brand there too, so a decided bar goes neutral, and a changed
-   bar goes gold so it is not read as a removed one. */
-:root {
+   bar goes gold so it is not read as a removed one. An element carrying the
+   attribute takes that palette whatever the root has: the command palette's
+   row draws both side by side (src/app/ui/primitives/CommandMenu.tsx). */
+:root,
+[data-diff-palette="standard"] {
   --diff-added: #16a34a;
   --diff-removed: #dc2626;
   --diff-modified: #d97706;
   --diff-decided: var(--brand-base);
 }
-:root[data-diff-palette="blue-orange"] {
+:root[data-diff-palette="blue-orange"],
+[data-diff-palette="blue-orange"] {
   --diff-added: #0969da;
   --diff-removed: #e16f24;
   --diff-modified: #bf8700;

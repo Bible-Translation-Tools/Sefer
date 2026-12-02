@@ -72,11 +72,20 @@ export const applyLocale = (setting: string): void => {
 export const shippedLocales = (): readonly { readonly tag: Locale; readonly name: string }[] =>
   locales.map((tag) => ({ tag, name: nativeName(tag) }));
 
+// A language's name in itself never changes, and building an Intl.DisplayNames
+// costs about a millisecond: the palette asks for these on every keystroke.
+const nativeNames = new Map<string, string>();
+
 export const nativeName = (tag: string): string => {
+  const held = nativeNames.get(tag);
+  if (held !== undefined) return held;
+  let named = tag;
   try {
     const name = new Intl.DisplayNames([tag], { type: "language" }).of(tag) ?? tag;
-    return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+    named = name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
   } catch {
-    return tag;
+    // An unknown tag names itself.
   }
+  nativeNames.set(tag, named);
+  return named;
 };

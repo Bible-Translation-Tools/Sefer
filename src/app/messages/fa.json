@@ -1,4 +1,7 @@
 {
   "reference_language": "زبان مرجع",
-  "reference_shelf_notes": "یادداشت‌های ترجمه"
+  "reference_shelf_notes": "یادداشت‌های ترجمه",
+  "common_notifications": "اعلان‌ها",
+  "multiselect_select_all": "انتخاب همه",
+  "multiselect_clear_all": "پاک کردن همه"
 }

@@ -35,7 +35,7 @@ The generated half looks after itself; the judgement half does not. When a gate 
 
 **fallow config exceptions.** Entries fallow cannot find by itself (the Solid plugin's convention files, a shim loaded through a Vite alias) and dependencies used outside any import (a CLI spawned as a binary, a plugin the Vite plugin loads, a Tauri binding ahead of its screen). Reasons are beside each in `.fallowrc.jsonc`.
 
-**Duplication (~1.9%).** Mostly the dev playground's two experiments and the standalone tool scripts, where a few duplicated lines are cheaper than a shared module. Product-code duplication worth extracting is tracked in the component-size work, not here.
+**Duplication (~1.9%).** Mostly the standalone tool scripts, where a few duplicated lines are cheaper than a shared module. Product-code duplication worth extracting is tracked in the component-size work, not here.
 
 **The engine's overlay is not idempotent.** Re-running an Overlay adds a blank line inside a `\q1` block it inserted. It is the engine's door (`Fixes.overlayBook`), so it is an ask for the Galley maintainer, not a lint result; recorded here so it is not rediscovered.
 
@@ -48,8 +48,8 @@ The generated half looks after itself; the judgement half does not. When a gate 
 | oxlint errors | 0 | `pnpm lint`, every commit |
 | oxlint warnings | 0 | `pnpm lint` fails on any, every commit |
 | fallow dead code (`pnpm deadcode`) | 0 issue(s) | every deploy; advisory on branches |
-| fallow duplication | 1.6% in 68 clone group(s) | none — advisory |
-| suppression comments | 15 | each listed below with its reason |
+| fallow duplication | 1.2% in 52 clone group(s) | none — advisory |
+| suppression comments | 14 | each listed below with its reason |
 
 ### Oxlint warnings, by rule and file
 
@@ -71,7 +71,6 @@ None.
 | `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-next-line` | solid/reactivity |
 | `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-next-line` | solid/reactivity |
 | `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-next-line` | solid/reactivity |
-| `src/app/workflows/drafting.ts` | `fallow-ignore-file` | unused-file |
 | `src/core/git/contract.ts` | `fallow-ignore-file` | unused-file |
 | `tools/quality/lintResults.ts` | `eslint-disable` | `. |
 

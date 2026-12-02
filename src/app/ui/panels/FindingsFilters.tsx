@@ -59,6 +59,10 @@ function SeverityToggle(props: FindingsFiltersProps) {
   );
 }
 
+/** Most findings first, as the codes are listed; a facet's own order breaks ties. */
+const byCount = <T,>(rows: readonly Facet<T>[]): readonly Facet<T>[] =>
+  [...rows].sort((a, b) => b.count - a.count);
+
 function ProducerSelect(props: FindingsFiltersProps) {
   const filter = (): FindingsFilter => props.state.filter();
   return (
@@ -67,11 +71,15 @@ function ProducerSelect(props: FindingsFiltersProps) {
       label={m.findings_producer()}
       summary={some(filter().producers.length, props.facets.producers.length)}
       narrowed={filter().producers.length < props.facets.producers.length}
-      items={props.facets.producers}
+      items={byCount(props.facets.producers)}
       key={(facet: Facet<Producer>) => facet.value}
+      match={(facet, query) => byText(producerLabel(facet.value), query)}
       selected={(facet) => filter().producers.includes(facet.value)}
       onToggle={(facet) =>
         props.state.update({ producers: toggled(filter().producers, facet.value) })
+      }
+      onSelectMany={(chosen) =>
+        props.state.update({ producers: chosen.map((facet) => facet.value) })
       }
     >
       {(facet) => (
@@ -97,7 +105,13 @@ function CodeSelect(props: FindingsFiltersProps) {
       match={(facet, query) => byText(codeLabel(facet.value), query) || byText(facet.value, query)}
       selected={(facet) => chosen(filter().codes, facet.value)}
       onToggle={(facet) => props.state.update({ codes: narrowed(filter().codes, facet.value) })}
-      clear={{ label: m.findings_all_codes(), onClear: () => props.state.update({ codes: null }) }}
+      onSelectMany={(chosen) =>
+        props.state.update({
+          // Every code is `null`, so a code that turns up later is shown too.
+          codes:
+            chosen.length >= props.facets.codes.length ? null : chosen.map((facet) => facet.value),
+        })
+      }
     >
       {(facet) => (
         <>

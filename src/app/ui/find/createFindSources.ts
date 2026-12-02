@@ -1,6 +1,6 @@
 import type { Address } from "@wycliffeassociates/sefer-text/location/address";
-import { Exit, Option } from "effect";
-import { createEffect, createSignal, untrack } from "solid-js";
+import { Option } from "effect";
+import { createEffect, createSignal } from "solid-js";
 
 import type { useShell } from "#app/ProjectContext";
 import { readBooks } from "#app/ui/excerpts";
@@ -8,14 +8,6 @@ import { createFindSource } from "#app/ui/search/findSource";
 import * as Workflows from "#app/workflows/references";
 import { refOccurrences, type Occurrence } from "#core/excerpts/excerpts";
 import type { Analysis } from "#core/galley";
-
-import type { Scope, Searchable } from "./helpers";
-
-export interface SourcesInputs {
-  readonly shell: ReturnType<typeof useShell>;
-  readonly scope: () => Scope;
-  readonly rerunHelps: () => void;
-}
 
 type Shell = ReturnType<typeof useShell>;
 
@@ -34,50 +26,7 @@ function createAnalysisOf(shell: Shell) {
   };
 }
 
-function createSearchable(
-  shell: Shell,
-  scope: () => Scope,
-  rerunHelps: () => void,
-  rebound: () => number,
-) {
-  const [searchable, setSearchable] = createSignal<readonly Searchable[]>([], {
-    name: "findSearchable",
-  });
-  createEffect(
-    () => ({ root: shell.project()?.root, tick: rebound() }),
-    ({ root }) => {
-      if (root === undefined) {
-        setSearchable([]);
-        return;
-      }
-      void shell.services
-        .run(shell.services.library.picked(root))
-        .then(async (picks) => {
-          const found: Searchable[] = [];
-          const seen = new Set<string>();
-          for (const { resource } of picks) {
-            if (seen.has(resource.id)) continue;
-            seen.add(resource.id);
-            const exit = await shell.resources.open(resource);
-            if (Exit.isSuccess(exit) && exit.value.handle.documents !== undefined)
-              found.push({ resource, documents: exit.value.handle.documents });
-          }
-          return found;
-        })
-        .then(setSearchable);
-    },
-  );
-  createEffect(
-    () => searchable(),
-    (now) => {
-      if (now.length > 0 && untrack(scope) === "helps") void untrack(() => rerunHelps());
-    },
-  );
-  return searchable;
-}
-
-export function createFindSources(inputs: SourcesInputs) {
-  const { shell, scope, rerunHelps } = inputs;
+export function createFindSources(shell: Shell) {
   const analyze = shell.services.galley.memoize();
 
   const analysisOf = createAnalysisOf(shell);
@@ -104,12 +53,6 @@ export function createFindSources(inputs: SourcesInputs) {
 
   const hasReference = (): boolean => bound().ids.length > 0;
 
-  const searchable = createSearchable(shell, scope, rerunHelps, rebound);
-  const helpsTitle = (): string =>
-    searchable()
-      .map((each) => each.resource.title)
-      .join(", ");
-
   return {
     analyze,
     analysisOf,
@@ -117,8 +60,6 @@ export function createFindSources(inputs: SourcesInputs) {
     bound,
     source,
     hasReference,
-    searchable,
-    helpsTitle,
   };
 }
 
