@@ -53,16 +53,22 @@ export interface Facets {
 const fixed = <T>(order: readonly T[], counts: Map<T, number>): readonly Facet<T>[] =>
   order.map((value) => ({ value, count: counts.get(value) ?? 0 }));
 
+/** A filter's facets: each one's counts leave out its own choice and keep every other. */
+type Dimension = "severities" | "producers" | "books" | "codes";
+
 const passes = (
   finding: Finding,
   filter: FindingsFilter,
   needle: string,
   isStale?: (finding: Finding) => boolean,
+  ignoring?: Dimension,
 ): boolean => {
-  if (!filter.severities.includes(finding.severity)) return false;
-  if (!filter.producers.includes(finding.producer)) return false;
-  if (filter.books !== null && !filter.books.includes(finding.bookId)) return false;
-  if (filter.codes !== null && !filter.codes.includes(finding.code)) return false;
+  if (ignoring !== "severities" && !filter.severities.includes(finding.severity)) return false;
+  if (ignoring !== "producers" && !filter.producers.includes(finding.producer)) return false;
+  if (ignoring !== "books" && filter.books !== null && !filter.books.includes(finding.bookId))
+    return false;
+  if (ignoring !== "codes" && filter.codes !== null && !filter.codes.includes(finding.code))
+    return false;
   if (needle !== "" && !matchesText(finding, needle)) return false;
   if (filter.hideStale && isStale !== undefined && isStale(finding)) return false;
   return true;
@@ -96,12 +102,19 @@ export const summarise = (
   const codes = new Map<string, number>();
   let total = 0;
   let shown = 0;
+  // Each facet counts what the other choices let through, so picking a
+  // producer recounts the severities and lists only its codes, and the other
+  // way round; a facet's own choice never empties its own list.
+  const count = <T>(into: Map<T, number>, value: T, dimension: Dimension, finding: Finding) => {
+    if (passes(finding, filter, needle, isStale, dimension))
+      into.set(value, (into.get(value) ?? 0) + 1);
+  };
   for (const finding of findings) {
     total += 1;
-    severities.set(finding.severity, (severities.get(finding.severity) ?? 0) + 1);
-    producers.set(finding.producer, (producers.get(finding.producer) ?? 0) + 1);
-    books.set(finding.bookId, (books.get(finding.bookId) ?? 0) + 1);
-    codes.set(finding.code, (codes.get(finding.code) ?? 0) + 1);
+    count(severities, finding.severity, "severities", finding);
+    count(producers, finding.producer, "producers", finding);
+    count(books, finding.bookId, "books", finding);
+    count(codes, finding.code, "codes", finding);
     if (passes(finding, filter, needle, isStale)) shown += 1;
   }
   return { total, shown, facets: facetsOf(total, severities, producers, books, codes) };
