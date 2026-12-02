@@ -14,7 +14,7 @@ import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack }
 import { designStandIn } from "#app/designStandIn";
 import { BookDiff, changed, replacements, type BookDiffApi } from "#app/ui/diff";
 import { createCardViews } from "#app/ui/multibuffer/cardViews";
-import { Button, EmptyState, cx } from "#app/ui/primitives";
+import { Button, EmptyState, VirtualList, cx, type VirtualSection } from "#app/ui/primitives";
 import { keyOf } from "#app/ui/review/panel/helpers";
 import { createPrepared } from "#app/ui/review/reader/createPrepared";
 import { createSeats } from "#app/ui/review/reader/createSeats";
@@ -63,6 +63,14 @@ interface Point {
 }
 
 const other = (side: MergeSide): MergeSide => (side === "current" ? "baseline" : "current");
+
+/** What the card list ends with, after the cards: keys no verse can have. */
+const NEXT_BOOK = "\0nextBook";
+const ALL_DONE = "\0allDone";
+/** First guesses at a row's height, the 12px above it included; each row is measured once drawn. */
+const CARD_ESTIMATE = 150;
+const NEXT_BOOK_ESTIMATE = 150;
+const ALL_DONE_ESTIMATE = 100;
 
 /** A card's key: one per verse of a book. */
 const itemKey = (bookId: BookId, unitId: string): string => `${bookId} ${unitId}`;
@@ -1018,21 +1026,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     name: "inlineActive",
   });
   const [reveal, setReveal] = createSignal(0, { name: "inlineReveal" });
-  // Scroll the list itself: `scrollIntoView` here would be cancelled by the
-  // text's own scroll to the change, which runs in the same frame.
-  const showCard = (key: string): void => {
-    // After the picked card has rendered as active (it grows its buttons).
-    setTimeout(() => {
-      const card = document.querySelector<HTMLElement>(`[data-inline-card="${CSS.escape(key)}"]`);
-      const list = card?.closest("aside");
-      if (card === null || card === undefined || list === null || list === undefined) return;
-      const box = list.getBoundingClientRect();
-      const at = card.getBoundingClientRect();
-      if (at.top >= box.top && at.bottom <= box.bottom) return;
-      const delta = at.top < box.top ? at.top - box.top - 16 : at.bottom - box.bottom + 16;
-      list.scrollBy({ top: delta, behavior: "smooth" });
-    });
-  };
+  /** The card list's own scroll: a card scrolls into view only when it is not already. */
+  let goTo: ((key: string, align?: "start" | "auto") => void) | undefined;
+  const showCard = (key: string): void => goTo?.(key, "auto");
   /** The book on show: it changes only when the person picks a card in another book or Next book. */
   const [shownBook, setShownBook] = createSignal<BookId | undefined>(undefined, {
     name: "inlineBook",
@@ -1073,6 +1069,24 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     (): Item | undefined =>
       pendingHere().length === 0 && pending().length > 0 ? nextBook() : undefined,
     { name: "inlineNextBook" },
+  );
+  /** The cards, then what the list ends with, as one virtual list keyed by card. */
+  const rows = createMemo(
+    (): readonly VirtualSection<Item | undefined>[] => [
+      {
+        key: "cards",
+        rows: [
+          ...listed().map((item) => ({ key: item.key, item, estimate: CARD_ESTIMATE })),
+          ...(nextShown() === undefined
+            ? []
+            : [{ key: NEXT_BOOK, item: undefined, estimate: NEXT_BOOK_ESTIMATE }]),
+          ...(pending().length === 0
+            ? [{ key: ALL_DONE, item: undefined, estimate: ALL_DONE_ESTIMATE }]
+            : []),
+        ],
+      },
+    ],
+    { name: "inlineCardRows" },
   );
 
   // The text stays in the mode the person chose: deciding never switches it. A
@@ -1215,12 +1229,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             </Show>
           </TextPanel>
 
-          {/* The scroller clips what overflows it, the cards' shadows too: 8px of room each side
-              (and 4px on top), taken back with a negative margin so the cards stay put.
-              The title, Save and Cancel stay at the top as the cards scroll. */}
-          <aside class="-mx-2 flex min-h-0 w-[calc(min(380px,40vw)+1rem)] shrink-0 flex-col gap-3 overflow-y-auto px-2 pt-1 pb-4">
-            {/* Sticky, so Save and Cancel are always in reach; the canvas behind it hides the cards passing under. */}
-            <div class="sticky -top-1 z-10 -mx-2 -mt-1 flex flex-col gap-3 bg-surface-canvas px-3 pt-3 pb-2 [&_.ms-auto]:ms-0">
+          {/* The title, Save and Cancel stay at the top; only the cards scroll. */}
+          <aside class="-mx-2 flex min-h-0 w-[calc(min(380px,40vw)+1rem)] shrink-0 flex-col">
+            <div class="flex flex-col gap-3 bg-surface-canvas px-3 pt-3 pb-2 [&_.ms-auto]:ms-0">
               {panel.header("title")}
               <div class="flex flex-wrap items-center gap-2 [&>div]:ms-0">
                 {panel.header("actions", () => pending().length === 0)}
@@ -1250,50 +1261,65 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                 </button>
               </div>
             </div>
-            {/* Keyed by card, so a decision does not remake every card (and lose the list's place). */}
-            <For each={listed()} keyed={(item: Item) => item.key}>
-              {(item) => (
-                <PendingCard
-                  item={item()}
-                  what={whatOf(item())}
-                  usfm={usfm()}
-                  onToggleUsfm={toggleUsfm}
-                  active={active()?.key === item().key}
-                  editable={panel.writes.editable()}
-                  onActivate={() => pick(item().key)}
-                  onDecide={(outcome) => decide(item(), outcome)}
-                  outcome={outcomeOf(item())}
-                  onUndo={() => decide(item(), undefined)}
-                  custom={customOf(item())}
-                  onRepick={(outcome) => repick(item(), outcome)}
-                />
-              )}
-            </For>
-            <Show when={nextShown()}>
-              {(next) => (
-                <div
-                  class="flex flex-col items-center gap-3 px-4 py-6 text-center"
-                  data-inline-book-done
-                >
-                  <p class="text-small text-on-surface-secondary">
-                    Every change in {book()?.name ?? ""} is decided.
+            {/* The scroller clips what overflows it, the cards' shadows too: 8px of room each side.
+                Virtual and keyed by card, so only the cards in view are mounted and a decision
+                does not remake every card (or lose the list's place). */}
+            <VirtualList<Item | undefined>
+              class="min-h-0 flex-1 overflow-y-auto px-2 pb-4"
+              sections={rows()}
+              ref={(scrollTo) => {
+                goTo = scrollTo;
+              }}
+              row={(row, key) =>
+                key === NEXT_BOOK ? (
+                  <Show when={nextShown()}>
+                    {(next) => (
+                      <div
+                        class="flex flex-col items-center gap-3 px-4 pt-9 pb-6 text-center"
+                        data-inline-book-done
+                      >
+                        <p class="text-small text-on-surface-secondary">
+                          Every change in {book()?.name ?? ""} is decided.
+                        </p>
+                        <Button
+                          size="md"
+                          variant="primary"
+                          data-inline-next-book
+                          onClick={() => pick(next().key)}
+                        >
+                          Next book: {next().book.name}
+                        </Button>
+                      </div>
+                    )}
+                  </Show>
+                ) : key === ALL_DONE ? (
+                  <p class="px-4 pt-9 pb-6 text-center text-small text-on-surface-secondary">
+                    Every change is decided. Save to keep them as a version.
                   </p>
-                  <Button
-                    size="md"
-                    variant="primary"
-                    data-inline-next-book
-                    onClick={() => pick(next().key)}
-                  >
-                    Next book: {next().book.name}
-                  </Button>
-                </div>
-              )}
-            </Show>
-            <Show when={pending().length === 0}>
-              <p class="px-4 py-6 text-center text-small text-on-surface-secondary">
-                Every change is decided. Save to keep them as a version.
-              </p>
-            </Show>
+                ) : (
+                  <Show when={row()}>
+                    {(item) => (
+                      <div class="pt-3">
+                        <PendingCard
+                          item={item()}
+                          what={whatOf(item())}
+                          usfm={usfm()}
+                          onToggleUsfm={toggleUsfm}
+                          active={active()?.key === key}
+                          editable={panel.writes.editable()}
+                          onActivate={() => pick(key)}
+                          onDecide={(outcome) => decide(item(), outcome)}
+                          outcome={outcomeOf(item())}
+                          onUndo={() => decide(item(), undefined)}
+                          custom={customOf(item())}
+                          onRepick={(outcome) => repick(item(), outcome)}
+                        />
+                      </div>
+                    )}
+                  </Show>
+                )
+              }
+            />
           </aside>
         </div>
       </Show>
