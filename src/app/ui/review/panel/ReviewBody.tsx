@@ -28,12 +28,10 @@ interface ReviewBodyProps {
   readonly form: SaveForm;
   readonly writes: Writes;
   readonly settled: boolean;
-  readonly cardEditing: boolean;
   readonly emptySide: string | undefined;
   readonly bookLabel: (book: BookComparison) => string;
   readonly usfm: boolean;
   readonly onUsfm: (on: boolean) => void;
-  readonly onEditing: (editing: boolean) => void;
 }
 
 function ReviewNotices(props: { readonly body: ReviewBodyProps }) {
@@ -168,7 +166,6 @@ function ReaderRegion(props: { readonly body: ReviewBodyProps }) {
         onSelect={props.body.compare.setSelected}
         seat={props.body.writes.seatBook}
         onEdited={(bookId) => props.body.shell.changed({ kind: "book.apply", books: [bookId] })}
-        onEditing={props.body.onEditing}
       />
     </div>
   );
@@ -193,7 +190,7 @@ export function ReviewBody(props: ReviewBodyProps) {
         }
       >
         <Show
-          when={props.compare.changed().length > 0 || props.cardEditing}
+          when={props.compare.changed().length > 0}
           fallback={
             <Show
               when={props.route.pull() !== undefined}
@@ -213,8 +210,7 @@ export function ReviewBody(props: ReviewBodyProps) {
             when={
               props.route.pull() !== undefined &&
               !props.units.showMine() &&
-              props.units.offeredCount() === 0 &&
-              !props.cardEditing
+              props.units.offeredCount() === 0
             }
           >
             <SuggestionHere />

@@ -144,6 +144,10 @@ export interface ShellKeys {
   readonly excerptContext: SettingKey<number>;
   readonly reviewLayout: SettingKey<string>;
   readonly reviewScope: SettingKey<string>;
+  /** How `/review` shows a comparison: `inline` (the text with a card per change) or `book` (side by side, the whole book). */
+  readonly reviewView: SettingKey<string>;
+  /** The inline review bands every line of the active change's verse, behind its tinted words. */
+  readonly reviewBand: SettingKey<boolean>;
   readonly contentHost: SettingKey<string>;
   /** The catalogue, same rule. */
   readonly catalogueUrl: SettingKey<string>;
@@ -221,6 +225,8 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
     excerptContext: settings.register("excerpts.context", Schema.Number, 0),
     reviewLayout: settings.register("review.layout", Schema.String, "auto"),
     reviewScope: settings.register("review.scope", Schema.String, "changes"),
+    reviewView: settings.register("review.view", Schema.String, "inline"),
+    reviewBand: settings.register("review.band", Schema.Boolean, true),
     contentHost: settings.register("network.contentHost", Schema.String, ""),
     catalogueUrl: settings.register("network.catalogueUrl", Schema.String, ""),
     webTransport: settings.register("network.webTransport", Schema.String, ""),
@@ -382,6 +388,23 @@ const editorRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
       { value: "changes", label: m.settings_verse_by_verse() },
       { value: "book", label: m.settings_the_whole_book() },
     ],
+  },
+  {
+    key: keys.reviewView,
+    label: m.settings_review_view(),
+    kind: "choice",
+    group: "editor",
+    options: [
+      { value: "inline", label: m.settings_review_view_inline() },
+      { value: "book", label: m.common_side_by_side() },
+    ],
+  },
+  {
+    key: keys.reviewBand,
+    label: m.settings_review_band(),
+    description: m.settings_review_band_hint(),
+    kind: "boolean",
+    group: "editor",
   },
 ];
 

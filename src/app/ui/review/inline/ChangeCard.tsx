@@ -1,0 +1,314 @@
+import type { JSX } from "@solidjs/web";
+import Braces from "lucide-solid/icons/braces";
+import Check from "lucide-solid/icons/check";
+import Pencil from "lucide-solid/icons/pencil";
+import X from "lucide-solid/icons/x";
+import { For, Show, createUniqueId } from "solid-js";
+
+import { m } from "#app/paraglide/messages";
+
+import { Button, IconButton, cx } from "../../primitives";
+import type { Item, Outcome } from "./createInlineItems";
+import { markupLabel, partVerb, type Part, type What } from "./describeChange";
+
+function Quoted(props: { readonly text: string; readonly tone: "removed" | "added" }) {
+  return (
+    <span
+      class={cx(
+        "break-words",
+        props.tone === "removed" ? "text-on-surface-tertiary line-through" : "text-brand",
+      )}
+    >
+      {m.review_quoted({ text: props.text })}
+    </span>
+  );
+}
+
+/** Where a message puts a component: the message said with a hole, split around it. */
+const HOLE = "\u0000";
+function Said(props: {
+  readonly message: (inputs: { readonly text: string }) => string;
+  readonly children: JSX.Element;
+}) {
+  const parts = (): readonly string[] => props.message({ text: HOLE }).split(HOLE);
+  return (
+    <>
+      {parts()[0]}
+      {props.children}
+      {parts()[1]}
+    </>
+  );
+}
+
+function WhatHappened(props: { readonly what: What }) {
+  return (
+    <Show when={props.what.parts.length < 2} fallback={<PartsHappened parts={props.what.parts} />}>
+      <OneChange what={props.what} />
+    </Show>
+  );
+}
+
+/** A verse with several tracked changes: one line each, where they stand in the verse. */
+function PartsHappened(props: { readonly parts: readonly Part[] }) {
+  return (
+    <ul class="space-y-1 text-small text-on-surface-secondary" data-inline-parts>
+      <For each={props.parts}>
+        {(part) => (
+          <li>
+            <Show when={partVerb(part) === "Replace"}>
+              <Quoted text={part.removed} tone="removed" /> →{" "}
+              <Quoted text={part.added} tone="added" />
+            </Show>
+            <Show when={partVerb(part) === "Delete"}>
+              <Said message={m.review_delete_text}>
+                <Quoted text={part.removed} tone="removed" />
+              </Said>
+            </Show>
+            <Show when={partVerb(part) === "Add"}>
+              <Said message={m.review_add_text}>
+                <Quoted text={part.added} tone="added" />
+              </Said>
+            </Show>
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+
+function OneChange(props: { readonly what: What }) {
+  return (
+    <div class="space-y-1 text-small text-on-surface-secondary">
+      <Show when={props.what.verb === "Replace"}>
+        <p>
+          <Said message={m.review_replace_text}>
+            <Quoted text={props.what.removed} tone="removed" />
+          </Said>
+        </p>
+        <p>
+          <Said message={m.review_with_text}>
+            <Quoted text={props.what.added} tone="added" />
+          </Said>
+        </p>
+      </Show>
+      <Show when={props.what.verb === "Delete"}>
+        <p>
+          <Said message={m.review_delete_text}>
+            <Quoted text={props.what.removed} tone="removed" />
+          </Said>
+        </p>
+      </Show>
+      <Show when={props.what.verb === "Add"}>
+        <p>
+          <Said message={m.review_add_text}>
+            <Quoted text={props.what.added} tone="added" />
+          </Said>
+        </p>
+      </Show>
+      <Show when={props.what.verb === "Formatting"}>
+        <p data-inline-markup>{markupLabel(props.what.markers)}</p>
+      </Show>
+    </div>
+  );
+}
+
+function CardHead(props: {
+  readonly item: Item;
+  /** Ids for the name and the reference: what the card's own button is called. */
+  readonly ids: { readonly from: string; readonly reference: string };
+  readonly end?: JSX.Element;
+  /** The text shows USFM now; the badge on a markup-only change turns it on and off. */
+  readonly usfm: boolean;
+  readonly onToggleUsfm: () => void;
+}) {
+  return (
+    <div class="flex min-w-0 items-center gap-2">
+      <span
+        aria-hidden="true"
+        class="grid size-8 shrink-0 place-items-center rounded-full bg-surface-secondary text-smallest font-semibold text-on-surface-secondary uppercase"
+      >
+        {props.item.from.slice(0, 1)}
+      </span>
+      <span
+        id={props.ids.from}
+        class="min-w-0 truncate text-small font-semibold text-on-surface-primary"
+      >
+        {props.item.from}
+      </span>
+      <span
+        id={props.ids.reference}
+        class="min-w-0 flex-1 truncate text-small text-on-surface-secondary"
+      >
+        {props.item.reference}
+      </span>
+      <Show when={props.item.usfmOnly}>
+        <IconButton
+          variant="tinted"
+          size="xs"
+          label={props.usfm ? m.review_hide_usfm() : m.review_only_visible_in_usfm()}
+          icon={<Braces aria-hidden="true" />}
+          aria-pressed={props.usfm ? "true" : "false"}
+          // Above the card's own button, which covers the card.
+          class="relative shrink-0"
+          data-inline-usfm
+          onClick={(event: MouseEvent) => {
+            event.stopPropagation();
+            props.onToggleUsfm();
+          }}
+        />
+      </Show>
+      {props.end}
+    </div>
+  );
+}
+
+export function ChangeCard(props: {
+  readonly item: Item;
+  readonly what: What;
+  readonly active: boolean;
+  readonly editable: boolean;
+  readonly onActivate: () => void;
+  readonly onDecide: (outcome: "accepted" | "rejected") => void;
+  /**
+   * Decided cards stay in the list: Accept and Reject stay too, the chosen one
+   * marked. The other switches sides; the chosen one again takes it back.
+   */
+  readonly outcome?: Outcome;
+  readonly onUndo?: () => void;
+  /** Decided, then edited by hand: the verse is neither side's text any more. */
+  readonly custom?: boolean;
+  /** Pick a side again over custom edits: that side's text comes back. */
+  readonly onRepick?: (outcome: "accepted" | "rejected") => void;
+  readonly usfm: boolean;
+  readonly onToggleUsfm: () => void;
+}) {
+  const ids = { from: createUniqueId(), reference: createUniqueId() };
+  return (
+    <div
+      data-inline-card={props.item.key}
+      data-active={props.active ? "" : undefined}
+      class="relative space-y-3 rounded-xl bg-surface-primary p-4 transition-[box-shadow,opacity] data-active:shadow-medium not-data-active:opacity-60 not-data-active:hover:opacity-100"
+    >
+      {/* The whole card picks it: a real button laid over the card, named by its
+          head; the buttons inside sit above it (`relative`). Not CardFrame: its
+          bordered header and footer are not this card's look. */}
+      <button
+        type="button"
+        aria-labelledby={`${ids.from} ${ids.reference}`}
+        // m-0: out of the card's space-y, which would lift its bottom edge.
+        class="absolute inset-0 m-0 cursor-pointer rounded-xl"
+        data-inline-pick
+        onClick={() => props.onActivate()}
+      />
+      <CardHead
+        ids={ids}
+        item={props.item}
+        usfm={props.usfm}
+        onToggleUsfm={props.onToggleUsfm}
+        end={
+          <Show
+            when={props.custom !== true ? props.outcome : undefined}
+            fallback={
+              <Show when={props.custom === true}>
+                <span
+                  class="flex shrink-0 items-center gap-1 text-small font-semibold text-on-surface-primary"
+                  data-inline-outcome="custom"
+                >
+                  <Pencil size={16} aria-hidden="true" />
+                  {m.review_outcome_custom()}
+                </span>
+              </Show>
+            }
+          >
+            {(outcome) => (
+              <span
+                class={cx(
+                  "flex shrink-0 items-center gap-1 text-small font-semibold",
+                  outcome() === "accepted" ? "text-brand" : "text-on-surface-error",
+                )}
+                data-inline-outcome={outcome()}
+              >
+                <Show when={outcome() === "accepted"} fallback={<X size={16} aria-hidden="true" />}>
+                  <Check size={16} aria-hidden="true" />
+                </Show>
+                {outcome() === "accepted"
+                  ? m.review_outcome_accepted()
+                  : m.review_outcome_rejected()}
+              </span>
+            )}
+          </Show>
+        }
+      />
+      <WhatHappened what={props.what} />
+      <Show when={props.item.both}>
+        <p class="text-smallest text-on-surface-tertiary" data-inline-both>
+          {m.review_you_changed_this_verse_too()}
+        </p>
+      </Show>
+      <Show when={props.custom === true}>
+        <p class="text-smallest text-on-surface-secondary" data-inline-custom>
+          {m.review_custom_edits_for_this_verse()}
+        </p>
+      </Show>
+      <Show when={props.custom === true && props.active && props.editable}>
+        <div class="grid grid-cols-2 gap-2">
+          <Button
+            size="md"
+            variant="secondary"
+            icon={<Check />}
+            class="relative"
+            data-inline-repick="accepted"
+            onClick={(event: MouseEvent) => {
+              event.stopPropagation();
+              props.onRepick?.("accepted");
+            }}
+          >
+            {m.review_accept()}
+          </Button>
+          <Button
+            size="md"
+            variant="secondary"
+            icon={<X />}
+            class="relative"
+            data-inline-repick="rejected"
+            onClick={(event: MouseEvent) => {
+              event.stopPropagation();
+              props.onRepick?.("rejected");
+            }}
+          >
+            {m.review_reject()}
+          </Button>
+        </div>
+      </Show>
+      <Show when={props.custom !== true && props.active && props.editable}>
+        <div class="grid grid-cols-2 gap-2">
+          <For each={["accepted", "rejected"] as const}>
+            {(side) => (
+              <Button
+                size="md"
+                variant="secondary"
+                icon={side === "accepted" ? <Check /> : <X />}
+                aria-pressed={props.outcome === side ? "true" : "false"}
+                class={cx(
+                  "relative",
+                  props.outcome === side &&
+                    (side === "accepted"
+                      ? "ring-2 ring-brand ring-inset"
+                      : "ring-2 ring-on-surface-error ring-inset"),
+                )}
+                data-inline-choice={side}
+                onClick={(event: MouseEvent) => {
+                  event.stopPropagation();
+                  if (props.outcome === side) props.onUndo?.();
+                  else props.onDecide(side);
+                }}
+              >
+                {side === "accepted" ? m.review_accept() : m.review_reject()}
+              </Button>
+            )}
+          </For>
+        </div>
+      </Show>
+    </div>
+  );
+}

@@ -25,9 +25,9 @@ interface ReviewHeaderProps {
   readonly reason: ReviewReason;
   readonly changes: number;
   readonly books: number;
-  /** DESIGN SCAFFOLDING: the inline layout draws the title and the actions apart, in its card list. */
+  /** The inline layout draws the title and the actions apart, above its cards. */
   readonly part?: "title" | "actions";
-  /** DESIGN SCAFFOLDING: false keeps Save greyed out, as the inline layout does until every change is decided. */
+  /** False keeps Save greyed out, as the inline layout does until every change is decided. */
   readonly saveReady?: boolean;
 }
 
@@ -183,7 +183,7 @@ function HeaderActions(props: { readonly header: ReviewHeaderProps }) {
         </span>
       </Show>
       <Show when={props.header.sides.target() !== undefined}>
-        {/* DESIGN SCAFFOLDING: the inline layout keeps Save back until every change is decided. */}
+        {/* The inline layout keeps Save back until every change is decided. */}
         <Show
           when={props.header.saveReady === false}
           fallback={<SaveButton header={props.header} />}
