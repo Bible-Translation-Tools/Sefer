@@ -1,0 +1,68 @@
+---
+id: 0e9c7e36-faea-4b9c-af7b-c0fb853d4ffd
+title: "Inline review becomes the review, and it runs at Publish"
+kind: plan
+status: in-progress
+created: 2026-12-02
+updated: 2026-12-02
+tags: [review, save, sync]
+related: [98ec1e8b-5511-4907-ac74-d2d3b22a36ca, e439ac09-4946-4a8c-8607-4ebbf4a896a2]
+---
+
+Ruled by Will on a call on 2026-12-02, after he and the designer went through PR 20 (SEFER-78)
+that morning. The inline, in-the-buffer layout on `design/review-sefer-78` graduates out of
+`src/dev/review/InlineReview.tsx` and replaces the chapter-based whole-book review.
+
+## The lifecycle
+
+Three steps, two of them a person can see:
+
+| Step    | What a person sees | What happens                                                        |
+| ------- | ------------------ | ------------------------------------------------------------------- |
+| Autosave | "Saved"           | The file on disk holds the latest text (the 2026-11-18 plan).       |
+| Publish | one action         | Review, then a commit ("publish locally"), then a push if it can.   |
+| Push    | part of Publish    | "Publish remote". Offline is fine: the commit stays, nothing is lost. |
+
+"Commit" stays git's word under the hood; Publish is the word a person sees. Review runs at
+Publish, because Publish is the step after which the text can leave the device. That holds even
+for a push to your own fork. A commit made while offline is pushed by the next Publish, and the
+next review covers only what changed since the last one.
+
+<Tradeoff
+  id="when"
+  chose="Review at Publish, which records the commit first"
+  cost="A commit can exist that has not left the device yet"
+>
+  Reviewing only at push was the alternative, with commits kept cheap. It lost because Sefer never
+  showed commit and push as two separate actions, and a setting can push automatically after a
+  commit, so the commit is the moment the text is likely to leave. Reviewing at Publish also makes the
+  commit intentional: no stream of autosave commits nobody reads that makes every clone heavier
+  (what BTT Writer consolidation would otherwise bring in).
+</Tradeoff>
+
+## The surface
+
+- One to one only. The pool of drafts is deferred (see the related item); its UI comes out of the
+  branch. It lives in commits `8895d410` to `202e792b` on `design/review-sefer-78`.
+- Decided cards stay where they are, in a static list you scroll. The fly-away into Completed
+  is removed; it was the `review.decided = fly` tweak in `InlineReview.tsx` (before this plan's
+  commits) if it is ever wanted back.
+- Clicking a card tints the active change; the active-verse wash stays a tweak, on by default.
+- Accept, reject and a custom edit stay as they are. The text you see is snapshotted when review
+  opens, which is how a custom edit is told apart.
+- A suggestion or a pull request opens in this same buffer, with no modal, as on the playground.
+- A side-by-side layout stays as an option; inline is the default.
+- Chapters with no changes fold to one locked line ("No changes in chapter 2") so the context
+  stays visible. Folding by chapter is enough; arbitrary verse ranges are not needed.
+- A Next book button at the end of a book; moving on automatically can come later.
+
+## The work
+
+1. Developer review of the branch against the building blocks (primitives on ui-sdk, copy,
+   observability, the editor's folding and highlighting, Solid), fixes as their own commits.
+2. Take out the pool and the fly-away.
+3. Move the inline review out of `src/dev` into `src/app/ui/review`, make it the `/review`
+   default, and remove the chapter-based review it replaces.
+4. Publish: review, then commit, then push; offline keeps the commit.
+5. Suggestions and pull requests open in it.
+6. Fold unchanged chapters; Next book.
