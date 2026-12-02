@@ -29,7 +29,7 @@ export type RecordOutcome =
  */
 const queued = new Map<string, Set<BookId>>();
 
-export const queueBookNames = (root: string, books: readonly BookId[]): void => {
+const queueBookNames = (root: string, books: readonly BookId[]): void => {
   const held = queued.get(root) ?? new Set<BookId>();
   for (const book of books) held.add(book);
   queued.set(root, held);
