@@ -101,7 +101,6 @@ export function ClipsPage() {
     { name: "tutorialIndex" },
   );
   const current = createMemo(() => clips[index()], { name: "tutorialCurrent" });
-  const offset = createMemo(() => placed()[index()]?.start ?? 0, { name: "tutorialOffset" });
 
   const seek = (to: number): void => {
     if (video === undefined) return;
@@ -151,142 +150,117 @@ export function ClipsPage() {
     source.endOfStream();
   };
 
-  // Playing through moves down the list; keep the playing chapter in view.
+  // Playing through moves along the chapters; keep the playing one in view.
   createEffect(
     () => index(),
     () => {
-      list?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+      list
+        ?.querySelector("[aria-current]")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     },
   );
 
   return (
     <div
-      class="grid h-dvh grid-cols-[1fr_22rem] bg-surface-secondary text-on-surface-primary"
+      class="flex h-dvh flex-col items-center gap-3 overflow-hidden bg-surface-secondary px-6 py-4 text-on-surface-primary"
       data-tutorial-surface={SENTINEL}
     >
-      <main class="flex min-w-0 flex-col gap-3 p-6">
-        <h1 class="text-h4 font-semibold">
-          {current()?.title}
-          <span class="ml-3 text-small font-normal text-on-surface-tertiary">
-            {index() + 1} of {clips.length}
-          </span>
-        </h1>
-        <video
-          ref={(element) => {
-            video = element;
-            join(element).catch((error: unknown) => setFailed(String(error)));
-          }}
-          class="min-h-0 w-full flex-1 rounded-lg bg-black object-contain"
-          controls
-          playsinline
-          onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
-          onSeeked={(event) => setTime(event.currentTarget.currentTime)}
-        />
-        <Show when={failed()}>
-          {(why) => (
-            <p class="text-small text-on-surface-error">Could not join the clips: {why()}</p>
+      <h1 class="w-full max-w-[80vw] text-h4 font-semibold">
+        {current()?.title}
+        <span class="ml-3 text-small font-normal text-on-surface-tertiary">
+          {index() + 1} of {clips.length}
+          {placed().length < clips.length
+            ? ` · loading ${String(placed().length)} of ${String(clips.length)}`
+            : ` · ${clock(total())}`}
+        </span>
+      </h1>
+      <video
+        ref={(element) => {
+          video = element;
+          join(element).catch((error: unknown) => setFailed(String(error)));
+        }}
+        class="min-h-0 max-h-[80vh] w-full max-w-[80vw] flex-1 rounded-lg bg-black object-contain"
+        controls
+        playsinline
+        onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+        onSeeked={(event) => setTime(event.currentTarget.currentTime)}
+      />
+      <Show when={failed()}>
+        {(why) => <p class="text-small text-on-surface-error">Could not join the clips: {why()}</p>}
+      </Show>
+      <div class="flex h-1.5 w-full max-w-[80vw] shrink-0 gap-px overflow-hidden rounded-full">
+        <For each={placed()}>
+          {(clip, at) => (
+            <button
+              type="button"
+              tabindex={-1}
+              aria-label={clips[at()]?.title}
+              class={cx("h-full", at() === index() ? "bg-on-surface-primary" : "bg-surface-border")}
+              style={{ "flex-grow": clip.end - clip.start }}
+              title={clips[at()]?.title}
+              onClick={() => choose(at())}
+            />
           )}
-        </Show>
-        <div class="flex h-2 gap-px overflow-hidden rounded-full">
-          <For each={placed()}>
-            {(clip, at) => (
-              <button
-                type="button"
-                tabindex={-1}
-                aria-label={clips[at()]?.title}
-                class={cx(
-                  "h-full",
-                  at() === index() ? "bg-on-surface-primary" : "bg-surface-border",
-                )}
-                style={{ "flex-grow": clip.end - clip.start }}
-                title={clips[at()]?.title}
-                onClick={() => choose(at())}
-              />
-            )}
-          </For>
-        </div>
-      </main>
+        </For>
+      </div>
       <nav
         ref={(element) => {
           list = element;
         }}
         aria-label="Chapters"
-        class="flex min-h-0 flex-col overflow-y-auto border-l border-surface-border bg-surface-primary"
+        class="w-full max-w-[80vw] shrink-0 overflow-x-auto"
       >
-        <p class="px-3 py-2 text-smallest text-on-surface-tertiary">
-          {placed().length < clips.length
-            ? `Loading ${String(placed().length)} of ${String(clips.length)}…`
-            : `${String(clips.length)} chapters, ${clock(total())}`}
-        </p>
-        <ol>
+        <ol class="flex gap-2 pb-1">
           <For each={clips}>
             {(clip, at) => {
               const active = (): boolean => at() === index();
               const where = (): Placed | undefined => placed()[at()];
               return (
-                <li class={cx("border-b border-surface-border", active() && "bg-surface-tertiary")}>
-                  <div class="flex items-center gap-2 px-3 py-2">
-                    <button
-                      type="button"
-                      class="flex min-w-0 flex-1 items-baseline gap-2 text-left text-small disabled:opacity-50"
-                      aria-current={active() ? "true" : undefined}
-                      disabled={where() === undefined}
-                      onClick={() => choose(at())}
-                    >
-                      <span class="w-9 shrink-0 text-smallest text-on-surface-tertiary tabular-nums">
-                        {clock(where()?.start ?? 0)}
+                <li
+                  class={cx(
+                    "flex w-44 shrink-0 flex-col gap-1 rounded-lg border p-2",
+                    active()
+                      ? "border-on-surface-primary bg-surface-primary"
+                      : "border-surface-border bg-surface-primary/60",
+                  )}
+                >
+                  <button
+                    type="button"
+                    class="flex min-h-10 flex-col items-start text-left text-small disabled:opacity-50"
+                    aria-current={active() ? "true" : undefined}
+                    disabled={where() === undefined}
+                    onClick={() => choose(at())}
+                  >
+                    <span class="text-smallest text-on-surface-tertiary tabular-nums">
+                      {clock(where()?.start ?? 0)}
+                    </span>
+                    <span class={cx("line-clamp-2", active() && "font-semibold")}>
+                      {clip.title}
+                    </span>
+                  </button>
+                  <Show
+                    when={clip.tryAt}
+                    fallback={
+                      <span
+                        class="text-smallest text-on-surface-tertiary"
+                        title="Needs the local WACS (pnpm wacs:up)"
+                      >
+                        Needs WACS
                       </span>
-                      <span class={cx("min-w-0 flex-1", active() && "font-semibold")}>
-                        {clip.title}
-                      </span>
-                    </button>
-                    <Show
-                      when={clip.tryAt}
-                      fallback={
-                        <span
-                          class="text-smallest text-on-surface-tertiary"
-                          title="Needs the local WACS (pnpm wacs:up)"
-                        >
-                          WACS
-                        </span>
-                      }
-                    >
-                      {(path) => (
-                        <ButtonLink
-                          size="sm"
-                          href={`${path()}?fixture=1`}
-                          target="_blank"
-                          rel="noopener"
-                          icon={<ExternalLink />}
-                        >
-                          Try it
-                        </ButtonLink>
-                      )}
-                    </Show>
-                  </div>
-                  <Show when={active()}>
-                    <ol class="pb-2 pl-14 pr-3">
-                      <For each={clip.captions}>
-                        {(cue) => {
-                          const on = (): boolean =>
-                            time() >= offset() + cue.start && time() < offset() + cue.end;
-                          return (
-                            <li>
-                              <button
-                                type="button"
-                                class={cx(
-                                  "w-full py-0.5 text-left text-smallest",
-                                  on() ? "text-on-surface-primary" : "text-on-surface-tertiary",
-                                )}
-                                onClick={() => seek(offset() + cue.start)}
-                              >
-                                {cue.text}
-                              </button>
-                            </li>
-                          );
-                        }}
-                      </For>
-                    </ol>
+                    }
+                  >
+                    {(path) => (
+                      <ButtonLink
+                        size="sm"
+                        class="self-start"
+                        href={`${path()}?fixture=1`}
+                        target="_blank"
+                        rel="noopener"
+                        icon={<ExternalLink />}
+                      >
+                        Try it
+                      </ButtonLink>
+                    )}
                   </Show>
                 </li>
               );
