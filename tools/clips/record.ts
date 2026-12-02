@@ -209,8 +209,10 @@ const main = async (): Promise<void> => {
         "yuv420p",
         "-r",
         "25",
+        // Fragmented, so /tutorial can join the clips into one video in the
+        // browser (Media Source Extensions take only fragmented MP4).
         "-movflags",
-        "+faststart",
+        "+frag_keyframe+empty_moov+default_base_moof",
         "-an",
         path.join(outDir, `${clip.name}.mp4`),
       ]);
