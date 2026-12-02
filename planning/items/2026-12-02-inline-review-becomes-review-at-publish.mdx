@@ -17,11 +17,11 @@ that morning. The inline, in-the-buffer layout on `design/review-sefer-78` gradu
 
 Three steps, two of them a person can see:
 
-| Step    | What a person sees | What happens                                                        |
-| ------- | ------------------ | ------------------------------------------------------------------- |
-| Autosave | "Saved"           | The file on disk holds the latest text (the 2026-11-18 plan).       |
-| Publish | one action         | Review, then a commit ("publish locally"), then a push if it can.   |
-| Push    | part of Publish    | "Publish remote". Offline is fine: the commit stays, nothing is lost. |
+| Step     | What a person sees | What happens                                                          |
+| -------- | ------------------ | --------------------------------------------------------------------- |
+| Autosave | "Saved"            | The file on disk holds the latest text (the 2026-11-18 plan).         |
+| Publish  | one action         | Review, then a commit ("publish locally"), then a push if it can.     |
+| Push     | part of Publish    | "Publish remote". Offline is fine: the commit stays, nothing is lost. |
 
 "Commit" stays git's word under the hood; Publish is the word a person sees. Review runs at
 Publish, because Publish is the step after which the text can leave the device. That holds even
@@ -35,8 +35,8 @@ next review covers only what changed since the last one.
 >
   Reviewing only at push was the alternative, with commits kept cheap. It lost because Sefer never
   showed commit and push as two separate actions, and a setting can push automatically after a
-  commit, so the commit is the moment the text is likely to leave. Reviewing at Publish also makes the
-  commit intentional: no stream of autosave commits nobody reads that makes every clone heavier
+  commit, so the commit is the moment the text is likely to leave. Reviewing at Publish also makes
+  the commit intentional: no stream of autosave commits nobody reads that makes every clone heavier
   (what BTT Writer consolidation would otherwise bring in).
 </Tradeoff>
 
@@ -47,7 +47,7 @@ next review covers only what changed since the last one.
 - Decided cards stay where they are, in a static list you scroll. The fly-away into Completed
   is removed; it was the `review.decided = fly` tweak in `InlineReview.tsx` (before this plan's
   commits) if it is ever wanted back.
-- Clicking a card tints the active change; the active-verse wash stays a tweak, on by default.
+- Clicking a card tints the active change; the active-verse wash is a setting, on by default.
 - Accept, reject and a custom edit stay as they are. The text you see is snapshotted when review
   opens, which is how a custom edit is told apart.
 - A suggestion or a pull request opens in this same buffer, with no modal, as on the playground.
@@ -62,7 +62,12 @@ next review covers only what changed since the last one.
    observability, the editor's folding and highlighting, Solid), fixes as their own commits.
 2. Take out the pool and the fly-away.
 3. Move the inline review out of `src/dev` into `src/app/ui/review`, make it the `/review`
-   default, and remove the chapter-based review it replaces.
+   default, and remove the chapter-based review it replaces. **Done 2026-12-02**: it is
+   `src/app/ui/review/InlineReview.tsx` and `inline/`, in every build; side by side is a setting
+   (`review.view`), the whole book only, its book picker the location strip's Book menu (a
+   stand-in for the designer to shape); the band is a setting (`review.band`). History and the
+   Writer migration keep the per-change cards. Follow-up: name the shared project's changes by
+   their commit authors, not "the shared project".
 4. Publish: review, then commit, then push; offline keeps the commit.
 5. Suggestions and pull requests open in it.
 6. Fold unchanged chapters; Next book.

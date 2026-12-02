@@ -13,7 +13,8 @@ side. Will, 2026-09-15: _"yes on one screen"_.
 timeline, which is the screen about what HAS happened rather than what is about
 to.
 
-- `src/app/ui/review/` — the screen, the source table, the unit card.
+- `src/app/ui/review/` — the screen and its two layouts (`InlineReview.tsx` and `inline/`, the
+  default; `ReviewReader.tsx` and `reader/`, side by side), the source table.
 - `src/core/compare/` — the port, the comparison, the plan, the one write.
 - `src/core/galley/diff.ts` — the decision-unit types and the engine door.
 - `src/core/diff/skeleton.ts` — the cache in front of that door.
@@ -285,12 +286,23 @@ take back out of the text, one Undo step per book.
 Choosing another source starts over: no decisions, and the takes already
 written stay as ordinary edits; every start over bumps `decisions.round`, so
 whatever a layout remembered about the last round's decisions is dropped. Recovered work is the one recovery banner every
-project screen shows, and only when there is some. The reading's own toolbar is the second row, one row in both scopes and every
-control one size: scope, the kind filter, a View menu (layout, USFM markup),
-Decide all, and next and previous. Whole book adds the editor's location strip
+project screen shows, and only when there is some.
+
+**Two layouts, one setting.** `/review` opens **inline** (below, "The inline layout"); Settings ›
+Editor, "How Review shows changes" (`review.view`: `inline` | `book`, also in the palette), switches
+it to **side by side**, the whole book with both texts, and back. It is a person's preference, not a
+design tweak, and both layouts read and write the same decisions (`PanelModel`,
+`src/app/ui/review/panelModel.ts`).
+
+The side-by-side reading's own toolbar is the second row, every
+control one size: the kind filter, a View menu (layout, USFM markup),
+Decide all, and next and previous. On `/review` it is the whole book only (`ReviewReader`'s `scope`
+prop): its per-change cards are the inline layout's now. History and the Writer migration still offer
+both scopes, Changes / Whole book, remembered in `review.scope`. Whole book adds the editor's location strip
 above its two texts (`LocationStrip`, `Crumbs`): Book · Chapter listing only the
 books and chapters with changes and how many, picking one going to its first
-change; the arrows step chapter to chapter; and the chain (`FollowToggle`)
+change — it is the side-by-side layout's book picker, since the sidebar is hidden on `/review`
+(a stand-in for the designer to shape); the arrows step chapter to chapter; and the chain (`FollowToggle`)
 links the two texts' scrolling by verse (`createAlignedGroup`), on by default.
 Review has the screen to itself: the project sidebar is hidden on `/review`
 (`_app.tsx`), and its tabs are History and Suggestions (`VersionTabs`); the
@@ -345,7 +357,8 @@ The differences are drawn ON the two texts, as the editor reads them — the
 diff view recipe (`@wycliffeassociates/sefer-editor` `mountDiffView`) paints units and word runs on each
 side's own document, in regular mode or USFM (the header's **Show USFM
 markup** switch). `src/app/ui/review/ReviewReader.tsx` holds it together (its parts in
-`review/reader/`; the panel's in `review/panel/`), over `src/app/ui/diff/`. Three layers, and each can change without the others:
+`review/reader/`; the panel's in `review/panel/`), over `src/app/ui/diff/`. This and the next
+bullets describe the side-by-side layout, and the cards History and the migration still use. Three layers, and each can change without the others:
 
 - **The engine** — decision units and word runs, and the decision map above.
   Every view reads and writes the same map, keyed by book and unit, so
@@ -368,9 +381,10 @@ markup** switch). `src/app/ui/review/ReviewReader.tsx` holds it together (its pa
   in the text being edited. `auto` splits when the reading is at least 960 px
   wide. (Inline strike-through, and a "guess" drawn before the comparison
   while typing, were both tried on 2026-09-28 and dropped as noise:
-  matklad's "unified vs split diff" is the argument. The designer's inline
-  layout, below, brings strike-through back on purpose, in a design build.)
-- **Scope** (`review.scope`: `changes` | `book`) — one CARD per TOC unit that
+  matklad's "unified vs split diff" is the argument. The inline layout,
+  below, brings strike-through back on purpose.)
+- **Scope** (`review.scope`: `changes` | `book`; History and the migration only, `/review`'s
+  side by side is always the book) — one CARD per TOC unit that
   changed (a verse, a bridge, a chapter's head), as Find has one card per verse
   with a hit: every change the engine reports inside that unit is on it, and
   its key is the unit's address, so it does not move when a change appears or
@@ -480,11 +494,19 @@ column cards; whether the reading needs it too is open, and is the
 
 ### The inline layout
 
-The designer's layout, as Google Docs and Notion draw suggested edits
-(`src/dev/review/InlineReview.tsx`; a design build only, Review's design panel
-Layout: inline, `review.layout=inline` in the URL). Where it goes from here —
-it becomes `/review` and runs at Publish — is ruled in
+The designer's layout, as Google Docs and Notion draw suggested edits, and
+`/review`'s default in every build since 2026-12-02 (`review.view`, above). Where it goes from
+here — it runs at Publish — is ruled in
 `planning/items/2026-12-02-inline-review-becomes-review-at-publish.mdx`.
+
+`src/app/ui/review/InlineReview.tsx` is the screen; its parts are in `review/inline/`:
+`createInlineItems.ts` (one item per changed verse, its outcome, the pending and decided lists),
+`describeChange.ts` (what a card says a change does, markup-only changes in words),
+`ChangeCard.tsx`, `InlineText.tsx` (the one buffer), `ChangePopup.tsx` and `createWritten.ts`. A
+card names who made the change: the other side's short name ("the shared project"), or a
+suggestion's author against a suggestion, and "You" for this device. Real commit authors for the
+shared project are not read yet; a design build's Review state stands in names
+(`designStandIn`, read only under `__SEFER_DESIGN__`).
 
 - **One buffer.** The book is one `BookDiff` over the live Book, unified,
   with the other side's words struck through in place (`cm-diff-inline` in
@@ -507,7 +529,7 @@ it becomes `/review` and runs at Publish — is ruled in
   (`Popover`, toolbar variant); hovering a decided change's underline says
   what was decided, with Undo. Scrolling the text closes it.
 - **The band.** The active verse is tinted, and its lines banded behind it:
-  the `review.band` tweak, on by default.
+  Settings › Editor, "Shade the active change's verse" (`review.band`), on by default.
 
 **A decision follows its Undo step.** Each decision is one Undo step in the
 Book, as in the cards, and here the decision follows the text: Undo taking the
