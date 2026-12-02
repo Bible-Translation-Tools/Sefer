@@ -3,11 +3,7 @@ import type { Source } from "@wycliffeassociates/sefer-text/source";
 import { Effect, Option } from "effect";
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 
-import {
-  setDesignStandIn,
-  type PoolSourceStandIn,
-  type RecordedStandIn,
-} from "../../../designStandIn";
+import { setDesignStandIn, type RecordedStandIn } from "../../../designStandIn";
 import type { Shell } from "../../../ProjectContext";
 import type { Compare } from "./createCompare";
 import type { Decisions } from "./createDecisions";
@@ -25,9 +21,6 @@ import type { Units } from "./createUnits";
  */
 
 const STATES = ["live", "playground"] as const;
-/** The playground's other side: one person (Batman), or a pool of drafts with Batman among them. */
-const DRAFTS = ["one", "pool"] as const;
-type Drafts = (typeof DRAFTS)[number];
 type State = (typeof STATES)[number];
 
 /** One edit: the exact text (or a pattern) to find in the fixture book, and what it becomes. */
@@ -143,82 +136,6 @@ const THEIRS: Readonly<Record<string, readonly Edit[]>> = {
   ],
 };
 
-/**
- * A pool of drafts back at once, each from somewhere else, each made against
- * the text that was sent out: who changed a verse, whether they agree, and
- * where they differ. Chosen so every kind of card shows: one person's change,
- * several making the same change, and several making different ones.
- */
-const POOL: readonly (Omit<PoolSourceStandIn, "texts"> & {
-  readonly edits: Readonly<Record<string, readonly Edit[]>>;
-})[] = [
-  {
-    id: "ana",
-    name: "Ana",
-    role: "Proofreading",
-    origin: "Her copy on WACS",
-    tone: "oklch(0.62 0.15 250)",
-    edits: {
-      PSA: [
-        ["the wind drives away", "the wind blows away"],
-        ["streams of water", "rivers of water"],
-        ["in the assembly of mockers", "in the seat of mockers"],
-      ],
-      JUD: [["struggle earnestly", "contend earnestly"]],
-      "3JN": [["bore witness to your truth", "testified to your truth"]],
-    },
-  },
-  {
-    id: "cara",
-    name: "Cara",
-    role: "Second draft",
-    origin: "Her fork, from a URL",
-    tone: "oklch(0.6 0.16 150)",
-    edits: {
-      PSA: [
-        ["the wind drives away", "the wind blows away"],
-        ["streams of water", "channels of water"],
-        ["I will announce a decree of Yahweh.", "I will proclaim the decree of Yahweh."],
-      ],
-      PHM: [
-        [
-          "For he once was useless to you, but now he is useful both to you and to me.",
-          "Once he was of no use to you, but now he is useful to you and to me alike.",
-        ],
-      ],
-    },
-  },
-  {
-    id: "dan",
-    name: "Dan",
-    role: "Consultant check",
-    origin: "dan-psalms.zip",
-    tone: "oklch(0.64 0.16 50)",
-    edits: {
-      PSA: [
-        ["the wind drives away", "the wind blows away"],
-        ["streams of water", "streams of running water"],
-      ],
-      JUD: [["struggle earnestly", "contend earnestly"]],
-    },
-  },
-  {
-    id: "ben",
-    name: "Ben",
-    role: "Names check",
-    origin: "names-check.zip",
-    tone: "oklch(0.58 0.17 320)",
-    edits: {
-      PSA: [[/Yahweh/gu, "Yahwe"]],
-      PHM: [[/Onesimus/gu, "Onesimos"]],
-      "3JN": [
-        [/Demetrius/gu, "Demetrios"],
-        [/Diotrephes/gu, "Diotrefes"],
-      ],
-    },
-  },
-];
-
 const editsOf = (text: string, edits: readonly Edit[] | undefined): string =>
   (edits ?? []).reduce((held, [find, replace]) => held.replace(find, replace), text);
 
@@ -267,60 +184,10 @@ const setEditor = async (shell: Shell, texts: ReadonlyMap<BookId, string>): Prom
   }
 };
 
-/** Batman, the playground's one other person, as one draft among the pool. */
-const BATMAN = {
-  id: "batman",
-  name: "Batman",
-  role: "Shared project",
-  origin: "The shared project",
-  tone: "oklch(0.55 0.02 260)",
-  edits: THEIRS,
-};
-
-/**
- * The playground's other side as a pool: each copy is the base with its own
- * edits, Batman's among them, and each is compared two-way with Robin's text. The shared side Review compares against is all
- * of them laid over the base, the first to touch a phrase winning, so every
- * verse anyone changed is a card; the inline layout reads the drafts
- * themselves to say who changed what. Robin's own edits stay in the editor.
- */
-const poolStandIn = (base: ReadonlyMap<BookId, Source>) => {
-  // What the copies are compared with: Robin's text as Review opens, edits and all.
-  const mine = new Map(
-    [...base].map(([bookId, held]) => [bookId, editsOf(held.text, MINE[bookId])]),
-  );
-  const drafts = [BATMAN, ...POOL];
-  const sources = drafts.map(({ edits, ...source }) => ({
-    ...source,
-    texts: new Map([...base].map(([bookId, held]) => [bookId, editsOf(held.text, edits[bookId])])),
-  }));
-  const laid = new Map(
-    [...base].map(([bookId, held]) => [
-      bookId,
-      {
-        ...held,
-        text: drafts.reduce((text, source) => editsOf(text, source.edits[bookId]), held.text),
-      },
-    ]),
-  );
-  return {
-    shared: recorded("design-pool", laid),
-    pool: {
-      baseLabel: "your text as it was when you opened Review",
-      base: mine,
-      sources,
-    },
-  };
-};
-
 export function designReviewStates(inputs: DesignStatesInputs): void {
   const { shell, route, sides, decisions } = inputs;
   const [state, setState] = createSignal<State>("live", {
     name: "designReviewState",
-    ownedWrite: true,
-  });
-  const [drafts, setDrafts] = createSignal<Drafts>("one", {
-    name: "designReviewDrafts",
     ownedWrite: true,
   });
 
@@ -356,7 +223,6 @@ export function designReviewStates(inputs: DesignStatesInputs): void {
     );
     setDesignStandIn({
       shared: recorded("design-shared", theirs),
-      ...(untrack(drafts) === "pool" ? poolStandIn(base) : {}),
       base: recorded("design-base", base),
       author: "Batman",
       editor: "Robin",
@@ -370,7 +236,7 @@ export function designReviewStates(inputs: DesignStatesInputs): void {
   };
 
   createEffect(
-    () => ({ chosen: state(), pool: drafts(), project: shell.project() }),
+    () => ({ chosen: state(), project: shell.project() }),
     ({ chosen, project }) => {
       if (chosen === "live" || project === undefined) return;
       void apply();
@@ -406,15 +272,12 @@ export function designReviewStates(inputs: DesignStatesInputs): void {
       tweaks: [
         { key: "state", label: "Review state", kind: "choice", options: STATES },
         { key: "layout", label: "Layout", kind: "choice", options: LAYOUTS },
-        { key: "drafts", label: "Their side", kind: "choice", options: DRAFTS },
       ],
       onChange: (values) => {
         const layout = values["review.layout"] ?? "cards";
         inputs.setLayout(LAYOUTS.find((each) => each === layout) ?? "cards");
         const chosen = values["review.state"] ?? "live";
         setState(STATES.find((each) => each === chosen) ?? "live");
-        const pooled = values["review.drafts"] ?? "one";
-        setDrafts(DRAFTS.find((each) => each === pooled) ?? "one");
       },
     });
   };
