@@ -719,9 +719,9 @@ function TextPanel(props: {
               "[&_.cm-diff-removed]:bg-transparent! [&_.cm-diff-removed]:text-on-surface-tertiary! [&_.cm-diff-removed]:line-through!",
               "[&_.cm-diff-added.cm-diff-active]:decoration-solid! [&_.cm-diff-added.cm-diff-active]:decoration-2!",
               // The active change's words tinted, so the eye finds them coming back from its card.
-              "[&_.cm-diff-added.cm-diff-active]:rounded-sm [&_.cm-diff-added.cm-diff-active]:bg-[color-mix(in_oklch,var(--brand-50)_26%,transparent)]! [&_.cm-diff-removed.cm-diff-active]:rounded-sm [&_.cm-diff-removed.cm-diff-active]:bg-[color-mix(in_oklch,var(--brand-50)_14%,transparent)]!",
+              "[&_.cm-diff-added.cm-diff-active]:rounded-sm [&_.cm-diff-added.cm-diff-active]:bg-(--surface-change-active)! [&_.cm-diff-removed.cm-diff-active]:rounded-sm [&_.cm-diff-removed.cm-diff-active]:bg-(--surface-change-active-removed)!",
               // The tweak: its whole verse washed too.
-              "data-band:[&_.cm-line:has(.cm-diff-active-verse)]:bg-[color-mix(in_oklch,var(--brand-50)_9%,transparent)]",
+              "data-band:[&_.cm-line:has(.cm-diff-active-verse)]:bg-(--surface-change-active-verse)",
               "[&_.cm-diff-settled]:underline [&_.cm-diff-settled]:decoration-on-surface-tertiary [&_.cm-diff-settled]:decoration-dotted [&_.cm-diff-settled]:underline-offset-4 [&_.cm-diff-ghost]:me-1 [&_.cm-diff-ghost]:select-none [&_.cm-diff-letters]:me-0!",
               // The word marks and the cards already say where each change is; no gutter bars.
               "[&_.cm-diff-bars]:hidden!",
@@ -879,7 +879,7 @@ function missingChapters(book: ReviewBook, text: string): Notes {
   return rows;
 }
 
-/** One choice in the dark popup over the text: md (48px, 14px, 20px icon), no border. */
+/** One choice in the dark popup over the text: md (48px, text-small, 20px icon), no border. */
 function PopupChoice(props: {
   readonly icon: JSX.Element;
   readonly onClick: () => void;
@@ -888,7 +888,7 @@ function PopupChoice(props: {
   return (
     <button
       type="button"
-      class="flex h-12 cursor-pointer items-center gap-2 rounded-lg px-4 font-medium hover:bg-white/10"
+      class="flex h-12 cursor-pointer items-center gap-2 rounded-lg px-4 font-medium hover:bg-on-surface-invert/10"
       onClick={() => props.onClick()}
     >
       {props.icon}
@@ -1177,7 +1177,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             <Show when={popupItem()}>
               {(item) => (
                 <div
-                  class="absolute z-10 flex -translate-y-full gap-1 rounded-xl bg-[var(--neutral-10)] p-1 font-[family-name:var(--font-ui)] text-[14px] text-white shadow-medium"
+                  class="absolute z-10 flex -translate-y-full gap-1 rounded-xl bg-surface-invert p-1 font-[family-name:var(--font-ui)] text-small text-on-surface-invert shadow-medium"
                   style={{
                     left: `clamp(8px, ${popup()?.x ?? 0}px - 4rem, 100% - 15rem)`,
                     top: `${(popup()?.y ?? 0) - 6}px`,
@@ -1192,7 +1192,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                     when={popup()?.settled !== true}
                     fallback={
                       <>
-                        <span class="flex items-center gap-2 ps-3 pe-1 whitespace-nowrap text-white/80">
+                        <span class="flex items-center gap-2 ps-3 pe-1 whitespace-nowrap text-on-surface-invert/80">
                           <Show
                             when={outcomeOf(item()) === "accepted"}
                             fallback={<X size={20} aria-hidden="true" />}
@@ -1230,7 +1230,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
           </TextPanel>
 
           {/* The title, Save and Cancel stay at the top; only the cards scroll. */}
-          <aside class="-mx-2 flex min-h-0 w-[calc(min(380px,40vw)+1rem)] shrink-0 flex-col">
+          <aside class="-mx-2 flex min-h-0 w-[calc(min(23.75rem,40vw)+1rem)] shrink-0 flex-col">
             <div class="flex flex-col gap-3 bg-surface-canvas px-3 pt-3 pb-2 [&_.ms-auto]:ms-0">
               {panel.header("title")}
               <div class="flex flex-wrap items-center gap-2 [&>div]:ms-0">
@@ -1239,7 +1239,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                   type="button"
                   aria-pressed={final() ? "true" : "false"}
                   title="Show the text as it would end up: each verse as decided, or as its default"
-                  class="flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
+                  class="flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-small font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
                   data-inline-final
                   onClick={() => setFinal((was) => !was)}
                 >
@@ -1249,7 +1249,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                 <button
                   type="button"
                   aria-pressed={hideDecided() ? "true" : "false"}
-                  class="ms-auto flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
+                  class="ms-auto flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-small font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
                   data-inline-hide-decided
                   onClick={() => setHideDecided((was) => !was)}
                 >
