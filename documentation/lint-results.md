@@ -48,8 +48,8 @@ The generated half looks after itself; the judgement half does not. When a gate 
 | oxlint errors | 0 | `pnpm lint`, every commit |
 | oxlint warnings | 0 | `pnpm lint` fails on any, every commit |
 | fallow dead code (`pnpm deadcode`) | 5 issue(s) | every deploy; advisory on branches |
-| fallow duplication | 1.5% in 61 clone group(s) | none — advisory |
-| suppression comments | 13 | each listed below with its reason |
+| fallow duplication | 1.6% in 64 clone group(s) | none — advisory |
+| suppression comments | 14 | each listed below with its reason |
 
 ### Oxlint warnings, by rule and file
 
@@ -65,11 +65,12 @@ None.
 | `src/app/ui/cloud/SharedProjectCard.tsx` | `oxlint-disable-next-line` | solid/reactivity |
 | `src/app/ui/cloud/SharedProjectCard.tsx` | `oxlint-disable-next-line` | solid/reactivity |
 | `src/app/ui/workspace/BackToEditor.tsx` | `fallow-ignore-next-line` | unused-export |
+| `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-line` | solid/reactivity -- a row is rebuilt with its list |
+| `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-line` | solid/reactivity -- a row is rebuilt with its list |
 | `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-next-line` | solid/reactivity |
 | `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-next-line` | solid/reactivity |
 | `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-next-line` | solid/reactivity |
 | `src/app/ui/workspace/ReferenceColumn.tsx` | `oxlint-disable-next-line` | solid/reactivity |
-| `src/app/workflows/drafting.ts` | `fallow-ignore-file` | unused-file |
 | `src/core/git/contract.ts` | `fallow-ignore-file` | unused-file |
 | `tools/quality/lintResults.ts` | `eslint-disable` | `. |
 

@@ -18,11 +18,9 @@ import {
 
 import type { BookSummary } from "#core/analysis/projectAnalysis";
 import type { Finding } from "#core/findings/finding";
-import type { Inventory } from "#core/findings/inventory";
 import type { Rung } from "#core/findings/suppressions";
 import type { ProjectPhase } from "#core/project/lifecycle";
 import type { Project } from "#core/project/project";
-import type { Restorable } from "#core/recovery/recovery";
 import type { ProjectMetadata } from "#core/resources/projectMetadata";
 
 import { registerShellCommands, type ShellBridge } from "./commands";
@@ -32,6 +30,7 @@ import { createLocation, type Location } from "./location";
 import { watchOnboarding } from "./onboarding";
 import { registerProjectCommands } from "./projectCommands";
 import { composeServices, fixtureRequested, type Services } from "./services";
+import { registerSettingCommands } from "./settingCommands";
 import { shellKeys, type LastLocation } from "./settings";
 import { createFindingsNav } from "./shell/findingsNav";
 import { createLifecycle } from "./shell/lifecycle";
@@ -63,8 +62,6 @@ export interface Shell {
   readonly openProject: (root: string) => Promise<void>;
   /** Which project the shell has, and how far an open has got; `src/core/project/lifecycle.ts`. */
   readonly projectPhase: Accessor<ProjectPhase>;
-  readonly recoveryOffer: Accessor<readonly Restorable[] | undefined>;
-  readonly setRecoveryOffer: (offer: readonly Restorable[]) => void;
   readonly closeProject: () => Promise<void>;
 
   readonly focused: Accessor<EditorBook | undefined>;
@@ -147,8 +144,6 @@ export interface Shell {
   readonly summaryOf: (bookId: BookId) => BookSummary | undefined;
 
   readonly bookCensus: Accessor<readonly BookSummary[]>;
-
-  readonly inventory: Accessor<Inventory>;
 
   readonly stampOf: (bookId: BookId) => SourceStamp | undefined;
 
@@ -282,7 +277,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
   } = stores;
   const suppressions = makeSuppressionStore({ services, changed });
   const suppressedFindings = (): readonly Finding[] => {
@@ -331,13 +325,10 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
 
   const {
     phase: projectPhase,
-    recoveryOffer,
-    setRecoveryOffer,
     closeProject,
     openProject,
   } = createLifecycle({
     services,
-    keys,
     stores,
     suppressions,
     resources,
@@ -348,6 +339,11 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     live: liveProject,
     report,
     lastLocation: reader.lastLocation,
+    startInDefaultMode: () => {
+      const start = services.settings.get(keys.startMode);
+      setMode(start === "usfm" ? "usfm" : "default");
+      if (start !== "usfm") setLineByLine(start === "form");
+    },
   });
 
   const { finding, stepFinding, applyFix } = createFindingsNav({
@@ -369,8 +365,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     metadata,
     openProject,
     projectPhase,
-    recoveryOffer,
-    setRecoveryOffer,
     closeProject,
     focused,
     focus: reader.focus,
@@ -428,7 +422,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     findingCounts,
     summaryOf,
     bookCensus,
-    inventory,
     stampOf,
     historyDepth: () => {
       const book = focused();
@@ -480,6 +473,7 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
   };
 
   onCleanup(registerShellCommands(bridge));
+  onCleanup(registerSettingCommands(bridge));
   onCleanup(
     registerProjectCommands({
       services,

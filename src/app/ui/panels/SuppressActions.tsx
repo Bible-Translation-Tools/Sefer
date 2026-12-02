@@ -28,14 +28,7 @@ function MoreMenu(props: { readonly finding: Finding; readonly everywhere: boole
       side="bottom"
       align="end"
       class="w-80"
-      trigger={
-        <IconButton
-          label={m.common_more()}
-          size="sm"
-          icon={<Ellipsis />}
-          data-tour="finding-more"
-        />
-      }
+      trigger={<IconButton label={m.common_more()} size="sm" icon={<Ellipsis />} />}
     >
       <Show when={props.everywhere}>
         <MenuItem onSelect={() => allow(shell, props.finding)} data-testid="suppress-allow">
@@ -93,7 +86,6 @@ export function SuppressActions(props: { readonly finding: Finding }) {
               size="sm"
               variant="tertiary"
               icon={<CheckCheck />}
-              data-tour="fine-here"
               title={m.findings_hide_this_one_it_comes()}
               onClick={() => fineHere(shell, props.finding)}
             >

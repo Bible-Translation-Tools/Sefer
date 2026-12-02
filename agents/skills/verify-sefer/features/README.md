@@ -34,14 +34,20 @@ left out.
   network.
 - [Translation Notes](./translation-notes.md): choosing and downloading notes in
   the reference column, notes following the caret. Needs the network.
-- [Find](./find.md): searching the project, and searching the notes beside it.
+- [Find](./find.md): searching the project, and replacing one match per click.
 - [Book names](./book-names.md): every book's names in one dialog, edits, missing
   rows, and the names findings. The fixture is enough except for the manifest
   comparison.
 - [Import from Word or LibreOffice](./import-document.md): a `.docx` or `.odt`
   into the open book, previewed, one Undo. The fixture is enough with a
   generated document.
+- [Settings from the palette](./settings-from-the-palette.md): any setting by
+  typing part of its name, switches, choices, and the rows that open Settings.
+  The fixture is enough.
 
 Not mapped yet: Findings, Key terms (`/terms`), Suggestions, Cloud sync
-(needs a WACS account), import from a folder or zip, the character inventory.
-Add each as it's next verified.
+(needs a WACS account), import from a folder or zip. Add each as it's next
+verified.
+
+- [Chapter labels](./chapter-labels.md): the book's label, numbers only, the dialog's
+  add-a-word, Standardize and the wrong-number repair. The fixture is enough.

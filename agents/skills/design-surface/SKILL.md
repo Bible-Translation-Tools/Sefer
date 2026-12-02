@@ -212,7 +212,7 @@ Screens split by whether they need scripture.
 These need nothing, they are most of what polish touches, and they run anywhere
 including a deployed worker with no filesystem. Mocked data is fine here.
 
-**Data-bearing** — editor, review, inventory, terms. Prefer real text. A
+**Data-bearing** — editor, review, findings, terms. Prefer real text. A
 designer judging line length and density on lorem ipsum produces a layout that
 breaks on long book names, on Greek, and on Hebrew — and this application is
 made of exactly those. The playground (`/project/$slug/playground`) already

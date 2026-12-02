@@ -5,7 +5,6 @@ import { installCommandKeys } from "#app/commands";
 import { m } from "#app/paraglide/messages";
 import { readyShell, useShell, useShellState } from "#app/ProjectContext";
 import { SIDEBAR_WIDTH } from "#app/settings";
-import { TourOutlet } from "#app/tour/TourOutlet";
 import { CommandPalette } from "#app/ui/CommandPalette";
 import { ImportDocumentDialog } from "#app/ui/import/ImportDocumentDialog";
 import { PageDoor, Resizable, Toaster, cx } from "#app/ui/primitives";
@@ -169,9 +168,6 @@ function Chrome() {
             <BookNamesDialog open onOpenChange={ready().setBookNamesOpen} />
           </Show>
         )}
-      </Show>
-      <Show when={shell()}>
-        <TourOutlet />
       </Show>
       <Toaster />
     </div>

@@ -12,7 +12,6 @@ import ChevronUpIcon from "lucide-solid/icons/chevron-up";
 import ChevronsDownIcon from "lucide-solid/icons/chevrons-down";
 import ChevronsUpIcon from "lucide-solid/icons/chevrons-up";
 import CodeIcon from "lucide-solid/icons/code";
-import SquareArrowOutUpRightIcon from "lucide-solid/icons/square-arrow-out-up-right";
 import { Show, createEffect, createMemo, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -129,7 +128,6 @@ export function ExcerptCard(props: ExcerptCardProps) {
   const [book, setBook] = createSignal<EditorBook | undefined>(undefined, {
     name: "excerptBook",
   });
-  const [opening, setOpening] = createSignal(false, { name: "excerptOpening" });
   const [refused, setRefused] = createSignal(false, { name: "excerptRefused" });
   const [at, setAt] = createSignal<number | undefined>(undefined, { name: "excerptCaret" });
   const [point, setPoint] = createSignal<{ x: number; y: number } | undefined>(undefined, {
@@ -426,23 +424,28 @@ export function ExcerptCard(props: ExcerptCardProps) {
         ]
       : [];
 
-  const openAction = (): CardAction | undefined => {
-    if (spec().open.kind === "none") return undefined;
-    return {
-      kind: "icon",
-      id: "open",
-      label: m.excerpts_open_in_editor(),
-      icon: SquareArrowOutUpRightIcon,
-      pressed: opening() ? true : undefined,
-      onPress: () => {
-        setOpening(true);
-        const open = spec().open;
-        const hit = props.excerpt.hits[0];
-        if (open.kind === "editor")
-          open.to(props.excerpt.bookId, hit?.from ?? props.excerpt.span.from, hit?.to);
-        setTimeout(() => setOpening(false), 600);
-      },
-    };
+  const titleText = (): JSX.Element =>
+    spec().title?.(props.excerpt, props.rowKey, props.view) ?? props.excerpt.label;
+  /** Open in the editor: the card's title is the link, not an icon beside it. */
+  const title = (): JSX.Element => {
+    if (spec().open.kind === "none") return titleText();
+    return (
+      <button
+        type="button"
+        data-card-title-link=""
+        title={m.excerpts_open_in_editor()}
+        class="cursor-pointer text-start underline-offset-4 hover:underline focus-visible:underline"
+        onClick={(event) => {
+          event.stopPropagation();
+          const now = spec().open;
+          const hit = props.excerpt.hits[0];
+          if (now.kind === "editor")
+            now.to(props.excerpt.bookId, hit?.from ?? props.excerpt.span.from, hit?.to);
+        }}
+      >
+        {titleText()}
+      </button>
+    );
   };
 
   const teaser = createMemo(
@@ -465,7 +468,7 @@ export function ExcerptCard(props: ExcerptCardProps) {
         current={current()}
         condensed={condensed()}
         onActivate={() => props.spec.onActivate?.(props.excerpt, props.rowKey)}
-        title={spec().title?.(props.excerpt, props.rowKey, props.view) ?? props.excerpt.label}
+        title={title()}
         gone={props.gone}
         info={
           <>
@@ -485,7 +488,6 @@ export function ExcerptCard(props: ExcerptCardProps) {
             ? { kind: "edit", editing: props.editing, onEdit: () => edit(), onDone: done }
             : { kind: "none" }
         }
-        open={openAction()}
         notes={notes()}
         context={
           spec().context.kind !== "steps" ? undefined : (

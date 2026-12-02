@@ -1,4 +1,3 @@
-import { useNavigate, useSearch } from "@tanstack/solid-router";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import * as TextResult from "@wycliffeassociates/sefer-text/result";
 import { Option, Result } from "effect";
@@ -8,7 +7,7 @@ import CircleCheck from "lucide-solid/icons/circle-check";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Wrench from "lucide-solid/icons/wrench";
 import X from "lucide-solid/icons/x";
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
+import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 import type { Excerpt } from "#core/excerpts/excerpts";
@@ -35,6 +34,7 @@ import { findingMessage } from "../rules/labelMessages";
 import { createFindSource } from "../search/findSource";
 import { SearchDialog } from "../search/SearchDialog";
 import { SousSettingsPanel } from "../SousSettingsPanel";
+import { claimSidebar } from "../workspace/sidebarSlot";
 import { codeLabel } from "./findingLabels";
 import {
   createFindingsFeed,
@@ -51,6 +51,7 @@ import {
   type FindingsView,
 } from "./findingsFilter";
 import { FindingsFilters } from "./FindingsFilters";
+import { FindingsSidebar } from "./FindingsSidebar";
 import { SousSentence } from "./SousSentence";
 import { SuppressActions } from "./SuppressActions";
 import { usfmFixLabel } from "./usfmWords";
@@ -86,15 +87,12 @@ const createRunDisclosure = (feed: FindingsFeed): RunDisclosure => {
 const createFindingsPool = (
   shell: Shell,
   filters: FindingsFilterState,
-  pattern: () => number | undefined,
   showingSuppressed: () => boolean,
 ) => {
   const pool = createMemo(
     (): readonly Finding[] => {
       if (shell.project() === undefined) return [];
-      const listed = showingSuppressed() ? shell.suppressedFindings() : shell.findings();
-      const only = pattern();
-      return only === undefined ? listed : listed.filter((finding) => finding.pattern === only);
+      return showingSuppressed() ? shell.suppressedFindings() : shell.findings();
     },
     { name: "findingsPool" },
   );
@@ -491,7 +489,6 @@ function SettingsAside(props: { readonly onClose: () => void }) {
 
 export function FindingsPanel() {
   const shell = useShell();
-  const navigate = useNavigate();
   const filters = createFindingsFilter(shell.services);
   const [settingsOpen, setSettingsOpen] = createSignal(false, { name: "findingsSettingsOpen" });
   const [showingSuppressed, setShowingSuppressed] = createSignal(false, {
@@ -501,27 +498,8 @@ export function FindingsPanel() {
     name: "findingsHiddenCount",
   });
   const source = createFindSource(() => {});
-  const search = useSearch({ from: "/_app/project/$slug/findings" });
 
-  const pattern = (): number | undefined => search().pattern;
-
-  createEffect(
-    () => search().code,
-    (code) => {
-      if (code === undefined) return;
-      // Untracked on purpose: a one-time read, not a dependency (Solid 2: STRICT_READ_UNTRACKED).
-      untrack(() => {
-        filters.update({ codes: [code], books: null });
-      });
-    },
-  );
-
-  const { isStale, summary, shown } = createFindingsPool(
-    shell,
-    filters,
-    pattern,
-    showingSuppressed,
-  );
+  const { isStale, summary, shown } = createFindingsPool(shell, filters, showingSuppressed);
 
   const books = (): readonly BookId[] => shell.project()?.books.map((book) => book.id) ?? [];
 
@@ -544,13 +522,15 @@ export function FindingsPanel() {
 
   const sections: OutlineSpec = {
     rowKey: (group, excerpt) => `${group.bookId}|${excerpt.sid}`,
-    title: m.findings_groups_with_findings(),
-    label: (row) => {
-      const head = feed.head(row.bookId);
-      if (head === undefined) return row.bookId;
-      return head.front ? m.findings_book_front({ book: head.label }) : head.label;
-    },
   };
+
+  let goTo: ((key: string) => void) | undefined;
+  onCleanup(
+    claimSidebar(() => <FindingsSidebar rows={feed.rows()} onGo={(key) => goTo?.(key)} />, {
+      show: m.sidebar_show_results(),
+      hide: m.sidebar_hide_results(),
+    }),
+  );
 
   const card = createFindingsCard(feed, offer, disclosure, isStale);
 
@@ -589,7 +569,7 @@ export function FindingsPanel() {
         }
       />
 
-      <Card class="space-y-2" data-tour="findings-filters">
+      <Card class="space-y-2">
         <div class="flex items-start gap-2">
           <FindingsFilters
             class="min-w-0 flex-1"
@@ -607,25 +587,6 @@ export function FindingsPanel() {
             onClick={() => setSettingsOpen((open) => !open)}
           />
         </div>
-        <Show when={pattern() !== undefined}>
-          <p class="flex flex-wrap items-center gap-2 text-smallest text-on-surface-tertiary">
-            <Badge tone="brand">{m.findings_one_pattern()}</Badge>
-            {m.findings_showing_only_the_sites_of()}
-            <Button
-              size="sm"
-              variant="tertiary"
-              onClick={() =>
-                void navigate({
-                  to: "/project/$slug/findings",
-                  params: { slug: shell.slug() },
-                  search: {},
-                })
-              }
-            >
-              {m.findings_show_every_finding()}
-            </Button>
-          </p>
-        </Show>
       </Card>
 
       <Show when={note() !== ""}>
@@ -655,6 +616,10 @@ export function FindingsPanel() {
             <ExcerptList
               goneLabel={m.findings_resolved()}
               resultsKey={JSON.stringify(filters.filter())}
+              claimsSidebar={false}
+              goTo={(go) => {
+                goTo = go;
+              }}
               groups={feed.groups()}
               views={feed.excerpts.views}
               outline={feed.outline()}

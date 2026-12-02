@@ -9,7 +9,7 @@ One section per service: what it is in plain words, what is wrong or constrained
 1. **Location** — done: every place question goes through Citation, Address and Location over the engine's TOC, and no regex reads a designator. Anchors (for comments) are the next piece, when comments start. See [Location](#location-and-reference) and [the Location chapter](architecture/location.md).
 2. **Git, top to bottom** — the lifecycle pass is built on the `git-lifecycle` branch (2026-09-30): one writer per repository, receive as a fast-forward through the Books, Combine as a decision commit, intake, check on open and send on save. History time travel is next. See [Git](#git).
 3. **One diff and sync model** — after the primitives settle: stop reading every book (the line diff is retired, 2026-09-27), one change classification for History, Review and Cloud. See [Diff](#diff) and the retired Git lifecycle spec (`git log -- planning/01-discussing/diff-and-sync-model-2026-09-23.md`).
-4. **Data safety in Recovery** — done on the review branch (2026-09-28): a journal knows the text it started from by hash, and one subscriber on the canonical edit feed backs up every book. What is left is a damaged journal's valid prefix, and a recovery unit test (a candidate in the testing chapter). See [Recovery](#recovery).
+4. **Autosave** (2026-11-18) replaced the recovery journal: edits reach the file a moment after typing stops, and a version is recorded on purpose. See [Save and Baseline](#save-and-baseline).
 
 ## The graph
 
@@ -48,7 +48,7 @@ flowchart TB
 
 Above core: `packages/editor` (CodeMirror; Book → EditorBook, the funnel, recipes) and `src/platform/{web,tauri,node}` (one Layer per host capability). Above those sits `src/app` (composition, commands, ProjectContext, stores, workflows, UI) with `src/routes`. `src/dev` is the design surface and never ships. [Boundaries](architecture/boundaries.md) is the enforced version of this.
 
-Save ↔ Recovery is one two-way pair: recovery reads the Baseline type, and save optionally asks for Recovery to clear a journal. Resources ↔ Project is the other: the Library describes a folder through `discovery.ts`'s `readProjectMetadata` (so a Resource Container's `manifest.yaml` names it), and discovery decodes through the resources schemas. No file imports back into itself; `pnpm deadcode` checks the cycles.
+Resources ↔ Project is the one two-way pair: the Library describes a folder through `discovery.ts`'s `readProjectMetadata` (so a Resource Container's `manifest.yaml` names it), and discovery decodes through the resources schemas. No file imports back into itself; `pnpm deadcode` checks the cycles.
 
 ---
 
@@ -90,7 +90,7 @@ The port is `effect/FileSystem` used as-is. Implementations: memory (tests, fixt
 
 ### Overview
 
-Schema-validated preferences persisted as JSON through `writeFileAtomic`. Each module registers its own keys and gets a token back; a bad value falls back to its default. Writes go one at a time (a one-permit `Semaphore` across snapshot, save and publish): overlapping `set`s used to each save a file missing the other's key, and opening a project — three keys at once — lost its slug, so a reload found no project. `src/core/host/settings.ts`, `src/app/settings.ts`, the `/project/$slug/settings` route (`/settings` redirects to `/projects`). → [host](architecture/host.md), [shell](architecture/shell.md)
+Schema-validated preferences persisted as JSON through `writeFileAtomic`. Each module registers its own keys and gets a token back; a bad value falls back to its default. Writes go one at a time (a one-permit `Semaphore` across snapshot, save and publish): overlapping `set`s used to each save a file missing the other's key, and opening a project — three keys at once — lost its slug, so a reload found no project. `src/core/host/settings.ts`, `src/app/settings.ts`, the `/project/$slug/settings` route, and `/settings` with no project open (one page, `src/app/ui/settings/SettingsPage.tsx`). Every setting on the page is also a command in the palette, generated from the same registry, so a person can change one by typing its name and the two can never list different settings. → [host](architecture/host.md), [shell](architecture/shell.md)
 
 ### Constraints and known bugs
 
@@ -187,7 +187,7 @@ The pinned Scripture Kitchen WASM build (tagged git dependency, v0.1.15). Onion 
 
 ### Overview
 
-Sefer's whole-project consumer of Galley. It analyses every book when a project opens and re-analyses on a debounce. It holds the cross-book results, reference texts and the character inventory, each stamped for freshness. `rejudge()` is the door for a settings change: it marks every book stale and lets the one debounced pass republish, keeping the old publication until that one replaces it, so Findings dims rather than empties (`findingsPending`). References (the project's source) register on project open, and again when Copied source words is turned on. The Sous half of the findings is converted a book at a time, only when something asks (`crossBookOf`, `corpusReader`), and `findingTotals()` counts without converting, so a keystroke's publication no longer builds every finding in the project. `src/core/analysis/projectAnalysis.ts`. → [findings](architecture/findings.md), [inventory](architecture/inventory.md)
+Sefer's whole-project consumer of Galley. It analyses every book when a project opens and re-analyses on a debounce. It holds the cross-book results and reference texts, each stamped for freshness. `rejudge()` is the door for a settings change: it marks every book stale and lets the one debounced pass republish, keeping the old publication until that one replaces it, so Findings dims rather than empties (`findingsPending`). References (the project's source) register on project open, and again when Copied source words is turned on. The Sous half of the findings is converted a book at a time, only when something asks (`crossBookOf`, `corpusReader`), and `findingTotals()` counts without converting, so a keystroke's publication no longer builds every finding in the project. `src/core/analysis/projectAnalysis.ts`. → [findings](architecture/findings.md)
 
 ### Constraints and known bugs
 
@@ -239,7 +239,7 @@ A folder of books, with discovery (including RC `manifest.yaml` and Burrito meta
 
 What a typed place means and where a place is in one text. The answers are galley's (kitchen 0.1.21): `Citations` reads what was typed, `resolve` and `addressAt` (bound onto each `Analysis`, `packages/text/src/engine/places.ts`) place an Address, and `formatReference`/`showReference` spell one. `packages/text/src/location`: `address.ts` (the Address union and `Resolution`, types and constructors), `toc.ts` (the TOC rows as values); stepping is `Analysis.units`, galley's `places`, `bookName.ts` (what Sefer calls a book: the project's name, the book's heading, then canon's; the book table itself is the kitchen's `./canon`). `packages/text/src/engine/location.ts` adapts the engine's dish TOC into a `TocView`. `src/app/location.ts` is the per-project piece the shell exposes as `shell.location`: the `Citations` memo, the held books, and the display rule (the project's own book name, English otherwise). → [location](architecture/location.md)
 
-On it today: the palette, the sidebar's filter (`shell.location.books` for every book the words could mean, `read` for the chapter) and its chapter tiles (the engine's TOC from the held analysis, never a scan of the text), `showReference` (found / missing with its chapter / ambiguous, each reported), the inventory's site labels, the Key terms source card (Library's text through the engine), the sync plan's chapter rows, Search's hit Addresses (`addressAt` over an analysis the caller supplies), and Excerpts: each card's Address and label, and Key terms' and Find-in-references' mapping onto the project (`refOccurrences`, through `resolve`).
+On it today: the palette, the sidebar's filter (`shell.location.books` for every book the words could mean, `read` for the chapter) and its chapter tiles (the engine's TOC from the held analysis, never a scan of the text), `showReference` (found / missing with its chapter / ambiguous, each reported), the Key terms source card (Library's text through the engine), the sync plan's chapter rows, Search's hit Addresses (`addressAt` over an analysis the caller supplies), and Excerpts: each card's Address and label, and Key terms' and Find-in-references' mapping onto the project (`refOccurrences`, through `resolve`).
 
 ### Constraints and known bugs
 
@@ -312,15 +312,14 @@ One command across several books, with one history event per book and an undo th
 
 # Proofreading
 
-## Findings (with Inventory)
+## Findings
 
 ### Overview
 
-One `Finding` shape over engine diagnostics and project checks, with a semantic id and two stamps. Filters, the `/findings` panel, inline lint in the editor (marks, a hover popover with the fix, a left-edge mark per row for scanning, and a verse number's findings in its menu), and the `/inventory` character page. `src/core/findings`. → [findings](architecture/findings.md), [inventory](architecture/inventory.md)
+One `Finding` shape over engine diagnostics and project checks, with a semantic id and two stamps. Filters, the `/findings` panel (its sidebar the project's book picker, filtered to the books and chapters with findings), and inline lint in the editor (marks, a hover popover with the fix, a left-edge mark per row for scanning, and a verse number's findings in its menu). The Characters page (`/inventory`) was removed 2026-12-01. `src/core/findings`. → [findings](architecture/findings.md)
 
 ### Constraints and known bugs
 
-- The inventory only lists characters the engine made a claim about; it waits on the Sous census.
 - Suppressions (2026-10-20, branch `suppressions`): Fine here, Always allow and Turn off on a Sous finding, kept per device in `.sefer/sous-chef-suppressions.json` by kitchen's identities and left out of the list, the squiggles and the counts. Lint findings cannot be suppressed until kitchen ask 15. → [findings](architecture/findings.md#suppressions-this-is-fine)
 - A Sous finding's message is kitchen's descriptor rendered through its English ICU catalog (`src/core/findings/messages.ts`, `intl-messageformat`, locale `en`), the first time it is read. Onion's messages are still the engine's catalogue strings, and there is no second language yet.
 
@@ -355,7 +354,7 @@ Offered repairs applied through the Book, with a triple staleness check. Engine 
 
 ### Overview
 
-Project find over the reading text, in JavaScript over the engine's mask map (`findInReading`). Literal or regex, case and whole-word switches, stamped hits, and reference-project hits drawn beside the verse. Replace all sits behind the Advanced setting `find.enableReplaceAll`. Reference material is searched through its kind's own haystack (`findInDocuments` over a handle's `documents`): Find's "Search Translation Notes" switch, scope `helps`, joins each note to your verse's card with the note beside it (2026-10-12). `src/core/search`, the `/find` route. A query needs two characters (`longEnough`), except a single non-letter glyph such as "—", which searches. Search is a module, so other screens ask it in place: `SearchDialog` (`src/app/ui/search`) is Findings' magnifying glass, showing kitchen's queries for a Sous finding (`Finding.comparison`) one column per purpose, literals through the engine's `findAll` and regexes over the verse-text reading. → [search](architecture/search.md)
+Project find over the reading text, in JavaScript over the engine's mask map (`findInReading`). Literal or regex (the regex switch shows only in tech and project manager mode), case and whole-word switches, stamped hits, and reference-project hits drawn beside the verse. No Replace all: nothing changes that the person did not click on. A replace term on `/find` gives each result card its own Replace, one match per click, and the Cmd+F box replaces its current match the same way. Translation Notes are not searched: the "Search Translation Notes" switch was removed (2026-12-01). `src/core/search`, the `/find` route. A query needs two characters (`longEnough`), except a single non-letter glyph such as "—", which searches. Search is a module, so other screens ask it in place: `SearchDialog` (`src/app/ui/search`) is Findings' magnifying glass, showing where a Sous finding's form occurs (`Finding.comparison`), beside what it should read when the finding has an alternative, literals through the engine's `findAll` and regexes over the verse-text reading. → [search](architecture/search.md)
 
 ### Constraints and known bugs
 
@@ -368,7 +367,7 @@ Project find over the reading text, in JavaScript over the engine's mask map (`f
 ### Ideas / future
 
 - **Find's toggles in the URL.** `regex`, `case`, `word` and `markup` search params seeded into the toggles, plus Unicode for a pattern (a `unicode` param, or try `u` and fall back when it will not compile). About 30 lines; any Find becomes linkable and each `SearchDialog` column gets "Open in Find" back.
-- **Only offer a comparison where both sides are worth reading.** A casing finding that "appears only here" gives a Here column of the one verse already on screen and a Usually column of hundreds of ordinary spellings, which says nothing the sentence did not. Either filter casing out in `comparisonOf`, or hide the button for any lane when the here count is one; the second would also hide a one-off swapped pair, where the usual list may still help.
+- **Only offer a comparison that says more than the sentence.** A finding with no alternative whose form occurs only here opens a dialog of the one verse already on screen. Hide the magnifying glass when the `this` count is one and there is no `alternative`.
 
 ## Excerpts
 
@@ -385,7 +384,7 @@ The multibuffer shared by Find, Key terms and Findings: occurrences grouped by T
 - Opening a big project and searching at once is slow (13 s first results measured) because the project's background analysis holds the thread; the cards are not the cost there.
 - The context setting is read when a list opens; changing it does not move an open list.
 - Every excerpt reader should follow the global Regular/USFM mode unless a card is explicitly flipped to USFM; not yet checked across Find, Key terms and Findings (noted 2026-09-30).
-- **`lock-designators` holds nothing in USFM mode** (found 2026-10-08). Every keystroke guard returns early when the surface is not visual (`isVisual` in `deletion.ts`, `sealed.ts`, `input.ts`): USFM mode is the raw markup, all of it direct. So the one place the registry comment names it — `editorPolicy("usfm", "lock-designators")` — would not keep a designator: a headless Backspace takes `\v 5`'s delimiter and then the `5`. Nothing uses that pairing today (drafting is an unwired stub); when drafting is built, immortal cells need judging in USFM mode too.
+- **`lock-designators` holds nothing in USFM mode** (found 2026-10-08). Every keystroke guard returns early when the surface is not visual (`isVisual` in `deletion.ts`, `sealed.ts`, `input.ts`): USFM mode is the raw markup, all of it direct. So the one place the registry comment names it — `editorPolicy("usfm", "lock-designators")` — would not keep a designator: a headless Backspace takes `\v 5`'s delimiter and then the `5`. Nothing uses that pairing today (nothing drafts yet); when drafting is built, immortal cells need judging in USFM mode too.
 - Widening is off at a verse marker: in `rates—\v 19 |the`, Backspace deletes the `9` rather than the space, and selecting from the `9` to the `t` deletes the whole `19` (noted 2026-09-30).
 - A card with condensing (Key terms) keeps every card's body mounted and opens or closes it by a CSS row transition, so the card closing and the card opening move in the same frames and nothing is remounted; the condensed line is the engine's verse text of the card's own unit (`verseTextOf`, `readerMask(text, "verseText")`).
 
@@ -442,38 +441,21 @@ The one compare screen, `/review`. Both sides are pickers over a `CompareSource`
 
 ### Overview
 
-**Only Save writes a book to disk.** Everything else is a journal of the dirty buffer, so the app is not constantly writing files the way Zed or VS Code do, which would fight with Git. The SaveCoordinator does snapshot-bound writes with a per-path lock, a receipt and a Baseline, and `dirty` is decided by revision and hash. `src/core/save`. → [review §4](architecture/review.md)
+**Autosave writes the file; a version is recorded on purpose** (2026-11-18, reversing explicit-only save). `Autosave` follows each project's edits and writes the book through the SaveCoordinator 1.5 s after typing stops (at most every 5 s), and at once on blur, a hidden page, a desktop window's close and a project's close. The coordinator does per-path-serialised atomic writes and keeps two baselines per book: what the file holds (`unwritten`, outside changes) and the last recorded version, local HEAD (`dirty`, Review's left side, the changes panel). Sync and recording stand autosave aside with `hold`. Review is required only when content comes in or goes out. `src/core/save`. → [review §4](architecture/review.md)
 
 ### Constraints and known bugs
 
-- `externalChanges`/`resolve` exist but nothing calls them, and Web has no `watch`. Something changing a file under OPFS or the sandbox mid-session is unlikely, but not impossible.
-- There is no disk-identity check at save time.
+- Autosave reads each file before it writes it and refuses a book whose file is not what Sefer last wrote (changed or removed outside Sefer: Dropbox, a git tool). The book then waits; a toast offers **Keep mine**, and reopening the project takes the file. Not driven: nothing on the Web writes OPFS behind Sefer. The watcher (`externalChanges`) is still not wired, and Web has no `watch`.
 - Partial `saveAll` failures have no user-facing report.
-- Baselines are keyed by book, not project: `forget()` on close (2026-10-07) is what keeps one project's text from judging the next. The seats in `services.ts` are keyed the same way and not cleared — harmless while callers only ask for the open project's books. A hot reload under an open project rebuilds the coordinator empty, and Review against the file then says "No differences" until the project is reopened.
+- A burrito's `metadata.json` rides into a version through the receipts' `also`, remembered per book for this session; a book autosaved in an earlier session and recorded now leaves the metadata out of that commit (it stays changed in the folder).
+- Opening a git project asks `git.status` once and reads HEAD's blob for each book whose file differs, to set its recorded version. Not measured on a big Web project.
+- Baselines are keyed by book, not project: `forget()` on close is what keeps one project's text from judging the next. A hot reload under an open project rebuilds the coordinator empty, and Review then says "No differences" until the project is reopened.
+- Journals older builds wrote stay in `appData/journals`; nothing reads or deletes them. Work in one at upgrade time is not offered back.
+- Not driven on desktop yet (the close hook, `core:window:allow-destroy`, the rewritten smoke claim).
 
 ### Ideas / future
 
-- If external change proves real: a conflict prompt (keep mine / take disk / compare).
-
-## Recovery
-
-### Overview
-
-A JSONL journal of edits to the dirty buffer, debounced and compacted. On open, `pendingOnOpen` checks against disk and a banner offers Restore all / Discard all. It is the only automatic write. `src/core/recovery`, `app/ui/recovery`. → [recovery](architecture/recovery.md)
-
-### Constraints and known bugs
-
-- **Data safety:**
-  - Fixed 2026-09-28 (review branch): journalling followed the editor's focus, so a book edited only through a card, a Review take or a trusted apply was never backed up, and a book visited twice was journalled twice. Recovery is now mounted once on `Project.edits`, the canonical edit feed, keyed by the book's path, and checks text by hash: a journal records the hash it started from, a flush that finds the text back at the file clears it, a save trims it and clears the set-aside ones, and restore compares hashes, not revisions.
-  - One bad or truncated line marks the whole journal `Corrupt`, and it is skipped silently. So is an unknown version.
-  - On desktop the journal works end to end (driven, 2026-10-13): an edit reaches `<appData>/journals/<project path>/<book>.jsonl` (`<appData>/<project path>/…` before 2026-10-13) and not the book file, Record a version writes the file and a commit, and after the app is killed the relaunch offers "Unsaved work from your last session" and Restore all puts the edit back. Finding the journals walked all of app data on desktop (every project's `.git`, the Library's Translation Notes): 7.3 s awake and 170–354 s asleep for `journal.offer` with nothing to offer; skipping the projects and the Library made it 47–75 ms, and journals now have their own folder, so there is nothing to skip.
-  - A journal written before hashes (no `base`) still uses the old length and last-insert check at open and the stamp check at restore.
-- No retention cap, no quota response, and no flush on `pagehide` (up to 500 ms of edits lost on a tab close).
-- Journals have their own folder, `appData/journals`, since 2026-10-13 (approved by Will after a review), found by one plain listing. The old place, the top of app data, is not read (no migration, Will, 2026-10-13): a journal an older build left there is not offered. Measured before that read was dropped, on an unattended machine (HID idle about 40 min): `journal.offer` 0.67–0.84 s with one to three candidates, against 0.66 s for the previous build; round 2's awake figure was 47–75 ms.
-
-### Ideas / future
-
-- Recover the valid prefix of a damaged journal and say so. (The hash at the head of each journal is done.)
+- A daily automatic version, if someone asks to see a day's work (MEL floated it).
 
 ## Git
 
@@ -522,7 +504,7 @@ Clone (the newest version only unless the caller asks for all; desktop backfills
 
 ### Overview
 
-The app bar's cloud popover (state, clocks, the one right move, sign in and out, publish, how your suggestion stands), Settings' Cloud section (account, shared project, how you work — together in the shared project or in your own copy — and the per-project switches), and the Suggestions tab for editors. `/cloud` was deleted on 2026-10-06. It reads the two clocks and sorts the project into one of ten states, plans what a Receive would change from change facts and one overlap policy, receives by fast-forward, and Combines as one decision commit; a contested book is settled in Review against the shared project. The check on open and send on save run per project, on by default. Scripture text is never merged automatically. A project from Writer also checks the Writer projects its books follow, after the shared project, and offers their work in the popover and Review. One reading for the whole application (`syncWatch`) feeds the app bar's cloud and its popover, `/cloud`, Review's sync line and Save's receipt; counts are verses and books, never versions. `src/core/sync`, `app/ui/cloud`. → [sync](architecture/sync.md)
+The app bar's cloud popover (state, clocks, the one right move, sign in and out, publish, how your suggestion stands), Settings' Cloud section (account, shared project, how you work — together in the shared project or in your own copy — and the per-project switches), and the Suggestions tab for editors. `/cloud` was deleted on 2026-10-06. It reads the two clocks and sorts the project into one of eleven states, plans what a Receive would change from change facts and one overlap policy, receives by fast-forward, and Combines as one decision commit; a contested book is settled in Review against the shared project. The check on open and send on save run per project, on by default. Scripture text is never merged automatically. A project from Writer also checks the Writer projects its books follow, after the shared project, and offers their work in the popover and Review. One reading for the whole application (`syncWatch`) feeds the app bar's cloud and its popover, `/cloud`, Review's sync line and Save's receipt; counts are verses and books, never versions. `src/core/sync`, `app/ui/cloud`. → [sync](architecture/sync.md)
 
 ### Constraints and known bugs
 
@@ -557,7 +539,7 @@ Browsing the online catalogue on the projects page: the Language API's GraphQL e
 
 ### Overview
 
-Staged, validated import with provenance (`stage` → `classify` → `commit`, `.sefer/provenance.json`, `via` zip or folder; a clone appends a `remote` record, `src/core/project/provenance.ts`). Every arrival then writes its projects-index row at once, `from` and `remotes` included; a project download of a repository a project here already tracks stops and offers that one (`AlreadyHeld`), and any other goes into a free folder, so two owners' same-named repositories no longer collide on git's "origin already exists" (fixed 2026-10-23). Web intake takes a folder or a zip. `src/core/resources/import.ts`, `platform/web/intake.ts`, `ImportHub.tsx`. → [resources](architecture/resources.md), [landing](architecture/landing.md)
+Staged, validated import with provenance (`stage` → `classify` → `commit`, `.sefer/provenance.json`, `via` zip or folder; a clone appends a `remote` record, `src/core/project/provenance.ts`). Every arrival then writes its projects-index row at once, `from` and `remotes` included; a project download of a repository a project here already tracks stops and offers that one (`AlreadyHeld`), and any other goes into a free folder, so two owners' same-named repositories no longer collide on git's "origin already exists" (fixed 2026-10-23). Web intake takes a folder or a zip. A Word or LibreOffice document can also come into a book, and a book can go back out to Word in the same styles, so a translator who drafts or checks in Word can go round and back without the markup being guessed. `src/core/resources/import.ts`, `platform/web/intake.ts`, `ImportHub.tsx`. → [resources](architecture/resources.md), [landing](architecture/landing.md)
 
 ### Constraints and known bugs
 
@@ -575,7 +557,7 @@ Staged, validated import with provenance (`stage` → `classify` → `commit`, `
 
 Every text this device can read beside a project, and which one a project reads. A copy cloned for the Library (a WACS gateway row, or a source text a project declares) lives in `<appData>/library/<owner>/<repo>`, outside the projects folder, so "Your projects" never lists it; its row records the URL it came from and the commit it holds. A project's declared source texts (Burrito `relationships`, RC `source`, Writer `source_translations`, read by bento into `Manifest.sources`; resolved by `relationships.ts`) are what `resolve(projectRoot, "source")` answers with when nobody picked one. A pick is this device's memory of one project, kept with the project as `referencePicks` in its `.sefer/project.json` (one merging writer, `core/project/projectState.ts`); picks an older build kept in `library.json` move there when the project is next read. The reference column shows one text at a time, straight on the page, under one split dropdown: languages on the left (on this device A–Z, then to download), everything in the language on show on the right — Bibles are WA-Catalog ULBs in the official gateway languages only (the PO, 2026-10-22), from the Language API, English first when the project declares none, downloaded on choosing through `arrival.sourceTextCopy` into the Library, never fetched unasked. A declared text that is missing is offered for download, and the editor's "Show reference" is the one way to show or hide the column. Downloaded Translation Notes are removed from the right half ("Remove Translation Notes from this device"). Gateway languages are listed on the projects page only with Settings → Advanced → `projects.showGateways` (PR #6, 2026-10-08). "Edit as your own project" moves a copy into the projects folder, from Settings' "Source texts on this device". A row also says what the resource HOLDS — `content` (`usfm | tn | …`, closed) and the one reader that parses it — from `recognize`, which reads decoded metadata only and refuses a kind with no reader; the kind table (`src/app/kinds/table.ts`) and the renderer registry (`src/app/ui/kinds/registry.tsx`) are the only two that read it, and everything between asks a `ResourceHandle` for a slot. `src/core/resources/library.ts`, `kinds/`, `relationships.ts`, `src/app/arrival.ts`, `src/app/kinds/`, `ReferenceColumn.tsx`, `ReferencePane.tsx`, `ui/kinds/`. → [resources](architecture/resources.md); adding a kind: [adding a resource kind](architecture/resource-kinds.md)
 
-**Built (2026-10-12): Translation Notes, read-only.** WA's `en_tn` is the first kind beside scripture. Downloaded from the reference column's menu only (Reference material › Translation Notes; the projects page lists none since 2026-10-15), from the production Language API's list of `WA-Catalog` TN repositories, one per language (34), read from production on every channel because dev's has no English, with a progress toast that moves the whole way. On the Web it is a newest-only clone into memory, kept as one pack per book (13.2–13.9 s from WACS onto OPFS); on desktop an ordinary clone indexed on first read. Drawn as the notes for `shell.place()` beside the editor; searched by Find's "Search Translation Notes"; removable from the same menu section (each held copy listed with **Remove**; a held language is not offered again); walked through by the Translation Notes tutorial. Each copy records its upstream URL and commit (`Resource.upstream`, and the commit in each Web pack), so an update check needs nothing new on disk ([resources](architecture/resources.md), "Provenance and updates").
+**Built (2026-10-12): Translation Notes, read-only.** WA's `en_tn` is the first kind beside scripture. Downloaded from the reference column's menu only (Reference material › Translation Notes; the projects page lists none since 2026-10-15), from the production Language API's list of `WA-Catalog` TN repositories, one per language (34), read from production on every channel because dev's has no English, with a progress toast that moves the whole way. On the Web it is a newest-only clone into memory, kept as one pack per book (13.2–13.9 s from WACS onto OPFS); on desktop an ordinary clone indexed on first read. Drawn as the notes for `shell.place()` beside the editor, read rather than searched (Find's notes search went on 2026-12-01); removable from the same menu section (each held copy listed with **Remove**; a held language is not offered again). Each copy records its upstream URL and commit (`Resource.upstream`, and the commit in each Web pack), so an update check needs nothing new on disk ([resources](architecture/resources.md), "Provenance and updates").
 
 ### Constraints and known bugs
 
@@ -585,7 +567,7 @@ Every text this device can read beside a project, and which one a project reads.
 - Notes follow the caret, not the scroll. Picking notes replaces the scripture pane while chosen, and which text is shown is not remembered when the project reopens.
 - Remove on the projects page does not release a handle a project already has open until that project closes.
 - No Web button adds a picked folder or zip of notes; desktop's `Library.add(folder)` recognises one but was not run in the app.
-- On desktop (driven over WebDriver, 2026-10-12 and 13): Download, the notes following the caret, Find's Search Translation Notes, Remove and the Translation Notes tutorial all work. Measured with the display awake on 2026-10-13: the download is 29–35 s (a shallow clone, 29,300 files) with live progress ("Receiving objects", "Checking out files"), then about four minutes of "Packing <book>: book N of 66" while every book's pack is built in place; after that Psalms' notes answer in 0.25 s, 1.3 s for a book whose pack has to be built, and the Bisa Bible's first notes search in 2–3 s (it was 39.8 s, 12.3 s and about seven minutes before the `FolderTree` commands and indexing at download; round 1's 287 s download and minutes-long reads were mostly the asleep display and App Nap). While indexing runs the row already offers Remove, and a Remove then would race the pack writes (not guarded).
+- On desktop (driven over WebDriver, 2026-10-12 and 13): Download, the notes following the caret, Find's Search Translation Notes (since removed) and Remove all work. Measured with the display awake on 2026-10-13: the download is 29–35 s (a shallow clone, 29,300 files) with live progress ("Receiving objects", "Checking out files"), then about four minutes of "Packing <book>: book N of 66" while every book's pack is built in place; after that Psalms' notes answer in 0.25 s, 1.3 s for a book whose pack has to be built, and the Bisa Bible's first notes search (since removed) in 2–3 s (it was 39.8 s, 12.3 s and about seven minutes before the `FolderTree` commands and indexing at download; round 1's 287 s download and minutes-long reads were mostly the asleep display and App Nap). While indexing runs the row already offers Remove, and a Remove then would race the pack writes (not guarded).
 - A copy is the repository's newest version. A project that lists `24-02` gets `24-07` when that is newest, and the toast says so; checking out an older listed version is not built (Burrito `revision` holds the listed version, not a commit, so nothing records which commit was meant).
 - Source texts are pulled on arrival (download, import, clone, assembly), not on open: a project that arrived before 2026-10-06 shows its declared text as missing until Download is pressed.
 - Gateway texts downloaded before 2026-10-06 stay in the projects folder (ruled: they are not moved).
@@ -691,20 +673,6 @@ Tailwind over semantic tokens, a primitives inventory, and corvu only inside `pr
 ### Ideas / future
 
 - The guide as a Library resource.
-
-## Drafting
-
-### Overview
-
-Not built. `src/app/workflows/drafting.ts` is an unwired stub (`Effect.die`) sketching a "drafting job": pick the source text from the Library, choose books and chapters, and draft each chunk through the funnel, with progress read from the census.
-
-### Constraints and known bugs
-
-- It waits on Location and on a form design that has not been settled.
-
-### Ideas / future
-
-- The v1 Form / body-editing job, re-audited.
 
 ## Commenting and discussion
 

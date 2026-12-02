@@ -14,7 +14,6 @@ import Rows3 from "lucide-solid/icons/rows-3";
 import Save from "lucide-solid/icons/save";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
-import TypeIcon from "lucide-solid/icons/type";
 import Undo2 from "lucide-solid/icons/undo-2";
 import { For, Show, createSignal } from "solid-js";
 
@@ -24,7 +23,7 @@ import { useShell } from "../../ProjectContext";
 import { SyncChip } from "../cloud/SyncButton";
 import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, SegmentedControl } from "../primitives";
 import { AccountButton } from "./AccountButton";
-import { NetworkChip, SaveStatus } from "./StatusChips";
+import { NetworkChip, SaveButton } from "./StatusChips";
 
 function BarButton(props: {
   readonly label: string;
@@ -132,7 +131,7 @@ function MainMenu() {
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "appBarMenuOpen" });
   const attention = () => shell.findingCounts().errors + shell.findingCounts().warnings;
-  const go = (to: "/project/$slug/inventory" | "/project/$slug/review"): void =>
+  const go = (to: "/project/$slug/review"): void =>
     void navigate({ to, params: { slug: shell.slug() }, search: {} });
 
   return (
@@ -175,7 +174,7 @@ function MainMenu() {
       />
       <MenuSeparator />
       <CommandItem
-        id="book.save"
+        id="book.review"
         testId="menu-save"
         label={m.menu_save_changes()}
         icon={<Save />}
@@ -195,15 +194,6 @@ function MainMenu() {
         onSelect={() => go("/project/$slug/review")}
       >
         {m.common_compare()}
-      </MenuItem>
-      <MenuItem
-        class={MENU_ROW}
-        data-testid="menu-inventory"
-        disabled={shell.project() === undefined}
-        icon={<TypeIcon />}
-        onSelect={() => go("/project/$slug/inventory")}
-      >
-        {m.common_character_inventory()}
       </MenuItem>
       <CommandItem
         id="bookNames.open"
@@ -275,8 +265,7 @@ function ModeControl(props: {
   onChange: (next: Mode) => void;
 }) {
   return (
-    // The id is the line-by-line tour's anchor (tour/tours/lineByLine.ts).
-    <div id="app-mode-control" class="mx-auto w-full max-w-[30rem] max-md:w-auto">
+    <div class="mx-auto w-full max-w-[30rem] max-md:w-auto">
       <SegmentedControl<Mode>
         label={m.workspace_mode()}
         iconsWhenNarrow
@@ -362,7 +351,6 @@ export function AppBar() {
           }
         >
           <SyncChip />
-          <SaveStatus />
         </Show>
       </div>
 
@@ -370,6 +358,7 @@ export function AppBar() {
 
       <div class="flex shrink-0 items-center gap-2">
         <Show when={open()}>
+          <SaveButton />
           <BarButton
             label={m.common_undo()}
             testId="toolbar-undo"

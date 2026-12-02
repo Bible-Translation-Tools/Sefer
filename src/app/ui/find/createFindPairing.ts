@@ -8,43 +8,13 @@ import type * as Search from "#core/search/search";
 
 import type { FindResults } from "./createFindResults";
 import type { FindSources } from "./createFindSources";
-import { fileName, verseKeys, type HelpHit, type Scope } from "./helpers";
+import { fileName, verseKeys, type Scope } from "./helpers";
 
 export interface PairingInputs {
   readonly shell: ReturnType<typeof useShell>;
   readonly scope: () => Scope;
   readonly results: FindResults;
   readonly sources: FindSources;
-}
-
-function createHelpPairing(inputs: PairingInputs) {
-  const { helpHits } = inputs.results;
-
-  const helpReadings = createMemo(
-    (): ReadonlyMap<string, HelpHit> => {
-      const out = new Map<string, HelpHit>();
-      for (const held of helpHits())
-        for (const address of held.hit.addresses)
-          for (const key of verseKeys(address)) if (!out.has(key)) out.set(key, held);
-      return out;
-    },
-    { name: "helpReadings" },
-  );
-
-  return (excerpt: Excerpt): Paired | undefined => {
-    const readings = helpReadings();
-    for (const key of verseKeys(excerpt.address)) {
-      const held = readings.get(key);
-      if (held !== undefined)
-        return {
-          kind: "static",
-          name: held.title,
-          text: held.text,
-          spans: [{ from: held.hit.from, to: held.hit.to }],
-        };
-    }
-    return undefined;
-  };
 }
 
 function createReferencePairing(inputs: PairingInputs) {
@@ -109,11 +79,9 @@ function createReferencePairing(inputs: PairingInputs) {
 export function createFindPairing(inputs: PairingInputs) {
   const { scope, sources } = inputs;
   const { source } = sources;
-  const helpPairedOf = createHelpPairing(inputs);
   const pairedOf = createReferencePairing(inputs);
 
   const feedPairedOf = () => {
-    if (scope() === "helps") return helpPairedOf;
     if (!source.shown()) return undefined;
     return scope() === "reference" ? pairedOf : source.pairedOf;
   };

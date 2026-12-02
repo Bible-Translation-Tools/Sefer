@@ -24,4 +24,4 @@ The same door is how a write lands minimally: `projectSource.apply` takes an `ed
 - `undoPending()` — per affected book, `book.history()?.undo()`. The plain Book has no history, and receipts record stamps rather than the text that was replaced, so they cannot be inverted. The pending record therefore also captures each book's whole text from before the operation and restores it as one whole-text `revert` change — exact, because the offer only stands while the book is untouched, and still on the one write path so subscribers see an ordinary edit.
 - `dismissPending()` and `changed(fn)` — the offer appearing, expiring or being taken is the only thing MultiBook publishes; the UI turns it into a signal at the view seam.
 
-Its users are the project-wide commands in `src/app/commands.ts`: format (`project.format`) and the every-book overlay (`project.overlay`). Find's Replace all walks the books itself.
+Its users are the project-wide commands in `src/app/commands.ts`: format (`project.format`) and the every-book overlay (`project.overlay`). Find has no Replace all; its per-result Replace touches one book at a time.

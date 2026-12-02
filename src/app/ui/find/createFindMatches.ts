@@ -16,7 +16,7 @@ export interface MatchesInputs {
 
 export function createFindMatches(inputs: MatchesInputs) {
   const { scope, results, sources, expect } = inputs;
-  const { hits, referenceHits, helpHits } = results;
+  const { hits, referenceHits } = results;
   const { occurrencesAt } = sources;
   const { expectation, showing } = expect;
 
@@ -32,18 +32,8 @@ export function createFindMatches(inputs: MatchesInputs) {
     { name: "referenceMatches" },
   );
 
-  const helpMatches = createMemo(
-    (): readonly Occurrence[] => {
-      const addresses = helpHits().flatMap(({ hit }) => hit.addresses);
-      if (addresses.length === 0) return [];
-      return occurrencesAt(addresses);
-    },
-    { name: "helpMatches" },
-  );
-
   const feedHits = createMemo(
     (): readonly Occurrence[] => {
-      if (scope() === "helps") return helpMatches();
       if (scope() !== "reference") return hits();
       const split = expectation();
       if (split === undefined) return referenceMatches();

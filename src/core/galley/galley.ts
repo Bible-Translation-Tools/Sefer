@@ -82,21 +82,6 @@ export {
   type SettingKey as SousSettingKey,
   type SousSettingsValues,
 } from "@wycliffeassociates/scripture-kitchen/sous-settings";
-export {
-  OUTER_CLASSES,
-  PATTERN_DIGIT_GLYPH,
-  POOLS,
-} from "@wycliffeassociates/scripture-kitchen/sous-reader";
-export type {
-  CasingForm,
-  Channel,
-  Cluster,
-  ConventionReason,
-  OuterClass,
-  PatternKey,
-  Pool,
-  Usual,
-} from "@wycliffeassociates/scripture-kitchen/sous-reader";
 export type { BookCensus as BookToc } from "@wycliffeassociates/scripture-kitchen/toc-reader";
 export type { MaskMap };
 

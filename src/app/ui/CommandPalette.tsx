@@ -12,30 +12,47 @@ export interface PaletteProps {
   readonly onClose: () => void;
 }
 
+type Commands = ReturnType<typeof availableCommands>;
+
+/** A query or a title as lowercase words, letters and digits of any script. */
+const words = (text: string): readonly string[] =>
+  text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
 interface PaletteListProps {
-  readonly shown: ReturnType<typeof availableCommands>;
+  readonly shown: Commands;
+  /** The `hiddenUntilTyped` commands the query found, listed after the place. */
+  readonly typed: Commands;
   readonly place: { readonly address: Address; readonly label: string } | undefined;
   readonly onChoose: (id: string) => void;
   readonly onGo: () => void;
 }
 
+function CommandRows(props: {
+  readonly commands: Commands;
+  readonly onChoose: (id: string) => void;
+}) {
+  return (
+    <For each={props.commands}>
+      {(command) => (
+        <li>
+          <button
+            type="button"
+            class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-start text-small text-on-surface-primary hover:bg-surface-secondary"
+            onClick={() => props.onChoose(command.id)}
+          >
+            <span>{command.title()}</span>
+            <Show when={command.keys}>{(keys) => <Kbd class="ms-auto">{keys()}</Kbd>}</Show>
+          </button>
+        </li>
+      )}
+    </For>
+  );
+}
+
 function PaletteList(props: PaletteListProps) {
   return (
     <ul class="overflow-auto py-1">
-      <For each={props.shown}>
-        {(command) => (
-          <li>
-            <button
-              type="button"
-              class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-start text-small text-on-surface-primary hover:bg-surface-secondary"
-              onClick={() => props.onChoose(command.id)}
-            >
-              <span>{command.title()}</span>
-              <Show when={command.keys}>{(keys) => <Kbd class="ms-auto">{keys()}</Kbd>}</Show>
-            </button>
-          </li>
-        )}
-      </For>
+      <CommandRows commands={props.shown} onChoose={props.onChoose} />
       <Show when={props.place}>
         {(found) => (
           <li>
@@ -51,7 +68,10 @@ function PaletteList(props: PaletteListProps) {
           </li>
         )}
       </Show>
-      <Show when={props.shown.length === 0 && props.place === undefined}>
+      <CommandRows commands={props.typed} onChoose={props.onChoose} />
+      <Show
+        when={props.shown.length === 0 && props.typed.length === 0 && props.place === undefined}
+      >
         <li class="px-4 py-2 text-small text-on-surface-tertiary">
           {m.palette_no_command_matches()}
         </li>
@@ -77,9 +97,22 @@ export function CommandPalette(props: PaletteProps) {
   );
 
   const shown = () =>
-    availableCommands().filter((command) =>
-      command.title().toLowerCase().includes(query().trim().toLowerCase()),
+    availableCommands().filter(
+      (command) =>
+        command.hiddenUntilTyped !== true &&
+        command.title().toLowerCase().includes(query().trim().toLowerCase()),
     );
+
+  // After the place, so a reference typed is not shadowed by a setting that shares a word.
+  const typed = createMemo(() => {
+    const wanted = words(query());
+    if (wanted.join("").length < 2) return [];
+    return availableCommands().filter((command) => {
+      if (command.hiddenUntilTyped !== true) return false;
+      const held = words([command.title(), ...(command.keywords?.() ?? [])].join(" "));
+      return wanted.every((word) => held.some((candidate) => candidate.startsWith(word)));
+    });
+  });
 
   const place = createMemo(() => {
     if (shown().length > 0) return undefined;
@@ -138,11 +171,19 @@ export function CommandPalette(props: PaletteProps) {
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
               const first = shown()[0];
+              const setting = typed()[0];
               if (first !== undefined) choose(first.id);
-              else go();
+              else if (place() !== undefined) go();
+              else if (setting !== undefined) choose(setting.id);
             }}
           />
-          <PaletteList shown={shown()} place={place()} onChoose={choose} onGo={go} />
+          <PaletteList
+            shown={shown()}
+            typed={typed()}
+            place={place()}
+            onChoose={choose}
+            onGo={go}
+          />
         </div>
       </div>
     </Show>

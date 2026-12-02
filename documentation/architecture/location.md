@@ -89,7 +89,7 @@ The `Citations` and the held books are memos over the project, its metadata and 
 
 - The **palette** and the **sidebar filter** read Citations; the sidebar's chapter tiles for a book that is not open come from that book's held analysis TOC.
 - **`showReference`** resolves after focusing the book, and says so when a verse is missing (falling back to the chapter) or ambiguous.
-- **Findings** and the **character inventory** label a site with `addressAt`, only when the stamp matches. A suppression names its verse by the unit's start, so a site in a heading belongs to the verse the heading introduces.
+- **Findings** label a site with `addressAt`, only when the stamp matches. A suppression names its verse by the unit's start, so a site in a heading belongs to the verse the heading introduces.
 - **Key terms**: the source card reads a bound resource's book through Library, analyses it, and resolves the verse, skipping the `\v N` label by the TOC's label end.
 - The **sync plan** splits each revision of a book by the engine's chapter rows.
 - **Search**: a hit's Address is `addressAt` over an analysis the CALLER supplies (`analysisOf`), and only when it describes exactly the scanned text; with none, the hit has no Address and there is no fallback scanner. Search stays synchronous and pure. See [search](search.md).

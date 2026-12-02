@@ -208,6 +208,11 @@ export interface CorpusFinding {
   readonly code: string;
   readonly severity: "error" | "warning" | "info";
   readonly message: string;
+  /**
+   * The popup's sentence as the host draws it (marks it quotes as keycaps,
+   * say); `message` as plain text when left out.
+   */
+  readonly renderMessage?: () => Node;
   readonly from: number;
   readonly to: number;
   readonly stamp: SourceStamp;
@@ -348,6 +353,7 @@ function corpusDiagnostics(
       source: `${f.producer ?? "sous"}/${f.code}`,
       markClass: SEVERITY_CLASS[f.severity] ?? "usfm-lint-info",
       message: f.message,
+      ...(f.renderMessage === undefined ? {} : { renderMessage: f.renderMessage }),
       actions: f.actions?.map((action) => ({
         name: action.name,
         apply: () => action.run(),

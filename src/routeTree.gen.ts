@@ -23,7 +23,6 @@ import { Route as AppProjectSlugIndexRouteImport } from './routes/_app/project/$
 import { Route as AppProjectSlugFindRouteImport } from './routes/_app/project/$slug/find'
 import { Route as AppProjectSlugFindingsRouteImport } from './routes/_app/project/$slug/findings'
 import { Route as AppProjectSlugHistoryRouteImport } from './routes/_app/project/$slug/history'
-import { Route as AppProjectSlugInventoryRouteImport } from './routes/_app/project/$slug/inventory'
 import { Route as AppProjectSlugPlaygroundRouteImport } from './routes/_app/project/$slug/playground'
 import { Route as AppProjectSlugReviewRouteImport } from './routes/_app/project/$slug/review'
 import { Route as AppProjectSlugSettingsRouteImport } from './routes/_app/project/$slug/settings'
@@ -102,11 +101,6 @@ const AppProjectSlugHistoryRoute = AppProjectSlugHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => AppProjectSlugRoute,
 } as any)
-const AppProjectSlugInventoryRoute = AppProjectSlugInventoryRouteImport.update({
-  id: '/inventory',
-  path: '/inventory',
-  getParentRoute: () => AppProjectSlugRoute,
-} as any)
 const AppProjectSlugPlaygroundRoute =
   AppProjectSlugPlaygroundRouteImport.update({
     id: '/playground',
@@ -158,7 +152,6 @@ export interface FileRoutesByFullPath {
   '/project/$slug/find': typeof AppProjectSlugFindRoute
   '/project/$slug/findings': typeof AppProjectSlugFindingsRoute
   '/project/$slug/history': typeof AppProjectSlugHistoryRoute
-  '/project/$slug/inventory': typeof AppProjectSlugInventoryRoute
   '/project/$slug/playground': typeof AppProjectSlugPlaygroundRoute
   '/project/$slug/review': typeof AppProjectSlugReviewRoute
   '/project/$slug/settings': typeof AppProjectSlugSettingsRoute
@@ -180,7 +173,6 @@ export interface FileRoutesByTo {
   '/project/$slug/find': typeof AppProjectSlugFindRoute
   '/project/$slug/findings': typeof AppProjectSlugFindingsRoute
   '/project/$slug/history': typeof AppProjectSlugHistoryRoute
-  '/project/$slug/inventory': typeof AppProjectSlugInventoryRoute
   '/project/$slug/playground': typeof AppProjectSlugPlaygroundRoute
   '/project/$slug/review': typeof AppProjectSlugReviewRoute
   '/project/$slug/settings': typeof AppProjectSlugSettingsRoute
@@ -205,7 +197,6 @@ export interface FileRoutesById {
   '/_app/project/$slug/find': typeof AppProjectSlugFindRoute
   '/_app/project/$slug/findings': typeof AppProjectSlugFindingsRoute
   '/_app/project/$slug/history': typeof AppProjectSlugHistoryRoute
-  '/_app/project/$slug/inventory': typeof AppProjectSlugInventoryRoute
   '/_app/project/$slug/playground': typeof AppProjectSlugPlaygroundRoute
   '/_app/project/$slug/review': typeof AppProjectSlugReviewRoute
   '/_app/project/$slug/settings': typeof AppProjectSlugSettingsRoute
@@ -230,7 +221,6 @@ export interface FileRouteTypes {
     | '/project/$slug/find'
     | '/project/$slug/findings'
     | '/project/$slug/history'
-    | '/project/$slug/inventory'
     | '/project/$slug/playground'
     | '/project/$slug/review'
     | '/project/$slug/settings'
@@ -252,7 +242,6 @@ export interface FileRouteTypes {
     | '/project/$slug/find'
     | '/project/$slug/findings'
     | '/project/$slug/history'
-    | '/project/$slug/inventory'
     | '/project/$slug/playground'
     | '/project/$slug/review'
     | '/project/$slug/settings'
@@ -276,7 +265,6 @@ export interface FileRouteTypes {
     | '/_app/project/$slug/find'
     | '/_app/project/$slug/findings'
     | '/_app/project/$slug/history'
-    | '/_app/project/$slug/inventory'
     | '/_app/project/$slug/playground'
     | '/_app/project/$slug/review'
     | '/_app/project/$slug/settings'
@@ -392,13 +380,6 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof AppProjectSlugHistoryRouteImport
       parentRoute: typeof AppProjectSlugRoute
     }
-    '/_app/project/$slug/inventory': {
-      id: '/_app/project/$slug/inventory'
-      path: '/inventory'
-      fullPath: '/project/$slug/inventory'
-      preLoaderRoute: typeof AppProjectSlugInventoryRouteImport
-      parentRoute: typeof AppProjectSlugRoute
-    }
     '/_app/project/$slug/playground': {
       id: '/_app/project/$slug/playground'
       path: '/playground'
@@ -455,7 +436,6 @@ interface AppProjectSlugRouteChildren {
   AppProjectSlugFindRoute: typeof AppProjectSlugFindRoute
   AppProjectSlugFindingsRoute: typeof AppProjectSlugFindingsRoute
   AppProjectSlugHistoryRoute: typeof AppProjectSlugHistoryRoute
-  AppProjectSlugInventoryRoute: typeof AppProjectSlugInventoryRoute
   AppProjectSlugPlaygroundRoute: typeof AppProjectSlugPlaygroundRoute
   AppProjectSlugReviewRoute: typeof AppProjectSlugReviewRoute
   AppProjectSlugSettingsRoute: typeof AppProjectSlugSettingsRoute
@@ -469,7 +449,6 @@ const AppProjectSlugRouteChildren: AppProjectSlugRouteChildren = {
   AppProjectSlugFindRoute: AppProjectSlugFindRoute,
   AppProjectSlugFindingsRoute: AppProjectSlugFindingsRoute,
   AppProjectSlugHistoryRoute: AppProjectSlugHistoryRoute,
-  AppProjectSlugInventoryRoute: AppProjectSlugInventoryRoute,
   AppProjectSlugPlaygroundRoute: AppProjectSlugPlaygroundRoute,
   AppProjectSlugReviewRoute: AppProjectSlugReviewRoute,
   AppProjectSlugSettingsRoute: AppProjectSlugSettingsRoute,

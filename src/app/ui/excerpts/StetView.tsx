@@ -503,7 +503,6 @@ export function StetView(props: StetViewProps) {
   return (
     <div
       ref={measure}
-      data-tour="terms-cards"
       class="flex min-h-0 flex-1 gap-4"
       style={
         room() === undefined

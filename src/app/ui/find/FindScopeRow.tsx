@@ -29,7 +29,7 @@ export interface FindScopeRowProps {
 
 function SourceSwitches(props: { readonly row: FindScopeRowProps }) {
   return (
-    <div class="flex items-center gap-3" data-tour="find-reference">
+    <div class="flex items-center gap-3">
       <props.row.sources.source.Picker />
       <Switch
         label={m.find_search_the_source_text()}
@@ -38,20 +38,11 @@ function SourceSwitches(props: { readonly row: FindScopeRowProps }) {
         onChange={(on) => props.row.updateSearch({ scope: on ? "reference" : "project" })}
       />
       <Show when={props.row.scope() === "reference"}>
-        <span data-tour="find-expect-toggle">
+        <span class="flex">
           <Switch
             label={m.find_expect()}
             checked={props.row.expect.expectShown()}
             onChange={props.row.expect.toggleExpect}
-          />
-        </span>
-      </Show>
-      <Show when={props.row.sources.searchable().length > 0}>
-        <span data-tour="find-helps">
-          <Switch
-            label={m.find_search_title({ title: props.row.sources.helpsTitle() })}
-            checked={props.row.scope() === "helps"}
-            onChange={(on) => props.row.updateSearch({ scope: on ? "helps" : "project" })}
           />
         </span>
       </Show>
@@ -62,19 +53,6 @@ function SourceSwitches(props: { readonly row: FindScopeRowProps }) {
 function MatchCounter(props: { readonly row: FindScopeRowProps }) {
   return (
     <div class="ms-auto flex items-center gap-1">
-      <Show
-        when={
-          props.row.scope() === "helps" &&
-          props.row.results.helpHits().length !== props.row.feedHits().length
-        }
-      >
-        <span class="text-smallest tabular-nums text-on-surface-tertiary">
-          {m.find_count_in_title({
-            count: props.row.results.helpHits().length,
-            title: props.row.sources.helpsTitle(),
-          })}
-        </span>
-      </Show>
       <Show
         when={
           props.row.scope() === "reference" &&
@@ -127,7 +105,7 @@ export function FindScopeRow(props: FindScopeRowProps) {
         custom={props.books.custom()}
         onCustom={props.books.setCustom}
         hasFocused={props.books.focusedBook() !== undefined}
-        disabled={props.scope() === "reference" || props.scope() === "helps"}
+        disabled={props.scope() === "reference"}
       />
       <SourceSwitches row={props} />
       <MatchCounter row={props} />

@@ -9,13 +9,13 @@ The shell is the Solid layer above every module: it composes their Layers once, 
 Wiring facts that carry meaning, not taste:
 
 - `run` provides the **application** scope (`runtime.scope`). `openProject` and `ProjectAnalysis.attach` require `Scope`; a per-call `Effect.scoped` would close the project the instant the call returned.
-- `RecoveryLive` is provided **to** `SaveCoordinatorLive` (`Layer.provideMerge`). Save reads Recovery through `serviceOption`, so it only journals when Recovery is in its own context.
+- `AutosaveLive` sits over `SaveCoordinatorLive` (`Layer.provideMerge`) and writes through it. Sync, recording a version and finishing a transfer stand it aside with `Autosave.hold` (core code through `standingAside`, which does nothing when no Autosave is provided).
 - The Save hasher is built with `Layer.unwrap` over `Galley`: the book hash is the engine's, and the hasher is a function that needs the built engine.
 - `Observability` is merged back over the modules (`provideMerge`, not `provide`) because `run` may ask for the ring itself.
 - The `seat` (`src/app/services.ts`) is how a plain Book becomes an `EditorBook`. It records each one it makes, which is how the shell reaches an `EditorBook` from a `Book` port with no type assertion. It gives each book a fresh `galley.memoize()`, and adds the **mountable** half of the editor (`commandsLayer`, `viewLayer()`, `usfmLinter()`, `lintHoverGrace()`, `findingMarks()`, `noteEditing()`) so a view can be constructed straight over `book.state`.
 - Composition **rejects** if the engine will not load. There is no useful Sefer without Galley, and `ShellGate` renders that failure instead of an editor that refuses every parse.
 
-`?fixture=1` composes over the seeded `fixtures/small-nt` memory FileSystem instead of OPFS — the shortest route to a real project on screen. It is honoured in any build that carries the design surface (`__SEFER_DESIGN__`), so the deployed `dev` channel has it too.
+`?fixture=1` composes over the seeded `fixtures/small-nt` memory FileSystem instead of OPFS — the shortest route to a real project on screen. The same FileSystem holds `fixtures/en-ulb-seeded`, the English ULB New Testament with seeded mistakes, as an ordinary project in the projects folder ([fixtures](../../fixtures/README.md)). It is honoured in any build that carries the design surface (`__SEFER_DESIGN__`), so the deployed `dev` channel has it too.
 
 ## State: `src/app/ProjectContext.tsx`
 
@@ -54,7 +54,7 @@ The context carries a stable handle — `useShellState()` (always available) and
 
 **One subscription per book, in `src/app/ui/BookEditor.tsx`, and nowhere else.** That component creates the `EditorView` over `book.state`, routes every transaction through `book.fromView`, and in its `book.changes` callback does three things: writes a stamp signal, hands the editor's own `Analysis` to `ProjectAnalysis.supply` (so a keystroke costs no second wasm call), and calls `shell.changed({ kind: "book.apply", books: [book.id] })`.
 
-`changed` is the one door into the shell's stores (`src/app/shellStores.ts`). Each `ShellEvent` (`src/app/shellEvent.ts`, a closed union) names the books it moved; the coordinator recomputes those books' rows — save state, stamp, undo depth — and a Publication replaces the findings, the census and the inventory. Every derived screen reads a store row, so an edit in one book leaves every other book's readers asleep. No other component subscribes to a Book, and nothing outside that file holds text.
+`changed` is the one door into the shell's stores (`src/app/shellStores.ts`). Each `ShellEvent` (`src/app/shellEvent.ts`, a closed union) names the books it moved; the coordinator recomputes those books' rows — save state, stamp, undo depth — and a Publication replaces the findings and the census. Every derived screen reads a store row, so an edit in one book leaves every other book's readers asleep. No other component subscribes to a Book, and nothing outside that file holds text.
 
 Mode and chapter are dispatched into the canonical state through a compartment. Neither is a document change, so `fromView` ignores them: a projection is presentation and a clip is a view choice.
 
@@ -129,7 +129,7 @@ remounted the editor at the remembered Psalm 2, and its next-frame re-scroll lan
 
 ## The way back: `editor.back`
 
-Every full-page route — findings, history, review, suggestions, find, inventory — replaces the editor
+Every full-page route — findings, history, review, suggestions, find — replaces the editor
 entirely. The way back is `src/app/ui/workspace/BackToEditor.tsx`, in two pieces: `useBackToEditor()`
 is the behaviour, and `<BackToEditor />` is the default UI for it, a `data-testid="back-to-editor"` ×
 button naming the book it returns to, with no position of its own.
@@ -154,10 +154,6 @@ search dialog closes on it), and a full-page screen closes only through its X bu
 `installCommandKeys` skips a binding with no modifier while the reader is typing into an input, a
 text area or a contenteditable — which is what `.cm-content` is, so the editor and the palette's own
 search box are covered by one rule. Every other binding holds Mod, so the rule costs them nothing.
-
-The recovery banner is mounted on the book route as well as the project route, for the same reason:
-unsaved work found on open is the first thing to answer, and the project page is not where an open
-lands.
 
 ## The workspace chrome
 
@@ -203,8 +199,8 @@ the application's Mod-K for an application it is not part of.
   dragging the panel's edge well past its minimum closes it
   (`Resizable.Panel`'s `onCollapse`), keeping the width it had.
 
-  The modes (Refine, Key terms) and the project screens (Character
-  inventory, Compare — which goes to `/project/$slug/review` — and Cloud)
+  The modes (Refine, Key terms) and the project screens (Compare — which
+  goes to `/project/$slug/review` — and Cloud)
   appear only while a project is open: each is something you apply to a
   project, and offering one with nothing open is an affordance that answers
   nothing. The USFM mode is the Toolbar's Mode control, not a tile. Key terms
@@ -228,16 +224,20 @@ the application's Mod-K for an application it is not part of.
   for as long as it is mounted (`claimSidebar` in
   `src/app/ui/workspace/sidebarSlot.ts`; the last claim wins and releasing
   restores the one before), and `ProjectSidebar` is what shows when nobody
-  has. Find, Key terms and Findings claim it through `ExcerptList` for their
-  results outline (`ResultsOutline`): one row per section with its count, and
-  under a book its hits reduced to chapter tiles. On those screens the reader
+  has. Find claims it through `ExcerptList` for its results outline
+  (`ResultsOutline`): one row per section with its count, and under a book its
+  hits reduced to chapter tiles; Key terms draws its own list. Findings claims
+  it with `FindingsSidebar`, which is the project sidebar's own book list
+  (`workspace/BookPicker.tsx`, the books named as the project names them)
+  given only the books and chapters that hold a shown finding, their counts as
+  badges, and tiles that scroll the list instead of opening the editor. On those screens the reader
   is navigating the results, not the project, and an outline column inside the
   page beside a book list outside it was the same answer in two columns. With
   the sidebar hidden, the list draws its own narrow column instead.
 - **`Toolbar`** names the book — "Philemon (small-nt)" whole, "Philemon 1
   (small-nt)" clipped, "Philemon front (small-nt)" in the front matter — and
   every action on it is a `runCommand`. Its kebab holds Save, Save & Review,
-  Character inventory, Format book, Format project, Export as zip and Rename
+  Format book, Format project, Export as zip and Rename
   project. Those last four are NOT gated on `findCommand(id)`: `runCommand`
   already answers for an id the registry does not hold — an unknown command,
   or one whose `when()` refuses, is a documented no-op — so the menu names the
@@ -312,37 +312,17 @@ network request per render.
 
 An Effect-returning command is run on the app runtime by the runner `registerShellCommands` installs.
 
+**Every setting is also a command.** `src/app/settingCommands.ts` generates them from the settings registry (`shellSettings`), so a row added to or removed from the Settings page is added to or removed from the palette with nothing else to touch. A switch is one command that says what it will do, "Show empty paragraph markers: turn off"; a choice is one command per option not in force, "Display mode: Dark"; a number or a text field (sizes, zoom, save delay, the servers) is not typed into the palette, its command, "Zoom: change in Settings", opens Settings and focuses that row. Titles are `palette_setting_action` (`{setting}: {action}`) over the row's own label and option labels, read again each time so they follow the language. They are `hiddenUntilTyped`: the palette lists them only once the query is two letters or more and every word of it begins a word of the title or the command's `keywords` (the label, the card's title, "Settings", and the key's own words, so `editor.annotateEmptyParagraphs` is also found by "annotate"), in any order, so "par empty" works. They come after the ordinary commands and after a reference's "Go to…", and Enter takes them only when nothing else matched, so a typed reference is never shadowed. Each is on offer exactly when its row is on the Settings page (`settingShown`, which the page asks too: Advanced and Network only with advanced settings shown, a host-bound row only on its host). Writes go through `Settings.set`, the store the page writes, then re-apply the appearance; the page listens for changes to its rows, so one changed from the palette while Settings is open redraws. No toast, as neither the page nor the other settings commands give one. Settings outside the registry (the findings filter, Sous, a project's sync preferences) have no command; their panels are their only editors.
+
 `runCommand(id, argument?)` passes the argument straight to `run`. Almost nothing reads it; `project.rename` does, because the dialog that would ask for a name is another slice's surface and renaming a project to something nobody typed is not an option. Pressed with nothing, it says so.
 
 **The editor's chords are bound twice.** `editor.insert.verse` / `.paragraph` / `.poetry` / `.footnote` are registered here with `Mod-Shift-v/p/l/n` _and_ inside CodeMirror's own keymap (`usfmKeys`), because an insertion needs the caret. The document listener skips an event the editor already consumed (`event.defaultPrevented`), so a chord fires once. The footnote is `Mod-Shift-n` — for **n**ote — and not `Mod-Shift-f`, which is `search.open`: one chord meaning "footnote" inside the editor and "find in project" outside it is two commands wearing one press. `editor.frontmatter.edit` has no chord and focuses the front matter card's first field. See [the editor](editor.md), "Structured entry".
-
-## Tutorials and workflows: `src/app/tour/`
-
-A tutorial is a list of steps run by one small machine (`machine.ts`), and the same machine is meant for workflows that drive the UI. A step is `go` (take the app there: navigate, run a command, scroll), `ready` (wait until it can be shown; by default, until its anchor is on screen; polled every 100 ms, so it reads a signal or the DOM alike, and gives up after 10 s, or the step's own `timeoutMs` for one that waits on the network, with a card that says so), and an effect: for a tutorial, a **spotlight**, a ring around an anchor and a card of explanation beside it. It then moves on when the person presses Next, or when its own `advance` condition holds. Every card has Back, Next (Done on the last) and Skip; Esc dismisses at any point.
-
-**Tutorials fail open.** They are written against screens that are still being redesigned, and nothing at build time can tell that a selector or a route a step names has gone. So nothing a step does can stop the tutorial or the app: a `go`, `ready` or `advance` that throws (an anchor that is no longer a valid selector, a route that moved) is caught and counted as not ready; a step that is never ready times out to a card that says the app has probably changed, where Next skips it; an anchor that vanishes after its step showed leaves the card in the middle of the screen instead of taking every control away with the ring. Each miss is a failed `tour.step` event with `tour.id`, `tour.step` and `tour.anchor`, so `__sefer.observability.failures()` names the tutorial and step that drifted. Checked by breaking three steps of the findings tutorial on purpose (a throwing `go`, an invalid selector, a missing element): all three were recorded, and the tutorial ran to the end.
-
-Steps reach the app through `TourContext` (the shell, `navigate`, `runCommand`) and through the DOM. No screen knows a tutorial exists beyond carrying a stable handle: `data-testid` where one exists, else `data-tour="…"` (the findings filters carry `data-tour="findings-filters"`). No state is lifted for a tutorial's sake; a step that has to ask the DOM is a hint that the state could be lifted later.
-
-`TourOutlet.tsx` is mounted once in the `_app` chrome, so a tutorial can cross routes; it draws the ring and card and registers a palette command per tutorial ("Start tutorial: …"). A tutorial also starts from the URL: `?tour=<id>` on any screen, which is then taken off the address. It waits on `/r/…` (the share link hands its query on) and until the open project is the one the URL names (arriving from another project, the old one is still open for a moment and a step's `go` would navigate inside it), so `/r/owner/repo/book/JUD?tour=findings` opens the project and then starts. Settings lists every tutorial on its own tab, `/project/$slug/settings?tab=tutorials` (Preferences is the default and carries no `?tab=`). A tutorial written over one particular project names a `start` path, usually a share link; Start and the palette go there with `?tour=<id>` added (`beginTour`), so it opens, or downloads, that project first. Each tutorial is one file in `tours/`, registered in `tours/index.ts`; its strings are raw and translated where they are drawn, as Settings' group titles are, so a translation catalogue covers them with nothing tour-specific.
-
-Five so far, all `audience: "internal"`, so only design builds carry them ([interface language](i18n.md)). **Translation Notes** (`tours/notes.ts`, six steps, needs no project) starts on `/projects` and goes straight to the Bisa Bible (the projects page's Notes section and its two download steps went 2026-10-15): the Bisa Bible opened through its share link with `host=` named (downloaded first where it is not on the device), choosing Translation Notes in the reference column (downloading English from Reference material › Translation Notes the first time), putting the caret in a verse, the notes following it to another verse (both steps advance on the notes pane's own `data-place`), and Find's **Search Translation Notes**. Its menu step anchors the whole reference column with `side: "right"`, so the card sits beside it: a card below the menu's button covered the menu it asked the person to open. Run end to end from a fresh browser profile on real OPFS, 2026-10-12, with no `tour.step` failure. **Working through findings** (`tours/findings.ts`, six steps): the bell, the Findings screen, its filters, a finding card, walking the list from the keyboard, and Alt+F8 from the editor. **Expect: catching spelling slips (Bisa demo)** (`tours/expect.ts`, nine steps) starts at `/r/Will_Kelly/leb-x-bisa_reg/find?q=Jesus&scope=reference`: Find in the English source, the count, turning on the Expect switch, typing the expected "Yesu", the split, the slips at Matthew 27:58 and John 14:6, a deliberate pronoun at Matthew 8:16, and that it works for any settled rendering ([search](search.md), "Expect"). Its steps reach a card through the results outline's chapter chips, because the list is virtualised and a card exists in the DOM only once scrolled to. **Marking findings fine, and approving key terms** (`tours/suppressions.ts`) walks the suppressions ([findings](findings.md#suppressions-this-is-fine)). **Line by line** (`tours/lineByLine.ts`) walks that view ([editor](editor.md#line-by-line)): the view control, Enter, Shift+Enter and Tab, what it keeps safe, and a verse number's menu; on the fixture it opens BAD chapter 2, the synthetic cases (`/project/small-nt/book/BAD?fixture=1&tour=line-by-line`).
-
-### Workflows
-
-A **workflow** is the same machine driving work rather than explaining a screen (`kind: "workflow"`). Its `steps` is a function, run when it starts, so its steps are the project's state at that moment; `startable` lets it wait (up to the step timeout) for that state to be ready first. A workflow step shows a **panel**, a card docked in the corner with no ring and no dimming, because the person is working in the screen underneath, and its buttons say Skip and Stop. A panel may carry **actions**, buttons that do the work (a label that answers undefined is not drawn, and it is read reactively). A step's `done` says the work looks finished: the card then says "Looks fixed" and Next replaces Skip, and it WAITS. It never moves on by itself, because the moment a problem disappears is often the middle of an edit: in the first cut it advanced the instant its finding vanished, so a Backspace on a repeated "3" jumped to the next step before the "4" was typed (Will, 2026-10-12: jumpy).
-
-Escape stops a tutorial, not a workflow: the person works underneath a workflow, where Escape closes the editor's palettes and popovers all the time, so a workflow stops by its Stop button; and an Escape something else already handled (`defaultPrevented`) stops nothing unless it came from the card. A start that waits on `startable` clears whatever ran before, so no frozen card is left on screen while it waits.
-
-Workflows are listed on Settings' own Workflows tab (`?tab=workflows`), start from `?workflow=<id>` on any URL (the same handling as `?tour=`), and are in the palette under their own name, not "Start tutorial: …", because a workflow is a thing to do.
-
-The first is **Triage verse numbers** (`tours/verseNumbers.ts`): one step per finding about a verse number, Onion's (out of order, repeated, missing in sequence, no verse 1, no number, malformed) and Sous's comparison with the source text (missing, extra, empty), in canonical order. Each step aims the editor at the verse; once no finding with that code is left in that verse it says "Looks fixed" and waits for Next. The engine attaches no repair at these sites (the catalogue names one for `verse-duplicate` and `verse-out-of-order`, "renumber to the expected verse"; an ask for kitchen), so the workflow applies the catalogue's own answer from the finding alone: its span IS the verse number, and `Finding.expected` is the catalogue's `expectedNumber` aux, so **Renumber to 4** replaces the span with the expected number as one trusted edit (verse numbers are locked in the editor) and one undo step. Nothing reads the text to find the marker. It is offered only while the book is at the revision the finding was published against, as `Fixes.applyFix` refuses a stale fix. On the Bisa Bible's Numbers 25 and 27, eleven of the first twelve steps offer it; an extra verse offers nothing. It asks by ADDRESS, not by the finding's id, because the id carries offsets that any edit earlier in the book moves. It waits for the findings to settle before building its steps (not pending, and the same count for 2.5 s), because a project that has just opened publishes them in passes and `findingsPending` does not cover Sous's, which waits on the source text registering; without the wait a link straight into it built 97 steps of the Bisa Bible's 115. Checked on that project: 115 steps from Numbers 25:3; retyping the repeated `\v 3` there as `\v 4` held the step at "Looks fixed" through the Backspace and the typing, and Next moved to 25:4; Renumber to 4 did the same in one click. What counts as a verse-number problem is a first cut, and belongs to a Galley or Onion lint rule one day.
 
 `format.book` and `format.project` apply Onion's own whole-book transaction through `Fixes.formatBook`/`applyFormat` — see [findings](findings.md), "Format". `format.project` and the every-book overlay run through the shell's one `MultiBook`: one instance over a thunk of the project's books, so the cross-book Undo offer has somewhere to live.
 
 ## Routes and tokens
 
-Top level: `/`, `/projects`, `/settings` (a redirect to `/projects`: Settings live under a project), `/start/create`, the dev-only `/dev/fixture`, and `/design` (outside the `_app` chrome). Under `/project/$slug`: the index (a redirect to the work, above), `book/$book`, `find`, `findings`, `history` (`?review=1` redirects to `review`), `inventory`, `terms`, `review`, `suggestions`, `settings` and `playground`. Settings is under the project so reaching it never closes the project, and its Cloud section is that project's; the preferences on it are still the device's, for every project. The app bar's Settings is disabled with no project open. A project's slug is minted by `shell.slugFor(root)` and kept in the `projectSlugs` setting, so a bookmark keeps working (deleting a project forgets its slug, so an old link never opens a project made later in the same folder); slugs minted this session are also held in memory and read first by `rootForSlug`, because a setting only answers a new value once the settings file is written and a click mints and navigates in the same tick. `find` owns its search params and derives its whole state from them, so a link into it from the app bar or the toolbar changes the screen that is already mounted. File routes under `src/routes`; `src/routeTree.gen.ts` is generated — never edit it.
+Top level: `/`, `/projects`, `/settings` (Settings with no project open: the device's preferences, without the project's own cards), `/start/create`, the dev-only `/dev/fixture`, and `/design` (outside the `_app` chrome). Under `/project/$slug`: the index (a redirect to the work, above), `book/$book`, `find`, `findings`, `history` (`?review=1` redirects to `review`), `terms`, `review`, `suggestions`, `settings` and `playground`. With a project open, Settings is under the project so reaching it never closes the project, and its project cards are that project's; with none, ⌘, and the app bar's Settings go to `/settings`, the same page (`src/app/ui/settings/SettingsPage.tsx`), since the preferences are the device's, for every project (Will, 2026-11-18). A project's slug is minted by `shell.slugFor(root)` and kept in the `projectSlugs` setting, so a bookmark keeps working (deleting a project forgets its slug, so an old link never opens a project made later in the same folder); slugs minted this session are also held in memory and read first by `rootForSlug`, because a setting only answers a new value once the settings file is written and a click mints and navigates in the same tick. `find` owns its search params and derives its whole state from them, so a link into it from the app bar or the toolbar changes the screen that is already mounted. File routes under `src/routes`; `src/routeTree.gen.ts` is generated — never edit it.
 
 ### Share links: `/r/$owner/$repo/…`
 
@@ -365,5 +345,4 @@ New user-visible copy is a Paraglide message (`m.<id>()`); the old English-only 
 ## What is stubbed
 
 - **Opening an arbitrary folder on the Web host.** `WebDialogsLive.pickFolder` returns a picked handle's _name_, not a path the OPFS layer can read. `/projects` lists the OPFS subtree Sefer owns and says so.
-- **Drafting** (`src/app/workflows/drafting.ts`) is a typed stub that `Effect.die`s. Its header says what it composes and why the missing piece is domain vocabulary rather than code.
 - **Settings enumeration.** `SettingsService` has no "list every registered key" — a key belongs to the module that declared it. `src/app/settings.ts` is the shell's own set, and Settings renders exactly those.

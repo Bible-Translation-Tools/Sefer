@@ -21,19 +21,18 @@ export function createFindBooks(inputs: BooksInputs) {
   const projectBooks = (): readonly BookId[] => shell.project()?.books.map((book) => book.id) ?? [];
   const bookScope = (): BookScopeKind => {
     const held = scope();
-    return held === "reference" || held === "helps" ? "project" : held;
+    return held === "reference" ? "project" : held;
   };
 
   const booksFor = (want: Scope): readonly BookId[] | undefined =>
-    want === "reference" || want === "helps"
-      ? undefined
-      : scopeBooks(want, projectBooks(), focusedBook(), custom());
+    want === "reference" ? undefined : scopeBooks(want, projectBooks(), focusedBook(), custom());
   const signature = (query: Search.Query, want: Scope): string =>
     JSON.stringify([
       want,
       booksFor(want),
       query.text,
       query.caseSensitive,
+      query.ignoreAccents,
       query.wholeWord,
       query.regex,
       markup(),
