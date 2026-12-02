@@ -27,6 +27,8 @@ export interface BookDiffApi {
   readonly middle: () => number | undefined;
   /** The unit under a screen point, in the current text: what a click landed in. */
   readonly unitAt: (point: { readonly x: number; readonly y: number }) => DecisionUnit | undefined;
+  /** Every changed word of the unit sits inside the current text's visible area: no need to show it. */
+  readonly shows: (unit: DecisionUnit) => boolean;
 }
 
 const spanOn = (side: Side, unit: DecisionUnit) =>
@@ -45,6 +47,18 @@ const unitAt = (
     found = unit;
   }
   return found;
+};
+
+/** Where a unit's changed words are in the current text, or the unit itself when none are marked there. */
+const changedSpan = (unit: DecisionUnit): { from: number; to: number } | undefined => {
+  let from = Number.POSITIVE_INFINITY;
+  let to = Number.NEGATIVE_INFINITY;
+  for (const run of unit.text?.current ?? []) {
+    if (run.kind === "unchanged") continue;
+    from = Math.min(from, run.from);
+    to = Math.max(to, run.to);
+  }
+  return from <= to ? { from, to } : unit.current;
 };
 
 export interface BookDiffProps {
@@ -271,10 +285,21 @@ export function BookDiff(props: BookDiffProps) {
           at,
         );
   };
+  const shows = (unit: DecisionUnit): boolean => {
+    const entry = mounts.find((held) => held.side !== "baseline");
+    const pane = untrack(right);
+    const span = changedSpan(unit);
+    if (entry === undefined || pane === undefined || span === undefined) return false;
+    const box = pane.getBoundingClientRect();
+    if (box.height === 0) return false;
+    const top = entry.mount.editor.offsetAt({ x: box.left + 1, y: box.top + 1 });
+    const bottom = entry.mount.editor.offsetAt({ x: box.right - 1, y: box.bottom - 1 });
+    return top !== undefined && bottom !== undefined && top <= span.from && span.to <= bottom;
+  };
   createEffect(
     () => props.ref,
     (give) => {
-      give?.({ showUnit, middle, unitAt: unitAtPoint });
+      give?.({ showUnit, middle, unitAt: unitAtPoint, shows });
     },
   );
 

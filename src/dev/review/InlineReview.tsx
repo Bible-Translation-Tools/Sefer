@@ -1,6 +1,12 @@
 import type { JSX } from "@solidjs/web";
 import { Category, MARKERS } from "@wycliffeassociates/scripture-kitchen/reader";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
+import {
+  bookAddress,
+  chaptersAddress,
+  versesAddress,
+  type Address,
+} from "@wycliffeassociates/sefer-text/location/address";
 import { Result } from "effect";
 import Braces from "lucide-solid/icons/braces";
 import Check from "lucide-solid/icons/check";
@@ -22,7 +28,6 @@ import {
 
 import { designStandIn } from "#app/designStandIn";
 import { BookDiff, changed, replacements, type BookDiffApi, type Replaced } from "#app/ui/diff";
-import { createCardViews } from "#app/ui/multibuffer/cardViews";
 import {
   Button,
   EmptyState,
@@ -34,13 +39,16 @@ import {
   type VirtualSection,
 } from "#app/ui/primitives";
 import { createReplaced } from "#app/ui/review/createReplaced";
+import { registerChangeSteps } from "#app/ui/review/reader/createCursor";
 import { createPrepared } from "#app/ui/review/reader/createPrepared";
 import { createSeats } from "#app/ui/review/reader/createSeats";
 import type { ReviewBook } from "#app/ui/review/reader/types";
 import type { PanelModel } from "#app/ui/review/ReviewPanel";
+import { createAnalysisOf } from "#app/ui/review/ReviewReader";
 import { nameBlock } from "#app/ui/workspace/blockNames";
+import { chapterGaps } from "#core/book/chapters";
 import { diffSkeleton } from "#core/diff/skeleton";
-import type { Analysis, DecisionUnit, MergeSide } from "#core/galley";
+import type { DecisionUnit, MergeSide } from "#core/galley";
 
 /**
  * DESIGN EXPLORATION: Review drawn the way Google Docs and Notion draw
@@ -91,12 +99,16 @@ const ALL_DONE_ESTIMATE = 100;
 /** A card's key: one per verse of a book. */
 const itemKey = (bookId: BookId, unitId: string): string => `${bookId} ${unitId}`;
 
-const referenceOf = (book: ReviewBook, unit: DecisionUnit): string => {
+/** Where a unit is, as an Address the shell's `location.label` names: the front matter is the book. */
+const addressOf = (bookId: BookId, unit: DecisionUnit): Address => {
   const at = unit.currentAddr ?? unit.baselineAddr;
-  if (at === undefined || at.kind === "frontMatter") return book.name;
-  if (at.kind === "chapterOpen") return `${book.name} ${at.chapter}`;
-  const verses = at.last > at.first ? `${at.first}–${at.last}` : `${at.first}`;
-  return `${book.name} ${at.chapter}:${verses}`;
+  if (at === undefined || at.kind === "frontMatter") return bookAddress(bookId);
+  if (at.kind === "chapterOpen") return chaptersAddress(bookId, at.chapter);
+  return versesAddress(
+    bookId,
+    { chapter: at.chapter, verse: at.first },
+    { chapter: at.chapter, verse: at.last },
+  );
 };
 
 /** Plain words for a card: USFM markers out, unless the reader asked to see USFM. */
@@ -304,7 +316,7 @@ function createItems(
           const decided = panel.decisions.decisionFor(book.bookId, unit.id);
           if (!changed(unit) && decided === undefined) continue;
           const key = itemKey(book.bookId, unit.id);
-          const reference = referenceOf(book, unit);
+          const reference = untrack(() => panel.shell.location.label(addressOf(book.bookId, unit)));
           const origin = panel.units.originOf(book.bookId, [unit]);
           const was = before(book.bookId, unit.id);
           // A markup-only change is described by its markers ("Removed a poetry line (\\q2)"), not as USFM text.
@@ -609,20 +621,7 @@ function PendingCard(props: {
   );
 }
 
-type AnalysisOf = (bookId: BookId, side: "current" | "baseline", text: string) => Analysis;
-
-function createAnalysisOf(panel: PanelModel): AnalysisOf {
-  const analyzers = new Map<string, (text: string) => Analysis>();
-  return (bookId, side, text) => {
-    const key = `${side}\0${bookId}`;
-    let analyze = analyzers.get(key);
-    if (analyze === undefined) {
-      analyze = panel.shell.services.galley.memoize();
-      analyzers.set(key, analyze);
-    }
-    return analyze(text);
-  };
-}
+type AnalysisOf = ReturnType<typeof createAnalysisOf>;
 
 function TextPanel(props: {
   readonly panel: PanelModel;
@@ -657,7 +656,6 @@ function TextPanel(props: {
     decidable: () => panel.writes.editable(),
     filter: () => "all",
     decision: (bookId, unitId) => panel.units.effectiveFor(bookId, unitId),
-    views: createCardViews<never>("inlineReview"),
     analysisOf,
     label: (address) => untrack(() => panel.shell.location.label(address)),
     excerptSteps: () => 1,
@@ -723,12 +721,11 @@ function TextPanel(props: {
     const shown = props.book;
     if (shown === undefined) return [];
     if (notesFor?.book === shown && notesFor.text === text) return notesFor.rows;
-    notesFor = { book: shown, text, rows: missingChapters(shown, text) };
+    notesFor = { book: shown, text, rows: missingChapters(shown, analysisOf, text) };
     return notesFor.rows;
   };
 
   let api: BookDiffApi | undefined;
-  let host: HTMLDivElement | undefined;
   // A card picked shows its verse, unless the change is already on screen; the
   // first show of a book is BookDiff's `initial`.
   createEffect(
@@ -737,7 +734,7 @@ function TextPanel(props: {
       const item = untrack(() => props.active);
       if (item === undefined) return;
       requestAnimationFrame(() => {
-        if (!onScreen(host)) api?.showUnit(item.unit);
+        if (api?.shows(item.unit) !== true) api?.showUnit(item.unit);
       });
     },
   );
@@ -763,9 +760,6 @@ function TextPanel(props: {
             data-inline-text
             data-diff-final={props.final ? "" : undefined}
             data-diff-band={props.band && !props.final ? "" : undefined}
-            ref={(element: HTMLDivElement) => {
-              host = element;
-            }}
             onMouseLeave={() => props.onLeaveSettled()}
             onMouseOver={(event: MouseEvent) => {
               const mark =
@@ -854,52 +848,28 @@ function TextPanel(props: {
   );
 }
 
-// Chapters per book, Protestant canon (USFM ids): what a whole book holds.
-const CHAPTERS: Readonly<Record<string, number>> = Object.fromEntries(
-  (
-    "GEN 50 EXO 40 LEV 27 NUM 36 DEU 34 JOS 24 JDG 21 RUT 4 1SA 31 2SA 24 1KI 22 2KI 25 1CH 29 " +
-    "2CH 36 EZR 10 NEH 13 EST 10 JOB 42 PSA 150 PRO 31 ECC 12 SNG 8 ISA 66 JER 52 LAM 5 EZK 48 " +
-    "DAN 12 HOS 14 JOL 3 AMO 9 OBA 1 JON 4 MIC 7 NAM 3 HAB 3 ZEP 3 HAG 2 ZEC 14 MAL 4 MAT 28 " +
-    "MRK 16 LUK 24 JHN 21 ACT 28 ROM 16 1CO 16 2CO 13 GAL 6 EPH 6 PHP 4 COL 4 1TH 5 2TH 3 1TI 6 " +
-    "2TI 4 TIT 3 PHM 1 HEB 13 JAS 5 1PE 5 2PE 3 1JN 5 2JN 1 3JN 1 JUD 1 REV 22"
-  )
-    .split(" ")
-    .flatMap((word, at, all) => (at % 2 === 0 ? [[word, Number(all[at + 1])]] : [])),
-);
-
 /**
  * A row for every run of chapters the text lacks or leaves empty, one row per
  * run: "Psalms 4–150 · No content available", before the next chapter there is.
+ * The chapters it has are the engine's places in it, the whole book's count the canon's.
  */
 type Notes = readonly { readonly at: number; readonly text: string }[];
 
-function missingChapters(book: ReviewBook, text: string): Notes {
-  const starts = new Map<number, number>();
-  const filled = new Set<number>();
-  const found = [...text.matchAll(/^\\c\s+(\d+)/gmu)];
-  found.forEach((match, at) => {
-    const chapter = Number(match[1]);
-    const end = found[at + 1]?.index ?? text.length;
-    if (!starts.has(chapter)) starts.set(chapter, match.index);
-    if (/\\v\s/u.test(text.slice(match.index, end))) filled.add(chapter);
-  });
-  const last = Math.max(CHAPTERS[book.bookId] ?? 0, ...starts.keys());
-  const rows: { at: number; text: string }[] = [];
-  let run: number | undefined;
-  for (let chapter = 1; chapter <= last + 1; chapter++) {
-    const missing = chapter <= last && !filled.has(chapter);
-    if (missing) {
-      run ??= chapter;
-      continue;
-    }
-    if (run === undefined) continue;
-    const span = run === chapter - 1 ? `${run}` : `${run}–${chapter - 1}`;
-    // Before the next chapter's marker, or after the text when the run reaches the end.
-    const at = chapter <= last ? (starts.get(chapter) ?? text.length) : text.length;
-    rows.push({ at, text: `${book.name} ${span} · No content available` });
-    run = undefined;
-  }
-  return rows;
+function missingChapters(book: ReviewBook, analysisOf: AnalysisOf, text: string): Notes {
+  const held = analysisOf(book.bookId, "current", text)
+    .units(book.bookId)
+    .flatMap((unit) => {
+      if (unit.chapter === 0) return [];
+      if (unit.address.kind === "chapters")
+        return [{ chapter: unit.chapter, at: unit.marker, filled: false }];
+      return unit.address.kind === "verses"
+        ? [{ chapter: unit.chapter, at: unit.marker, filled: true }]
+        : [];
+    });
+  return chapterGaps(book.bookId, held, text.length).map((gap) => ({
+    at: gap.at,
+    text: `${book.name} ${gap.from === gap.to ? `${gap.from}` : `${gap.from}–${gap.to}`} · No content available`,
+  }));
 }
 
 /** One choice in the popup over the text (`Popover variant="toolbar"`): md (48px, text-small, 20px icon), no border. */
@@ -918,21 +888,6 @@ function PopupChoice(props: {
       {props.children}
     </button>
   );
-}
-
-/** Every mark of the active change sits inside the text's visible area. */
-function onScreen(host: HTMLElement | undefined): boolean {
-  // BookDiff keeps other books mounted out of sight; only the laid-out scroller counts.
-  const scroller = [...(host?.querySelectorAll(".cm-scroller") ?? [])].find(
-    (candidate) => candidate.clientHeight > 0,
-  );
-  const marks = scroller?.querySelectorAll(".cm-diff-active");
-  if (scroller === undefined || marks === undefined || marks.length === 0) return false;
-  const view = scroller.getBoundingClientRect();
-  return [...marks].every((mark) => {
-    const box = mark.getBoundingClientRect();
-    return box.top >= view.top && box.bottom <= view.bottom;
-  });
 }
 
 /** A decision whose write landed: the Book's undo depth just after it, and the book's text then. */
@@ -1046,7 +1001,7 @@ function createWritten(panel: PanelModel) {
 
 export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element {
   const panel = untrack(() => props.panel);
-  const analysisOf = createAnalysisOf(panel);
+  const analysisOf = createAnalysisOf(panel.shell.services);
   const replaced = createReplaced({
     decision: (bookId, unitId) => panel.decisions.decisionFor(bookId, unitId),
     decide: (bookId, units, side) => panel.writes.decideAny(bookId, units, side),
@@ -1146,6 +1101,21 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     setReveal((count) => count + 1);
     if (key !== undefined) showCard(key);
   };
+  /** Next and previous change: the card after or before the active one, in the list's order. */
+  registerChangeSteps((delta) =>
+    untrack(() => {
+      const done = panel.shell.services.composition.observability.span(
+        "review.diff.step",
+        "inline",
+      );
+      const keys = listed().map((item) => item.key);
+      const at = keys.indexOf(active()?.key ?? "");
+      const to = at < 0 ? (delta > 0 ? 0 : keys.length - 1) : at + delta;
+      const key = keys[Math.min(Math.max(to, 0), keys.length - 1)];
+      if (key !== undefined) pick(key);
+      done();
+    }),
+  );
   const bookId = (): BookId | undefined =>
     shownBook() ?? pending()[0]?.book.bookId ?? panel.units.readerBooks()[0]?.bookId;
   const pendingHere = createMemo(

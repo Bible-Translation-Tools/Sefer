@@ -156,7 +156,8 @@ function createReaderState(services: Services, keys: Keys, twoColumns: () => boo
   };
 }
 
-function createAnalysisOf(services: Services): AnalysisOf {
+/** One memoised analysis per book and side: re-reading an unchanged text costs nothing. */
+export function createAnalysisOf(services: Services): AnalysisOf {
   const analyzers = new Map<string, (text: string) => Analysis>();
   return (bookId, side, text) => {
     const key = `${side}\0${bookId}`;
