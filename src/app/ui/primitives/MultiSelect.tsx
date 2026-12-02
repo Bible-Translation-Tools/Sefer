@@ -216,20 +216,22 @@ function Parts<T>(
               )}
             </SelectSelectAll>
           </Show>
-          <For each={props.items}>
+          {/* Keyed by the caller's key, not the object: a caller's items are rebuilt whenever a
+              count moves, and a fresh object per item rebuilt every row of a closed list. */}
+          <For each={props.items} keyed={(item: T) => props.key(item)}>
             {(item) => (
-              <SelectItem value={props.key(item)} data-key={props.key(item)} class={ROW}>
+              <SelectItem value={props.key(item())} data-key={props.key(item())} class={ROW}>
                 <Show
                   when={props.single === true}
-                  fallback={<CheckMark checked={props.selected(item)} />}
+                  fallback={<CheckMark checked={props.selected(item())} />}
                 >
                   <Check
                     size={14}
                     aria-hidden="true"
-                    class={props.selected(item) ? "text-brand" : "invisible"}
+                    class={props.selected(item()) ? "text-brand" : "invisible"}
                   />
                 </Show>
-                {props.children(item)}
+                {props.children(item())}
               </SelectItem>
             )}
           </For>

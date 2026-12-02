@@ -408,7 +408,10 @@ export function ExcerptCard(props: ExcerptCardProps) {
       usfmSwitch.offer(props.excerpt, props.rowKey)
     );
   };
-  const notes = () => spec().notes?.(props.excerpt, props.rowKey, props.view);
+  // Once per card, not per read: it is read twice below, and each read built every line again.
+  const notes = createMemo(() => spec().notes?.(props.excerpt, props.rowKey), {
+    name: "excerptNotes",
+  });
 
   const usfmAction = (): CardAction[] =>
     offerUsfm()

@@ -343,12 +343,15 @@ Two more pieces make a card's behaviour composable rather than special-cased:
   the reader has done to a card: its reach (the context steps), its own USFM
   switch, the paired side's width, the lines unfolded in it. Held by the
   screen by card key, not by the card, because the list unmounts a card that
-  scrolls out and the reader's choices must survive that.
+  scrolls out and the reader's choices must survive that. Each key is its own
+  signal, so `view(key)` wakes only that card: read through one map, a "Why?"
+  on one Findings card re-ran every mounted card.
 - **The card spec** (`excerpts/cardSpec.ts`) — what a screen's cards DO, each
   behaviour a union: `marks` (hits, or toned), `edit` (none, or a satellite),
   `usfm` (never, or when a card has a reason), `context` (none, or the steps),
   `open` (none, or to the editor: the card's title becomes the link), plus the `title`, `info`, `notes` and
-  `actions` slots as functions of the card and its view. `excerptCard(...)` is
+  `actions` slots as functions of the card and its view (`notes` of the card
+  alone, so a card's lines are not rebuilt when its view moves). `excerptCard(...)` is
   the default; Find and Key terms both edit in place with chapter context;
   Findings names only what differs. The outline's options are a
   separate `OutlineSpec`, because they describe the list, not a card.

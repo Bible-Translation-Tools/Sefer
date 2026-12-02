@@ -219,7 +219,14 @@ const make = (
     let armed = false;
     let causedBy: string | undefined;
 
+    /**
+     * The list before a suppression change, and nothing else: a suppression decides which findings
+     * are shown, never what one says, so the next list hands the same objects back. A fresh object
+     * for every finding redrew every card on the Findings page for one "Fine here".
+     */
+    let beforeSuppression: readonly Finding[] | undefined;
     const invalidateCaches = (): void => {
+      beforeSuppression = undefined;
       findingsCache = undefined;
       corpusCache = undefined;
       totalsCache = undefined;
@@ -361,6 +368,7 @@ const make = (
 
     const setSuppressions = (next: Suppressions): void => {
       suppressions = next;
+      beforeSuppression = findingsCache ?? beforeSuppression;
       findingsCache = undefined;
       labelsCache = undefined;
       namesCache = undefined;
@@ -508,6 +516,21 @@ const make = (
       };
     };
 
+    const sameObjects = (
+      found: readonly Finding[],
+      before: readonly Finding[] | undefined,
+    ): readonly Finding[] => {
+      if (before === undefined) return found;
+      const held = new Map<string, Finding>();
+      for (const finding of before) if (!held.has(finding.id)) held.set(finding.id, finding);
+      return found.map((finding) => {
+        const was = held.get(finding.id);
+        if (was === undefined) return finding;
+        held.delete(finding.id);
+        return was;
+      });
+    };
+
     const findings = (): readonly Finding[] => {
       if (findingsCache !== undefined) return findingsCache;
       const out: Finding[] = [];
@@ -520,8 +543,9 @@ const make = (
       if (labels !== undefined) out.push(labels);
       const names = namesSummary();
       if (names !== undefined) out.push(names);
-      findingsCache = out;
-      return out;
+      findingsCache = sameObjects(out, beforeSuppression);
+      beforeSuppression = undefined;
+      return findingsCache;
     };
 
     const attach = (
@@ -627,6 +651,7 @@ const make = (
         const unwatchMetadata = project.metadataChanged(() => {
           namesCache = undefined;
           findingsCache = undefined;
+          beforeSuppression = undefined;
           for (const listener of suppressionListeners) listener();
         });
 

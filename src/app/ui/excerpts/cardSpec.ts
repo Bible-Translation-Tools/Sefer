@@ -47,7 +47,8 @@ export interface ExcerptCardSpec {
   readonly open: Open;
   readonly title?: Slot<JSX.Element | undefined>;
   readonly info?: Slot<JSX.Element>;
-  readonly notes?: Slot<JSX.Element>;
+  /** No view: a card's lines are not redrawn because its context or USFM switch moved. */
+  readonly notes?: (excerpt: Excerpt, key: string) => JSX.Element;
   readonly actions?: Slot<readonly CardAction[]>;
   readonly condensed?: (excerpt: Excerpt, key: string) => boolean;
   readonly onActivate?: (excerpt: Excerpt, key: string) => void;

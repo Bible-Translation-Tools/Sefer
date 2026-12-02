@@ -91,6 +91,30 @@ interface HeldBook {
 const sameHits = (a: readonly Occurrence[], b: readonly Occurrence[]): boolean =>
   a.length === b.length && a.every((hit, at) => hit === b[at]);
 
+/**
+ * An excerpt is a function of its book's text, its unit and its hits, so one whose hits did not
+ * move is the excerpt already on screen: handing that object back keeps its card as it is, where
+ * a fresh one redrew every card in the book when one hit came or went (Fine here, a filter).
+ */
+const keepUnchanged = (
+  built: ReturnType<typeof group>,
+  before: HeldBook | undefined,
+  book: BookText,
+): ReturnType<typeof group> => {
+  if (before === undefined || before.analysis !== book.analysis) return built;
+  const held = new Map<string, Excerpt>();
+  for (const entry of before.groups)
+    for (const excerpt of entry.excerpts) held.set(excerpt.sid, excerpt);
+  const groups = built.groups.map((entry) => ({
+    ...entry,
+    excerpts: entry.excerpts.map((excerpt) => {
+      const was = held.get(excerpt.sid);
+      return was !== undefined && sameHits(was.hits, excerpt.hits) ? was : excerpt;
+    }),
+  }));
+  return { groups, outline: built.outline };
+};
+
 interface Model {
   readonly groups: readonly BookExcerpts[];
   readonly outline: readonly OutlineRow[];
@@ -133,7 +157,7 @@ const buildModel = (
       continue;
     }
     rebuilt += 1;
-    const built = group([book], own, initial);
+    const built = keepUnchanged(group([book], own, initial), before, book);
     groups.push(...built.groups);
     outline.push(...built.outline);
     texts.set(book.bookId, book);

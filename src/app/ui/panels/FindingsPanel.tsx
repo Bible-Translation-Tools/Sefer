@@ -344,6 +344,34 @@ const findingLine = (
   );
 };
 
+/**
+ * A card's finding lines, redrawn only when its own row changes: the feed hands back the same row
+ * when nothing in it moved, so marking one finding fine rebuilds one card's lines, not every card's.
+ */
+function FindingLines(props: {
+  readonly feed: FindingsFeed;
+  readonly disclosure: RunDisclosure;
+  readonly rowKey: string;
+}) {
+  const row = createMemo(() => props.feed.row(props.rowKey), { name: "findingsRow" });
+  const runs = createMemo(
+    () => {
+      const held = row();
+      return held === undefined ? [] : foldRuns(held.findings).map((run) => ({ row: held, run }));
+    },
+    { name: "findingsRuns" },
+  );
+  return (
+    <Show when={row()}>
+      <ul class="flex flex-col gap-1" data-findings-in={row()?.findings.length}>
+        <For each={runs()}>
+          {(line) => findingLine(props.disclosure, line.row, line.run.head, line.run)}
+        </For>
+      </ul>
+    </Show>
+  );
+}
+
 const createFindingsCard = (
   feed: FindingsFeed,
   offer: (finding: Finding) => void,
@@ -381,17 +409,9 @@ const createFindingsCard = (
     }));
   };
 
-  const notes = (_excerpt: Excerpt, key: string) => {
-    const row = feed.row(key);
-    if (row === undefined) return undefined;
-    return (
-      <ul class="flex flex-col gap-1" data-findings-in={row.findings.length}>
-        <For each={foldRuns(row.findings)}>
-          {(run) => findingLine(disclosure, row, run.head, run)}
-        </For>
-      </ul>
-    );
-  };
+  const notes = (_excerpt: Excerpt, key: string) => (
+    <FindingLines feed={feed} disclosure={disclosure} rowKey={key} />
+  );
 
   return excerptCard(
     { kind: "steps", step: feed.excerpts.expand },
