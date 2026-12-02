@@ -549,18 +549,6 @@ const searchCommands = (bridge: ShellBridge, h: Helpers) => {
     }),
 
     registerCommand({
-      id: "dev.playground",
-      title: () => "Playground (dev)",
-      when: () => import.meta.env.DEV && hasProject(),
-      run: () => {
-        void bridge.navigate({
-          to: "/project/$slug/playground",
-          params: { slug: bridge.slug() },
-        });
-      },
-    }),
-
-    registerCommand({
       id: "editor.toggleMode",
       title: m.command_toggle_usfm,
       keys: "Mod-Shift-m",

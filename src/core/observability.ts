@@ -56,7 +56,6 @@ export type OperationName =
   | "desktop.downloads"
   | "diagnostics.export"
   | `command.${string}`
-  | `playground.${string}`
   | `history.${string}`;
 
 export interface ObservabilityEvent {

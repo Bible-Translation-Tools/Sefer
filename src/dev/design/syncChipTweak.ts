@@ -1,8 +1,7 @@
 /**
  * Design scaffolding for the app bar's Sync chip, moved out of
  * `src/app/ui/cloud/SyncButton.tsx` so it never ships: the chip imports this
- * only in a design build (`__SEFER_DESIGN__`), the way the routes load the
- * playgrounds. The real states can also be reached against a local WACS
+ * only in a design build (`__SEFER_DESIGN__`). The real states can also be reached against a local WACS
  * (`pnpm wacs:up`, tools/wacs).
  */
 import type { SyncReading } from "#core/sync";
