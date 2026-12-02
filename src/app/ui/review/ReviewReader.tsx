@@ -64,6 +64,12 @@ interface ReviewReaderProps {
   readonly onEdited: (bookId: BookId) => void;
   readonly onEditing?: (editing: boolean) => void;
   /**
+   * Show only this scope, with no toggle: Review's side-by-side layout is the
+   * whole book (its cards are the inline layout's). History and the Writer
+   * migration leave it out and offer both, remembered in `review.scope`.
+   */
+  readonly scope?: Scope;
+  /**
    * Draw the current (writable) side on the LEFT, and read the other side as
    * "now": its words green, the current side's red. A suggestion is the change
    * and the shared project, in the editor, is what it changes. Forces two
@@ -117,13 +123,18 @@ interface ReaderModel {
   readonly expand: (key: string, step: ContextStep) => void;
 }
 
-function createReaderState(services: Services, keys: Keys, twoColumns: () => boolean) {
+function createReaderState(
+  services: Services,
+  keys: Keys,
+  twoColumns: () => boolean,
+  fixed: Scope | undefined,
+) {
   const [layout, setLayoutSignal] = createSignal<Layout>(
     toLayout(services.settings.get(keys.reviewLayout)),
     { name: "reviewLayout" },
   );
   const [scope, setScopeSignal] = createSignal<Scope>(
-    services.settings.get(keys.reviewScope) === "book" ? "book" : "changes",
+    fixed ?? (services.settings.get(keys.reviewScope) === "book" ? "book" : "changes"),
     { name: "reviewScope" },
   );
   const [filter, setFilter] = createSignal<Filter>("all", { name: "reviewFilter" });
@@ -135,6 +146,7 @@ function createReaderState(services: Services, keys: Keys, twoColumns: () => boo
     void services.run(Effect.result(services.settings.set(keys.reviewLayout, value)));
   };
   const setScope = (value: Scope): void => {
+    if (fixed !== undefined) return;
     setScopeSignal(value);
     void services.run(Effect.result(services.settings.set(keys.reviewScope, value)));
   };
@@ -302,7 +314,7 @@ const createSections = (prepared: Accessor<readonly Prepared[]>) =>
 function ReaderToolbarView(props: { readonly reader: ReaderModel }): JSX.Element {
   return (
     <ReaderToolbar
-      scope={props.reader.scope()}
+      scope={props.reader.props.scope === undefined ? props.reader.scope() : undefined}
       onScope={(value) =>
         value === "book" ? props.reader.cursor.enterBook() : props.reader.cursor.backToCards()
       }
@@ -447,7 +459,12 @@ export function ReviewReader(props: ReviewReaderProps) {
   const observability = services.composition.observability;
   const keys = shellKeys(services.settings);
 
-  const state = createReaderState(services, keys, () => props.currentFirst === true);
+  const state = createReaderState(
+    services,
+    keys,
+    () => props.currentFirst === true,
+    untrack(() => props.scope),
+  );
   const { layout, scope, setScope, filter, width, split } = state;
   const analysisOf = createAnalysisOf(services);
   const { views, expand } = createViews(services, keys);

@@ -18,7 +18,8 @@ import { filterLabel, viewLabel } from "./helpers";
 import type { Filter, Layout, Scope } from "./types";
 
 interface ReaderToolbarProps {
-  readonly scope: Scope;
+  /** Left out when the reader shows one scope only: no toggle then. */
+  readonly scope?: Scope;
   readonly onScope: (scope: Scope) => void;
   readonly filter: Filter;
   readonly onFilter: (filter: Filter) => void;
@@ -121,24 +122,28 @@ function StepControls(props: { readonly toolbar: ReaderToolbarProps }) {
 export function ReaderToolbar(props: ReaderToolbarProps): JSX.Element {
   return (
     <div class="flex flex-wrap items-center gap-2" data-review-toolbar>
-      <SegmentedControl<Scope>
-        size="sm"
-        label={m.review_how_much_to_show()}
-        value={props.scope}
-        onChange={(value) => props.onScope(value)}
-        items={[
-          {
-            value: "changes",
-            label: m.common_changes(),
-            title: m.review_each_change_as_a_card(),
-          },
-          {
-            value: "book",
-            label: m.review_whole_book(),
-            title: m.review_the_whole_book_with_its(),
-          },
-        ]}
-      />
+      <Show when={props.scope}>
+        {(scope) => (
+          <SegmentedControl<Scope>
+            size="sm"
+            label={m.review_how_much_to_show()}
+            value={scope()}
+            onChange={(value) => props.onScope(value)}
+            items={[
+              {
+                value: "changes",
+                label: m.common_changes(),
+                title: m.review_each_change_as_a_card(),
+              },
+              {
+                value: "book",
+                label: m.review_whole_book(),
+                title: m.review_the_whole_book_with_its(),
+              },
+            ]}
+          />
+        )}
+      </Show>
       <ViewMenu toolbar={props} />
       <StepControls toolbar={props} />
     </div>
