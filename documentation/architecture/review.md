@@ -249,11 +249,14 @@ sid-aligned rule exists to prevent.
 
 ### The reading: three layers
 
-**The chrome is one row**, so the reading has the screen. What is compared is
-a chip ("Last version → In the editor") that opens the two pickers (From, To); the count says
-how far the review is; **Save** — the header's one primary button, and its
-largest thing, with the way back a small borderless × beside it
-(`BackToEditor quiet`) — opens a dialog for its message, and the dialog stays
+**The chrome is small**, so the reading has the screen. The title is
+**Review changes**, and its ? says why the person is here and how much there is,
+in a sentence picked by how they arrived (`ReviewReason`: unsaved work, a
+suggestion, their copy, incoming work, Writer; `m.review_why_*`, "29 changes in
+4 books"). Under it, what is compared is a chip ("Last version → In the editor")
+that opens the two pickers (From, To). **Save** is the header's one primary
+button, with Cancel, the way back (`useBackToEditor`), beside it; it opens a
+dialog for its message, and the dialog stays
 open on its receipt: a line for this device and a line for the shared
 project ([sync](sync.md), "One reading for every surface"). That dialog is one machine,
 `src/core/save/recordPhase.ts`: `editing`, `recording`, and `recorded` with its receipt line and
@@ -277,49 +280,30 @@ stateDiagram-v2
 
 <!-- /chart:record-phase -->
 
-The ⋯ menu holds Clear every decision (in an
-editable review it takes every take back out of the text, one Undo step per
-book, as each book's own Clear does), History and what aligned the diff.
+Clear these decisions (in Decide all) takes, in an editable review, every
+take back out of the text, one Undo step per book.
 Choosing another source starts over: no decisions, and the takes already
-written stay as ordinary edits. Recovered work is the one recovery banner every
+written stay as ordinary edits; every start over bumps `decisions.round`, so
+whatever a layout remembered about the last round's decisions is dropped. Recovered work is the one recovery banner every
 project screen shows, and only when there is some. The reading's own toolbar is the second row, one row in both scopes and every
 control one size: scope, the kind filter, a View menu (layout, USFM markup),
 Decide all, and next and previous. Whole book adds the editor's location strip
 above its two texts (`LocationStrip`, `Crumbs`): Book · Chapter listing only the
 books and chapters with changes and how many, picking one going to its first
 change; the arrows step chapter to chapter; and the chain (`FollowToggle`)
-links the two texts' scrolling by verse (`createAlignedGroup`), on by default. The project
-sidebar becomes a tabbed panel, Changes and History — and Suggestions, for
-someone who works in their own copy or can write to the shared project
-(`workspace/ChangesHistorySidebar.tsx`, as Zed's git panel has them; `VersionTabs`
-draws the same tabs above the page while the sidebar is hidden). Review is
-the Changes tab: each book that differs, decided of total, as Find's sidebar
-becomes its results. History is the other tab: the timeline, with the selected
-version's changes in the main area (`?commit=<id>`) and Adopt on either side of
-a card. The route picks the tab, so Back and Forward move between them.
+links the two texts' scrolling by verse (`createAlignedGroup`), on by default.
+Review has the screen to itself: the project sidebar is hidden on `/review`
+(`_app.tsx`), and its tabs are History and Suggestions (`VersionTabs`); the
+per-book list that used to be a Changes tab (`BooksSidebar`) is gone, and with
+it deciding a whole book from a row's menu.
 
-Under the header, one quiet status line (`SyncLine`) says how many and where,
-each in its own place, so no number on the screen reads as another's
-(2026-10-07; it replaced a header count and a warning-tinted banner whose
-"2 verses in 1 book differ from yours" sat over a "4 changes" it had nothing to
-do with):
+There is no status line under the header any more (`SyncLine` was removed on
+2026-12-02): how many and where is the title's ? sentence, the toolbar shows
+only where you are ("2 of 4") once you step, and the shared project's state —
+to receive, not sent yet, checked when — is the cloud popover's.
 
-- **This comparison** — "4 changes in 2 books · 1 decided": the two sides
-  picked above, in passages, moving with every edit. The sidebar line says the
-  same words; the toolbar shows only where you are ("2 of 4") once you step.
-- **Shared project** — "2 verses in 1 book to receive", "your saved changes
-  aren't sent yet", "up to date": between recorded versions, as the last check
-  left it, so it says "checked 3 min ago" and has a refresh button, and the one
-  move (See the changes, Send my changes) as a link. A dot, not a tint, when it
-  asks something of you.
-- **Writer** — "new work in N books" and See it, when the books' Writer
-  projects have some.
-
-The header is one row: the comparison itself is the page's title ("Last version →
-In the editor", pressed to change the two sides, as Spiritual terms' title is
-the term), then Save, then the way back. There is no ⋮ menu: Clear these
-decisions is in Decide all, History is the sidebar's tab, and the last backup
-is Save's tooltip. The toolbar is Changes / Whole book, View (which also holds
+There is no ⋮ menu: Clear these decisions is in Decide all, History is its own
+screen, and the last backup is Save's tooltip. The toolbar is Changes / Whole book, View (which also holds
 which changes to show, and says "View · words only" when it hides some), and
 Decide all with the arrows, all quiet. Against a suggestion, whose it is is
 one sentence, without its versions' messages. The cloud popover follows the
@@ -384,7 +368,8 @@ markup** switch). `src/app/ui/review/ReviewReader.tsx` holds it together (its pa
   in the text being edited. `auto` splits when the reading is at least 960 px
   wide. (Inline strike-through, and a "guess" drawn before the comparison
   while typing, were both tried on 2026-09-28 and dropped as noise:
-  matklad's "unified vs split diff" is the argument.)
+  matklad's "unified vs split diff" is the argument. The designer's inline
+  layout, below, brings strike-through back on purpose, in a design build.)
 - **Scope** (`review.scope`: `changes` | `book`) — one CARD per TOC unit that
   changed (a verse, a bridge, a chapter's head), as Find has one card per verse
   with a hit: every change the engine reports inside that unit is on it, and
@@ -432,8 +417,8 @@ says where you are.
 side's text, ↶ takes the other's, pressing the chosen one again clears it. A
 card, in its header ("Take the last version's", "Keep the editor's", at Edit's weight;
 the pressed one says which side, and the engine's status — "unchanged", once
-a take makes both sides read the same — is hidden on a decided card). A book,
-from its row's menu in the sidebar. Everything the view shows, from the
+a take makes both sides read the same — is hidden on a decided card).
+Everything the view shows, from the
 toolbar's Decide all: every book in Changes, the book on screen in Whole book,
 always over the changes the kind filter shows, with the count and the books
 named at the top of the menu. A decided unit stops shouting and puts
@@ -475,8 +460,11 @@ typing, and a WORD mark the edit touches drops at once (a unit's tint maps, so
 the verse does not flash); the comparison runs at a pause in typing, batched
 (`TYPING_PAUSE_MS`), and the engine's cached diff means only the touched book
 is diffed again; the new diff is painted only if it was taken of exactly the
-text in the editor. The editor keeps its own range while it is edited rather
-than re-clipping to each comparison's hunk. A card edited back to the other
+text in the editor. Nothing is diffed per keystroke, in either layout. A
+decision is the one write that does not wait: its book is diffed again at once
+(`compare.patchLive`, a `review.diff.patch` span), so the card repaints as the
+decision lands, and the next comparison confirms it. The editor keeps its own
+range while it is edited rather than re-clipping to each comparison's hunk. A card edited back to the other
 side's text says "No longer a change", clears its marks, and leaves as one line
 after Done.
 
@@ -489,6 +477,51 @@ default: editor against disk) and says more than it should when both sides are
 somebody's work. The side tint this chapter argued for above belonged to the
 column cards; whether the reading needs it too is open, and is the
 `compare.colours` setting below.
+
+### The inline layout
+
+The designer's layout, as Google Docs and Notion draw suggested edits
+(`src/dev/review/InlineReview.tsx`; a design build only, Review's design panel
+Layout: inline, `review.layout=inline` in the URL). Where it goes from here —
+it becomes `/review` and runs at Publish — is ruled in
+`planning/items/2026-12-02-inline-review-becomes-review-at-publish.mdx`.
+
+- **One buffer.** The book is one `BookDiff` over the live Book, unified,
+  with the other side's words struck through in place (`cm-diff-inline` in
+  `editor.css`). A verse decided by taking the other side's words no longer
+  differs from them, so it is drawn against the editor's text from before the
+  take and keeps a settled underline. A run of chapters the book lacks is one
+  row ("Psalms 4–150 · No content available", `chapterGaps`).
+- **A card per changed verse** beside it, in a `VirtualList` keyed by verse.
+  A verse both sides changed is one card: Accept takes theirs, Reject keeps
+  the editor's. A markup-only change is said in words ("Removed Poetry 2
+  (\q2)"), and its badge shows the USFM; leaving Review puts the mode back.
+- **Decided cards stay put**, marked, with Accept and Reject still there: the
+  other one switches sides, the chosen one again takes the decision back.
+  Hide decided takes them out of the list; Show final draws the text as it
+  would end up. A decided verse edited by hand reads **Custom**, and Accept or
+  Reject again puts that side's text back (`writes.restore`,
+  `review.diff.restore`). Save waits until every change is decided; a book
+  done offers **Next book**.
+- **The popup.** Clicking a changed word opens Accept / Reject over it
+  (`Popover`, toolbar variant); hovering a decided change's underline says
+  what was decided, with Undo. Scrolling the text closes it.
+- **The band.** The active verse is tinted, and its lines banded behind it:
+  the `review.band` tweak, on by default.
+
+**A decision follows its Undo step.** Each decision is one Undo step in the
+Book, as in the cards, and here the decision follows the text: Undo taking the
+write back puts the decision back as it was, Redo makes it again
+(`createWritten`, keyed by the Book's undo depth, as a satellite's caret
+history is; `writes.follow`, a `review.diff.follow` span with its cause). A new
+edit after Undo empties the redo stack, and the step is forgotten.
+
+**What a decision wrote over** is `createReplaced`
+(`src/app/ui/review/createReplaced.ts`), one for both layouts: each unit as it
+stood before its first decision. The cards read it for their "Was" line; the
+inline cards describe a change from it, since a take makes both sides read the
+same and a description read then would say nothing changed. It is dropped when
+`decisions.round` moves.
 
 ---
 

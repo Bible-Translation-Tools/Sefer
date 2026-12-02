@@ -251,7 +251,7 @@ const measure = async (
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: options.throttle });
   try {
     await page.goto(`${base}/projects?fixture=1`);
-    const open = page.getByRole("button", { name: "Open Project", exact: true });
+    const open = page.getByRole("button", { name: "Open project", exact: true });
     await open.waitFor();
     const set = await page.evaluate((next) => {
       const surface = globalThis.__sefer?.observability;
@@ -437,7 +437,7 @@ const main = async (): Promise<void> => {
     browser = await chromium.launch({ headless: !options.headed });
     const warm = await browser.newPage();
     await warm.goto(`${base}/projects?fixture=1`);
-    await warm.getByRole("button", { name: "Open Project", exact: true }).waitFor();
+    await warm.getByRole("button", { name: "Open project", exact: true }).waitFor();
     await warm.close();
 
     const measurements: Measurement[] = [];

@@ -19,6 +19,8 @@ export interface WritesInputs {
   readonly decisions: Decisions;
   readonly units: Units;
   readonly setNote: (note: string) => void;
+  /** Told the book's new text the moment a decision writes it, so the comparison need not wait. */
+  readonly onWritten?: (bookId: BookId, text: string, decided: boolean) => void;
 }
 
 type Operation = ReturnType<Services["composition"]["observability"]["operation"]>;
@@ -31,6 +33,8 @@ function applyTaken(
   live: string,
   from: string,
   chosen: readonly DecisionUnit[],
+  /** The write is a decision, or keeps one: the book is decided. */
+  decided: boolean,
 ): void {
   const { shell, services, setNote } = inputs;
   const merged = services.galley.merge(
@@ -60,6 +64,7 @@ function applyTaken(
     "review.splices": splices.success.length,
   });
   if (TextResult.isFailure(applied)) setNote(describe(applied.failure));
+  else inputs.onWritten?.(bookId, book.source().text, decided);
   shell.changed({ kind: "book.apply", books: [bookId] });
 }
 
@@ -90,7 +95,7 @@ function writeNow(
     operation.end("passed", { "review.wrote": false });
     return;
   }
-  applyTaken(inputs, operation, book, bookId, live, from, chosen);
+  applyTaken(inputs, operation, book, bookId, live, from, chosen, side !== undefined);
 }
 
 export function createWrites(inputs: WritesInputs) {
@@ -130,7 +135,47 @@ export function createWrites(inputs: WritesInputs) {
     return services.seated(bookId);
   };
 
-  return { editable, writeNow: write, decideAny, seatBook };
+  /**
+   * Put units back as they read in `from`, an earlier text of the same book:
+   * re-picking a side after editing the verse it settled on throws the edits away.
+   */
+  const restore = (bookId: BookId, staticUnits: readonly DecisionUnit[], from: string): void => {
+    if (!editable()) return;
+    const book = shell.project()?.book(bookId);
+    const live = book?.source().text;
+    if (book === undefined || live === undefined || staticUnits.length === 0) return;
+    const operation = services.composition.observability.operation("review.diff.restore", {
+      "review.book": bookId,
+      "review.units": staticUnits.length,
+    });
+    applyTaken(inputs, operation, book, bookId, live, from, staticUnits, true);
+  };
+
+  /**
+   * Undo in the text took a decision's write back, or Redo made it again: the
+   * decision follows the text, and writes nothing itself. The comparison is told
+   * the book's text at once, so the card does not wait for the typing pause.
+   */
+  const follow = (
+    bookId: BookId,
+    staticUnits: readonly DecisionUnit[],
+    side: MergeSide | undefined,
+    cause: "undo" | "redo",
+  ): void => {
+    const operation = services.composition.observability.operation("review.diff.follow", {
+      "review.book": bookId,
+      "review.units": staticUnits.length,
+      "review.side": side ?? "clear",
+      "review.cause": cause,
+      "review.unit": staticUnits.map((unit) => unit.id).join(","),
+    });
+    inputs.decisions.decide(bookId, staticUnits, side);
+    const text = shell.project()?.book(bookId)?.source().text;
+    if (text !== undefined) inputs.onWritten?.(bookId, text, side !== undefined);
+    operation.end("passed");
+  };
+
+  return { editable, writeNow: write, decideAny, seatBook, restore, follow };
 }
 
 export type Writes = ReturnType<typeof createWrites>;

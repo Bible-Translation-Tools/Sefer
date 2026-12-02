@@ -18,7 +18,8 @@ export interface PreparedOptions {
   readonly decidable: () => boolean;
   readonly filter: () => Filter;
   readonly decision: (bookId: BookId, unitId: string) => MergeSide | undefined;
-  readonly views: CardViews;
+  /** The cards' own context steps; without cards, every unit shows `excerptSteps` around it. */
+  readonly views?: CardViews | undefined;
   readonly analysisOf: (bookId: BookId, side: "current" | "baseline", text: string) => Analysis;
   readonly label: Parameters<typeof hunksOf>[0]["label"];
   readonly excerptSteps: () => number;
@@ -27,13 +28,18 @@ export interface PreparedOptions {
 
 type HeldBook = { readonly key: string; readonly prepared: Prepared };
 
-const extentsOf = (views: CardViews, bookId: BookId): string =>
-  [...untrack(views.extents).entries()]
+const extentsOf = (views: CardViews | undefined, bookId: BookId): string =>
+  [...(views === undefined ? [] : untrack(views.extents).entries())]
     .filter(([key]) => key.startsWith(`${bookId} `))
     .map(([key, extent]) => `${key}=${extent.up}/${extent.down}/${extent.chapter === true ? 1 : 0}`)
     .join(",");
 
-const keyOf = (views: CardViews, book: ReviewBook, show: Filter, result: boolean): string =>
+const keyOf = (
+  views: CardViews | undefined,
+  book: ReviewBook,
+  show: Filter,
+  result: boolean,
+): string =>
   `${show}\0${result ? "r" : "c"}\0${book.currentText.length}\0${book.baselineText.length}\0${extentsOf(views, book.bookId)}\0${[...(book.hidden ?? [])].join(",")}`;
 
 const same = (was: Prepared, book: ReviewBook): boolean =>
@@ -75,7 +81,7 @@ function prepare(
       baseline: sides.baseline,
       current: sides.current,
       steps,
-      extentOf: views.extentOf,
+      extentOf: views?.extentOf,
       include,
       keep,
     }),
@@ -83,7 +89,7 @@ function prepare(
 }
 
 function reuseHeld(
-  views: CardViews,
+  views: CardViews | undefined,
   before: Map<BookId, HeldBook>,
   books: readonly ReviewBook[],
   show: Filter,
@@ -170,7 +176,7 @@ export function createPrepared(options: PreparedOptions): Accessor<readonly Prep
       books: options.books(),
       show: options.filter(),
       result: options.decidable(),
-      widened: views.extents(),
+      widened: views?.extents(),
     }),
     ({ books, show, result }) => prepareAll(options, setPrepared, state, books, show, result),
   );

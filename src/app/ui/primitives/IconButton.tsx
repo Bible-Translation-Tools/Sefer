@@ -4,8 +4,11 @@ import { merge, omit } from "solid-js";
 import { variants } from "./cx";
 import { Tooltip, type TooltipSide } from "./Tooltip";
 
-export type IconButtonVariant = "subtle" | "filled" | "outlined" | "quiet" | "bare";
-export type IconButtonSize = "sm" | "md" | "lg";
+export type IconButtonVariant = "subtle" | "filled" | "outlined" | "quiet" | "bare" | "tinted";
+export type IconButtonSize = "xs" | "sm" | "md" | "lg";
+
+/** Pressed (`aria-pressed`), for every variant but `tinted`, which has its own. */
+const PRESSED = "aria-pressed:bg-brand-light aria-pressed:border-brand aria-pressed:text-brand";
 
 const classes = variants({
   base: [
@@ -13,21 +16,20 @@ const classes = variants({
     "cursor-pointer disabled:cursor-not-allowed disabled:opacity-60",
     // The button, not the icon's paths, is what the pointer is over: keeps hover and the pointer cursor steady.
     "[&_svg]:pointer-events-none",
-    "aria-pressed:bg-brand-light aria-pressed:border-brand aria-pressed:text-brand",
   ].join(" "),
   variants: {
     variant: {
-      subtle:
-        "border-transparent bg-transparent text-on-surface-primary hover:not-disabled:bg-button-tertiary-surface-hover",
-      filled:
-        "border-button-primary-surface bg-button-primary-surface text-button-primary-on-surface hover:not-disabled:bg-button-primary-surface-hover",
-      outlined:
-        "border-surface-border bg-surface-primary text-on-surface-primary hover:not-disabled:bg-surface-secondary",
-      quiet:
-        "border-transparent bg-transparent text-on-surface-secondary hover:not-disabled:bg-surface-primary hover:not-disabled:text-on-surface-primary",
-      bare: "border-transparent bg-transparent text-on-surface-secondary hover:not-disabled:text-on-surface-primary",
+      subtle: `border-transparent bg-transparent text-on-surface-primary hover:not-disabled:bg-button-tertiary-surface-hover ${PRESSED}`,
+      filled: `border-button-primary-surface bg-button-primary-surface text-button-primary-on-surface hover:not-disabled:bg-button-primary-surface-hover ${PRESSED}`,
+      outlined: `border-surface-border bg-surface-primary text-on-surface-primary hover:not-disabled:bg-surface-secondary ${PRESSED}`,
+      quiet: `border-transparent bg-transparent text-on-surface-secondary hover:not-disabled:bg-surface-primary hover:not-disabled:text-on-surface-primary ${PRESSED}`,
+      bare: `border-transparent bg-transparent text-on-surface-secondary hover:not-disabled:text-on-surface-primary ${PRESSED}`,
+      // A badge that is also a switch, on a card (Review's "only in USFM"): a grey chip, darker while pressed.
+      tinted:
+        "border-transparent bg-surface-secondary text-on-surface-secondary hover:not-disabled:text-on-surface-primary aria-pressed:bg-surface-tertiary",
     },
     size: {
+      xs: "size-6 rounded-md [&>svg]:size-3.5",
       sm: "size-7 rounded-md [&>svg]:size-4",
       md: "size-12 rounded-lg [&>svg]:size-5",
       lg: "size-14 rounded-xl",

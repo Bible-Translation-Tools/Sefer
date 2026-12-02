@@ -3,8 +3,18 @@ import { merge, omit } from "solid-js";
 
 import { variants } from "./cx";
 
-export type ButtonVariant = "primary" | "secondary" | "accent" | "tertiary" | "link" | "danger";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "accent"
+  | "tertiary"
+  | "quiet"
+  | "link"
+  | "danger";
 export type ButtonSize = "sm" | "md" | "lg" | "flush";
+
+/** Pressed (`aria-pressed`), for every variant but `quiet`, which has its own. */
+const PRESSED = "aria-pressed:bg-brand-light aria-pressed:border-brand aria-pressed:text-brand";
 
 const classes = variants({
   base: [
@@ -13,20 +23,18 @@ const classes = variants({
     "disabled:cursor-not-allowed disabled:border-surface-border",
     "disabled:bg-surface-secondary disabled:text-on-surface-tertiary",
     "aria-disabled:cursor-not-allowed aria-disabled:text-on-surface-tertiary",
-    "aria-pressed:bg-brand-light aria-pressed:border-brand aria-pressed:text-brand",
   ].join(" "),
   variants: {
     variant: {
-      primary: "button-primary",
-      secondary:
-        "bg-surface-primary text-button-secondary-on-surface border-button-secondary-border hover:not-disabled:bg-button-secondary-surface-hover",
-      accent:
-        "bg-surface-primary text-brand border-button-secondary-border hover:not-disabled:bg-button-secondary-surface-hover",
-      tertiary:
-        "bg-transparent text-button-tertiary-on-surface border-transparent hover:not-disabled:bg-button-tertiary-surface-hover",
-      link: "bg-transparent text-brand border-transparent hover:not-disabled:not-aria-disabled:underline",
-      danger:
-        "bg-surface-error text-on-surface-error border-surface-error hover:not-disabled:brightness-95",
+      primary: `button-primary ${PRESSED}`,
+      secondary: `bg-surface-primary text-button-secondary-on-surface border-button-secondary-border hover:not-disabled:bg-button-secondary-surface-hover ${PRESSED}`,
+      accent: `bg-surface-primary text-brand border-button-secondary-border hover:not-disabled:bg-button-secondary-surface-hover ${PRESSED}`,
+      tertiary: `bg-transparent text-button-tertiary-on-surface border-transparent hover:not-disabled:bg-button-tertiary-surface-hover ${PRESSED}`,
+      // A toggle on the canvas (Review's Show final): muted text, and the paper under it on hover and while pressed.
+      quiet:
+        "bg-transparent text-on-surface-secondary border-transparent hover:not-disabled:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary",
+      link: `bg-transparent text-brand border-transparent hover:not-disabled:not-aria-disabled:underline ${PRESSED}`,
+      danger: `bg-surface-error text-on-surface-error border-surface-error hover:not-disabled:brightness-95 ${PRESSED}`,
     },
     size: {
       sm: "h-7 gap-1.5 rounded-md px-2.5 text-smallest [&>svg]:size-4",
