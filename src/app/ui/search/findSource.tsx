@@ -143,9 +143,13 @@ export function createFindSource(onBound: () => void) {
       .run(
         Effect.result(
           Effect.gen(function* () {
+            if (root === NONE) {
+              // Cleared, not just unpicked: with nothing picked the declared source comes back.
+              yield* services.library.clear(project.root, "source");
+              return undefined;
+            }
             if (previous !== undefined)
               yield* services.library.unpick(project.root, "source", previous.id);
-            if (root === NONE) return undefined;
             const added = yield* services.library.add(root);
             yield* services.library.pick(project.root, "source", added.id);
             return added;

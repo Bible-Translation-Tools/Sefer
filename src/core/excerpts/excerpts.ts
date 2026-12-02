@@ -202,6 +202,23 @@ const rangesOf = (hit: Occurrence): readonly { from: number; to: number; source:
 export const withoutHits = (excerpt: Excerpt): Excerpt =>
   excerpt instanceof LazyExcerpt ? excerpt.withoutHits() : { ...excerpt, hits: [] };
 
+/**
+ * An address's sid, formatted by the engine once per address: every excerpt
+ * of the book being typed in is rebuilt on each keystroke, and the wasm call
+ * per excerpt was a tenth of the keystroke in Findings (2026-12-02). Bounded:
+ * a Bible has about 31,000 verses, and the cache starts over past that.
+ */
+const sids = new Map<string, string>();
+const sidOf = (address: Address): string => {
+  const key = JSON.stringify(address);
+  const held = sids.get(key);
+  if (held !== undefined) return held;
+  if (sids.size > 40_000) sids.clear();
+  const sid = formatReference(address);
+  sids.set(key, sid);
+  return sid;
+};
+
 class LazyExcerpt implements Excerpt {
   readonly bookId: BookId;
   readonly sid: string;
@@ -224,7 +241,7 @@ class LazyExcerpt implements Excerpt {
     extent: Extent,
   ) {
     this.bookId = book.bookId;
-    this.sid = formatReference(address);
+    this.sid = sidOf(address);
     this.address = address;
     const from = units.all[low]?.from ?? own.from;
     this.span = {

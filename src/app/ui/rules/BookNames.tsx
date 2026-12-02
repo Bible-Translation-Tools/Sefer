@@ -20,8 +20,9 @@ import {
 
 import { runCommand } from "../../commands";
 import { useShell } from "../../ProjectContext";
-import { queueBookNames } from "../../recordVersion";
-import { Button, Dialog, IconButton, Input, MultiSelect } from "../primitives";
+import type { Shell } from "../../ProjectContext";
+import { useOwnBookNames } from "../../recordVersion";
+import { Button, Dialog, IconButton, Input, MultiSelect, toasts } from "../primitives";
 import { bookName } from "../workspace/books";
 
 /** One book in the dialog: its header as the parse read it when the dialog opened. */
@@ -82,6 +83,24 @@ const labelOf = (key: string, spelling: string): string => {
 };
 
 /** What an addable key is written as, for a missing row's label. */
+/**
+ * The project list takes these books' own names: written now, committed with
+ * the next recorded version; a toast says which happened.
+ */
+export const takeOwnNames = (shell: Shell, books: readonly BookId[]): void => {
+  const project = shell.project();
+  if (project === undefined || books.length === 0) return;
+  useOwnBookNames(shell.services, project, books).then(
+    (count) => {
+      if (count > 0) toasts.success({ title: m.book_names_queued({ count }) });
+    },
+    (error: unknown) => {
+      shell.services.composition.observability.note("bookNames.useOwn", "failed", String(error));
+      toasts.error({ title: m.book_names_not_written() });
+    },
+  );
+};
+
 const SPELLED: Record<AddableKey, string> = {
   h: "h",
   toc1: "toc1",
@@ -192,11 +211,10 @@ export function BookNamesDialog(props: {
     }),
   );
   const useOwnNames = (): void => {
-    const project = shell.project();
-    const books = differing().map((entry) => entry.id);
-    if (project === undefined || books.length === 0) return;
-    queueBookNames(project.root, books);
-    shell.report(m.book_names_queued({ count: books.length }));
+    takeOwnNames(
+      shell,
+      differing().map((entry) => entry.id),
+    );
   };
 
   const save = (): void => {

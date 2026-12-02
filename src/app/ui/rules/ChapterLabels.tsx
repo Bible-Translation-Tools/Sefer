@@ -65,9 +65,14 @@ const differenceText = (difference: Difference, row: Row, projectWord: string): 
   }
 };
 
-/** The select's two values that are not a word. */
+/**
+ * The select's two values that are not a word. OTHER starts with a
+ * private-use character no label is written with; not NUL, which Solid puts
+ * in the template's HTML and the parser turns into U+FFFD, so the select never
+ * read OTHER back and "Another word" showed no field.
+ */
 const LEAVE = "";
-const OTHER = "\u0000other";
+const OTHER = "other";
 
 /**
  * Chapter labels, per book: opened from a chapter's title. Each book with
@@ -248,6 +253,7 @@ export function ChapterLabelsDialog(props: {
       <Show when={choiceOf(row) === OTHER}>
         <Input
           aria-label={m.chapter_labels_other()}
+          placeholder={m.chapter_labels_every_book_placeholder()}
           value={typed().get(row.id) ?? ""}
           onInput={(event) => type(row.id, event.currentTarget.value)}
         />

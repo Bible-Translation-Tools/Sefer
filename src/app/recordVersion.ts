@@ -78,6 +78,36 @@ const renameForRecord = (services: Services, project: Project, books: readonly B
     return written.written;
   });
 
+/**
+ * The project list takes these books' own names now (a names finding's fix,
+ * the Book names shortcut): the manifest is written at once, as autosave
+ * writes the text, and the books stay queued so the next recorded version
+ * commits it. Answers how many books it renamed; a manifest that can't be
+ * written leaves the queue as it was and fails.
+ */
+export const useOwnBookNames = (
+  services: Services,
+  project: Project,
+  books: readonly BookId[],
+): Promise<number> =>
+  services.run(
+    Effect.gen(function* () {
+      const renames: { book: string; short?: string; long?: string; abbr?: string }[] = [];
+      for (const id of books) {
+        const book = project.book(id);
+        if (book === undefined) continue;
+        const now = namesNow(services, book);
+        if (now.short === undefined && now.long === undefined && now.abbr === undefined) continue;
+        renames.push({ book: id.toUpperCase(), ...now });
+      }
+      if (renames.length === 0) return 0;
+      yield* services.admin.renameBooks(project.root, renames);
+      queueBookNames(project.root, books);
+      yield* project.refreshMetadata();
+      return renames.length;
+    }),
+  );
+
 export const recordVersion = async (
   services: Services,
   project: Project,
