@@ -9,12 +9,30 @@ import EyeOff from "lucide-solid/icons/eye-off";
 import Pencil from "lucide-solid/icons/pencil";
 import Undo2 from "lucide-solid/icons/undo-2";
 import X from "lucide-solid/icons/x";
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
+import {
+  For,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  onCleanup,
+  untrack,
+} from "solid-js";
 
 import { designStandIn } from "#app/designStandIn";
 import { BookDiff, changed, replacements, type BookDiffApi } from "#app/ui/diff";
 import { createCardViews } from "#app/ui/multibuffer/cardViews";
-import { Button, EmptyState, VirtualList, cx, type VirtualSection } from "#app/ui/primitives";
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  Popover,
+  VirtualList,
+  cx,
+  type PopoverAnchor,
+  type VirtualSection,
+} from "#app/ui/primitives";
 import { keyOf } from "#app/ui/review/panel/helpers";
 import { createPrepared } from "#app/ui/review/reader/createPrepared";
 import { createSeats } from "#app/ui/review/reader/createSeats";
@@ -57,10 +75,8 @@ interface Item {
 
 type Outcome = "accepted" | "rejected" | undefined;
 
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
+/** Where the popup sits, read once: scrolling the text closes it rather than moving it. */
+const anchorAt = (box: DOMRect): PopoverAnchor => ({ getBoundingClientRect: () => box });
 
 const other = (side: MergeSide): MergeSide => (side === "current" ? "baseline" : "current");
 
@@ -390,6 +406,8 @@ function OneChange(props: { readonly what: What }) {
 
 function CardHead(props: {
   readonly item: Item;
+  /** Ids for the name and the reference: what the card's own button is called. */
+  readonly ids: { readonly from: string; readonly reference: string };
   readonly end?: JSX.Element;
   /** The text shows USFM now; the badge on a markup-only change turns it on and off. */
   readonly usfm: boolean;
@@ -403,27 +421,33 @@ function CardHead(props: {
       >
         {props.item.from.slice(0, 1)}
       </span>
-      <span class="min-w-0 truncate text-small font-semibold text-on-surface-primary">
+      <span
+        id={props.ids.from}
+        class="min-w-0 truncate text-small font-semibold text-on-surface-primary"
+      >
         {props.item.from}
       </span>
-      <span class="min-w-0 flex-1 truncate text-small text-on-surface-secondary">
+      <span
+        id={props.ids.reference}
+        class="min-w-0 flex-1 truncate text-small text-on-surface-secondary"
+      >
         {props.item.reference}
       </span>
       <Show when={props.item.usfmOnly}>
-        <button
-          type="button"
-          title={props.usfm ? "Hide USFM" : "Only visible in USFM: show it"}
-          aria-label={props.usfm ? "Hide USFM" : "Show USFM"}
+        <IconButton
+          variant="tinted"
+          size="xs"
+          label={props.usfm ? "Hide USFM" : "Only visible in USFM: show it"}
+          icon={<Braces aria-hidden="true" />}
           aria-pressed={props.usfm ? "true" : "false"}
-          class="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md bg-surface-secondary text-on-surface-secondary hover:text-on-surface-primary aria-pressed:bg-surface-tertiary"
+          // Above the card's own button, which covers the card.
+          class="relative shrink-0"
           data-inline-usfm
           onClick={(event: MouseEvent) => {
             event.stopPropagation();
             props.onToggleUsfm();
           }}
-        >
-          <Braces size={14} aria-hidden="true" />
-        </button>
+        />
       </Show>
       {props.end}
     </div>
@@ -450,22 +474,26 @@ function PendingCard(props: {
   readonly usfm: boolean;
   readonly onToggleUsfm: () => void;
 }) {
+  const ids = { from: createUniqueId(), reference: createUniqueId() };
   return (
     <div
-      role="button"
-      tabindex={0}
       data-inline-card={props.item.key}
       data-active={props.active ? "" : undefined}
-      class="cursor-pointer space-y-3 rounded-xl bg-surface-primary p-4 transition-[box-shadow,opacity] data-active:shadow-medium not-data-active:opacity-60 not-data-active:hover:opacity-100"
-      onClick={() => props.onActivate()}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          props.onActivate();
-        }
-      }}
+      class="relative space-y-3 rounded-xl bg-surface-primary p-4 transition-[box-shadow,opacity] data-active:shadow-medium not-data-active:opacity-60 not-data-active:hover:opacity-100"
     >
+      {/* The whole card picks it: a real button laid over the card, named by its
+          head; the buttons inside sit above it (`relative`). Not CardFrame: its
+          bordered header and footer are not this card's look. */}
+      <button
+        type="button"
+        aria-labelledby={`${ids.from} ${ids.reference}`}
+        // m-0: out of the card's space-y, which would lift its bottom edge.
+        class="absolute inset-0 m-0 cursor-pointer rounded-xl"
+        data-inline-pick
+        onClick={() => props.onActivate()}
+      />
       <CardHead
+        ids={ids}
         item={props.item}
         usfm={props.usfm}
         onToggleUsfm={props.onToggleUsfm}
@@ -518,6 +546,7 @@ function PendingCard(props: {
             size="md"
             variant="secondary"
             icon={<Check />}
+            class="relative"
             data-inline-repick="accepted"
             onClick={(event: MouseEvent) => {
               event.stopPropagation();
@@ -530,6 +559,7 @@ function PendingCard(props: {
             size="md"
             variant="secondary"
             icon={<X />}
+            class="relative"
             data-inline-repick="rejected"
             onClick={(event: MouseEvent) => {
               event.stopPropagation();
@@ -550,6 +580,7 @@ function PendingCard(props: {
                 icon={side === "accepted" ? <Check /> : <X />}
                 aria-pressed={props.outcome === side ? "true" : "false"}
                 class={cx(
+                  "relative",
                   props.outcome === side &&
                     (side === "accepted"
                       ? "ring-2 ring-brand ring-inset"
@@ -596,9 +627,14 @@ function TextPanel(props: {
   /** A faint band behind every line of the active change's verse (`review.band`). */
   readonly band: boolean;
   /** `onChange`: the click landed on a changed word itself, which alone opens the popup. */
-  readonly onClickUnit: (bookId: BookId, unit: DecisionUnit, at: Point, onChange: boolean) => void;
+  readonly onClickUnit: (
+    bookId: BookId,
+    unit: DecisionUnit,
+    at: PopoverAnchor,
+    onChange: boolean,
+  ) => void;
   /** The pointer is over a decided change's underline: say what was decided. */
-  readonly onHoverSettled: (bookId: BookId, unit: DecisionUnit, at: Point) => void;
+  readonly onHoverSettled: (bookId: BookId, unit: DecisionUnit, at: PopoverAnchor) => void;
   readonly onLeaveSettled: () => void;
   /** Scrolling the text moves the change away from anything pinned to it. */
   readonly onScroll: () => void;
@@ -725,46 +761,41 @@ function TextPanel(props: {
             onMouseOver={(event: MouseEvent) => {
               const mark =
                 event.target instanceof Element ? event.target.closest(".cm-diff-settled") : null;
-              const section = host?.parentElement;
               const bookId = props.book?.bookId;
               if (mark === null) {
                 props.onLeaveSettled();
                 return;
               }
-              if (section === null || section === undefined || bookId === undefined) return;
+              if (bookId === undefined) return;
               const unit = api?.unitAt({ x: event.clientX, y: event.clientY });
               if (unit === undefined) return;
-              const box = section.getBoundingClientRect();
-              const at = mark.getBoundingClientRect();
-              props.onHoverSettled(bookId, unit, {
-                x: at.left - box.left + 64,
-                y: at.top - box.top,
-              });
+              // The note starts where the decided words do.
+              props.onHoverSettled(bookId, unit, anchorAt(mark.getBoundingClientRect()));
             }}
             onClick={(event: MouseEvent) => {
               const unit = api?.unitAt({ x: event.clientX, y: event.clientY });
               const bookId = props.book?.bookId;
-              const section = host?.parentElement;
-              if (
-                unit === undefined ||
-                bookId === undefined ||
-                section === undefined ||
-                section === null
-              )
-                return;
-              // The popup sits just above the clicked line, starting where the click was.
+              if (unit === undefined || bookId === undefined) return;
+              // The popup sits just above the clicked line, starting 4rem before
+              // the click, so the pointer is over its first choice.
               const line =
                 event.target instanceof Element ? event.target.closest(".cm-line") : null;
-              const box = section.getBoundingClientRect();
-              const top =
-                line instanceof Element ? line.getBoundingClientRect().top : event.clientY;
+              const row = line?.getBoundingClientRect();
+              const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
               const onChange =
                 event.target instanceof Element &&
                 event.target.closest(".cm-diff-added, .cm-diff-removed") !== null;
               props.onClickUnit(
                 bookId,
                 unit,
-                { x: event.clientX - box.left, y: top - box.top },
+                anchorAt(
+                  new DOMRect(
+                    event.clientX - 4 * rem,
+                    row?.top ?? event.clientY,
+                    0,
+                    row?.height ?? 0,
+                  ),
+                ),
                 onChange,
               );
             }}
@@ -862,7 +893,7 @@ function missingChapters(book: ReviewBook, text: string): Notes {
   return rows;
 }
 
-/** One choice in the dark popup over the text: md (48px, text-small, 20px icon), no border. */
+/** One choice in the popup over the text (`Popover variant="toolbar"`): md (48px, text-small, 20px icon), no border. */
 function PopupChoice(props: {
   readonly icon: JSX.Element;
   readonly onClick: () => void;
@@ -1099,7 +1130,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   };
 
   const [popup, setPopup] = createSignal<
-    (Point & { readonly key: string; readonly settled?: boolean }) | undefined
+    { readonly at: PopoverAnchor; readonly key: string; readonly settled?: boolean } | undefined
   >(undefined, { name: "inlinePopup" });
   const popupItem = (): Item | undefined => itemOf(popup()?.key);
   // A settled change's note is a tooltip: it leaves a moment after the pointer does.
@@ -1109,13 +1140,13 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     closing = setTimeout(() => setPopup(undefined), 300);
   };
   onCleanup(() => clearTimeout(closing));
-  const onEscape = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") setPopup(undefined);
-  };
-  document.addEventListener("keydown", onEscape);
-  onCleanup(() => document.removeEventListener("keydown", onEscape));
 
-  const fromText = (bookId: BookId, unit: DecisionUnit, at: Point, onChange: boolean): void => {
+  const fromText = (
+    bookId: BookId,
+    unit: DecisionUnit,
+    at: PopoverAnchor,
+    onChange: boolean,
+  ): void => {
     // A decided card stays in the list, so a decided change finds its card too.
     const found = itemOf(itemKey(bookId, unit.id));
     if (found === undefined) return;
@@ -1123,7 +1154,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     showCard(found.key);
     setPopup(
       onChange && outcomeOf(found) === undefined && panel.writes.editable()
-        ? { ...at, key: found.key }
+        ? { at, key: found.key }
         : undefined,
     );
   };
@@ -1154,23 +1185,32 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
               if (found === undefined || outcomeOf(found) === undefined) return;
               clearTimeout(closing);
               if (popup()?.key === found.key) return;
-              setPopup({ ...at, key: found.key, settled: true });
+              setPopup({ at, key: found.key, settled: true });
             }}
           >
-            <Show when={popupItem()}>
-              {(item) => (
-                <div
-                  class="absolute z-10 flex -translate-y-full gap-1 rounded-xl bg-surface-invert p-1 font-[family-name:var(--font-ui)] text-small text-on-surface-invert shadow-medium"
-                  style={{
-                    left: `clamp(8px, ${popup()?.x ?? 0}px - 4rem, 100% - 15rem)`,
-                    top: `${(popup()?.y ?? 0) - 6}px`,
-                  }}
-                  data-inline-popup
-                  onMouseEnter={() => clearTimeout(closing)}
-                  onMouseLeave={() => {
-                    if (popup()?.settled === true) closeSoon();
-                  }}
-                >
+            <Popover
+              open={popupItem() !== undefined}
+              onOpenChange={(open) => {
+                if (!open) setPopup(undefined);
+              }}
+              anchor={popup()?.at}
+              label={popupItem()?.reference ?? ""}
+              variant="toolbar"
+              side="top"
+              align="start"
+              sideOffset={6}
+              // Focus stays in the text: the popup is a shortcut beside the card's own buttons.
+              initialFocus="none"
+              contentRef={(panel) => {
+                panel.dataset.inlinePopup = "";
+                panel.addEventListener("mouseenter", () => clearTimeout(closing));
+                panel.addEventListener("mouseleave", () => {
+                  if (popup()?.settled === true) closeSoon();
+                });
+              }}
+            >
+              <Show when={popupItem()}>
+                {(item) => (
                   <Show
                     when={popup()?.settled !== true}
                     fallback={
@@ -1207,9 +1247,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                       Reject
                     </PopupChoice>
                   </Show>
-                </div>
-              )}
-            </Show>
+                )}
+              </Show>
+            </Popover>
           </TextPanel>
 
           {/* The title, Save and Cancel stay at the top; only the cards scroll. */}
@@ -1218,30 +1258,29 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
               {panel.header("title")}
               <div class="flex flex-wrap items-center gap-2 [&>div]:ms-0">
                 {panel.header("actions", () => pending().length === 0)}
-                <button
-                  type="button"
+                <Button
+                  variant="quiet"
+                  icon={<Eye aria-hidden="true" />}
                   aria-pressed={final() ? "true" : "false"}
                   title="Show the text as it would end up: each verse as decided, or as its default"
-                  class="flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-small font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
                   data-inline-final
                   onClick={() => setFinal((was) => !was)}
                 >
-                  <Eye size={20} aria-hidden="true" />
                   Show final
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="quiet"
+                  icon={<EyeOff aria-hidden="true" />}
                   aria-pressed={hideDecided() ? "true" : "false"}
-                  class="ms-auto flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-small font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
+                  class="ms-auto"
                   data-inline-hide-decided
                   onClick={() => setHideDecided((was) => !was)}
                 >
-                  <EyeOff size={20} aria-hidden="true" />
                   Hide decided
                   <span class="text-on-surface-secondary tabular-nums">
                     {done().length} / {items().length}
                   </span>
-                </button>
+                </Button>
               </div>
             </div>
             {/* The scroller clips what overflows it, the cards' shadows too: 8px of room each side.

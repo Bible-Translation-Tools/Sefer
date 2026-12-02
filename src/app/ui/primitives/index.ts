@@ -14,7 +14,7 @@ export { Input } from "./Input";
 export { Kbd, KBD_CLASS } from "./Kbd";
 export { MultiSelect } from "./MultiSelect";
 export { Menu, MenuCheckbox, MenuItem, MenuLabel, MenuRadio, MenuSeparator } from "./Menu";
-export { Popover } from "./Popover";
+export { Popover, type PopoverAnchor } from "./Popover";
 export { Resizable } from "./Resizable";
 export { SegmentedControl } from "./SegmentedControl";
 export { Select } from "./Select";

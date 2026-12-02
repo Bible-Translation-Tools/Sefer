@@ -1,7 +1,7 @@
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import CircleHelp from "lucide-solid/icons/circle-help";
 import Save from "lucide-solid/icons/save";
-import { Match, Show, Switch, createSignal, onCleanup } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 
@@ -147,12 +147,34 @@ function HeaderNotices(props: { readonly header: ReviewHeaderProps }) {
   );
 }
 
+function SaveButton(props: { readonly header: ReviewHeaderProps }) {
+  const ready = (): boolean => props.header.saveReady !== false;
+  return (
+    <Button
+      size="md"
+      variant="primary"
+      icon={<Save />}
+      data-review-record
+      // Not yet ready reads as disabled but stays focusable, so its tooltip can say why.
+      aria-disabled={ready() ? undefined : "true"}
+      class="aria-disabled:border-surface-border aria-disabled:bg-surface-secondary"
+      disabled={
+        props.header.form.unsaved().length === 0 &&
+        !props.header.form.namesQueued() &&
+        !props.header.sides.againstShared()
+      }
+      title={ready() ? m.review_write_and_keep_a_version() : undefined}
+      onClick={() => {
+        if (ready()) props.header.form.openRecord();
+      }}
+    >
+      {m.common_save()}
+    </Button>
+  );
+}
+
 function HeaderActions(props: { readonly header: ReviewHeaderProps }) {
   const back = useBackToEditor();
-  // DESIGN SCAFFOLDING: the inline layout's "finish first" note, shown for a moment on a click.
-  const [whyNot, setWhyNot] = createSignal(false, { name: "reviewSaveWhyNot" });
-  let hide: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(hide));
   return (
     <div class="ms-auto flex items-center gap-2">
       <Show when={props.header.decisions.receipt() !== ""}>
@@ -161,43 +183,15 @@ function HeaderActions(props: { readonly header: ReviewHeaderProps }) {
         </span>
       </Show>
       <Show when={props.header.sides.target() !== undefined}>
-        <span class="relative inline-flex">
-          <Button
-            size="md"
-            variant="primary"
-            icon={<Save />}
-            data-review-record
-            // Not yet ready reads as disabled but still takes the click, to say why.
-            aria-disabled={props.header.saveReady === false ? "true" : undefined}
-            class="aria-disabled:border-surface-border aria-disabled:bg-surface-secondary"
-            disabled={
-              props.header.form.unsaved().length === 0 &&
-              !props.header.form.namesQueued() &&
-              !props.header.sides.againstShared()
-            }
-            title={m.review_write_and_keep_a_version()}
-            onClick={() => {
-              if (props.header.saveReady !== false) {
-                props.header.form.openRecord();
-                return;
-              }
-              setWhyNot(true);
-              clearTimeout(hide);
-              hide = setTimeout(() => setWhyNot(false), 3000);
-            }}
-          >
-            {m.common_save()}
-          </Button>
-          <Show when={whyNot()}>
-            <span
-              role="status"
-              class="absolute top-full left-0 z-20 mt-2 w-60 rounded-md bg-on-surface-primary px-3 py-2 text-smallest text-surface-primary shadow-medium"
-              data-review-save-why
-            >
-              {m.review_finish_every_change_before_save()}
-            </span>
-          </Show>
-        </span>
+        {/* DESIGN SCAFFOLDING: the inline layout keeps Save back until every change is decided. */}
+        <Show
+          when={props.header.saveReady === false}
+          fallback={<SaveButton header={props.header} />}
+        >
+          <Tooltip label={m.review_finish_every_change_before_save()} side="bottom">
+            <SaveButton header={props.header} />
+          </Tooltip>
+        </Show>
       </Show>
       <Show when={back()}>
         {(door) => (

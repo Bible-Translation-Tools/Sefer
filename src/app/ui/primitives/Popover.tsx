@@ -1,20 +1,38 @@
 import type { JSX } from "@solidjs/web";
 import { Popover as UiPopover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
+import { Show } from "solid-js";
 
 import { cx, type ClassValue } from "./cx";
 
 export type PopoverSide = "top" | "bottom" | "left" | "right";
 export type PopoverAlign = "start" | "center" | "end";
 
+/** Anything with a box to sit beside: a mark in the text, a point a click landed on. */
+export interface PopoverAnchor {
+  readonly getBoundingClientRect: () => DOMRect;
+}
+
 export interface PopoverProps {
-  readonly trigger: JSX.Element;
+  /** The control that opens it. Without one, give `anchor` and drive `open` yourself. */
+  readonly trigger?: JSX.Element;
+  /**
+   * Placed against this instead of the trigger: read again as it moves. With
+   * no trigger, focus goes back on close to whatever held it when it opened.
+   */
+  readonly anchor?: PopoverAnchor | undefined;
   readonly children: JSX.Element;
   readonly label: string;
   readonly side?: PopoverSide;
   readonly align?: PopoverAlign;
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
-  readonly variant?: "panel" | "menu";
+  /** `toolbar`: a row of choices on the inverted surface, over the text it acts on. */
+  readonly variant?: "panel" | "menu" | "toolbar";
+  /** The panel itself, once it is in the page: for a caller that listens on it (a hover that keeps it up). */
+  readonly contentRef?: (panel: HTMLElement) => void;
+  /** Gap from the anchor, and shift along it, in pixels. */
+  readonly sideOffset?: number;
+  readonly alignOffset?: number;
   readonly class?: ClassValue;
   readonly triggerClass?: ClassValue;
   readonly fitViewport?: boolean;
@@ -112,6 +130,13 @@ export const wrappedTrigger = (): {
  */
 export function Popover(props: PopoverProps) {
   const trigger = wrappedTrigger();
+  // Asked of the props object, never by reading `props.trigger`: that would build the caller's JSX again.
+  const anchored = !("trigger" in props);
+  /** Where focus was when an anchored popover opened: no trigger to go back to. */
+  let before: HTMLElement | undefined;
+  const remember = (): void => {
+    before = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+  };
   return (
     <UiPopover
       modal={false}
@@ -129,23 +154,38 @@ export function Popover(props: PopoverProps) {
         props.onOpenChange?.(next);
       }}
     >
-      <PopoverTrigger
-        ref={trigger.ref}
-        class={cx("inline-flex", props.triggerClass)}
-        render={(part) => <span {...part}>{props.trigger}</span>}
-      />
+      <Show when={!anchored}>
+        <PopoverTrigger
+          ref={trigger.ref}
+          class={cx("inline-flex", props.triggerClass)}
+          render={(part) => <span {...part}>{props.trigger}</span>}
+        />
+      </Show>
       <PopoverContent
+        ref={(panel: HTMLElement) => {
+          if (anchored) remember();
+          props.contentRef?.(panel);
+        }}
         aria-label={props.label}
+        anchor={props.anchor}
         side={props.side ?? "bottom"}
         align={props.align ?? "center"}
-        sideOffset={8}
+        sideOffset={props.sideOffset ?? 8}
+        alignOffset={props.alignOffset}
         collisionPadding={8}
         initialFocus={props.initialFocus ?? "auto"}
-        finalFocus={props.restoreFocus === false ? "none" : trigger.control}
+        finalFocus={
+          props.restoreFocus === false ? "none" : anchored ? () => before : trigger.control
+        }
         class={cx(
-          "border border-surface-border bg-surface-primary text-small",
-          "text-on-surface-primary shadow-large",
-          props.variant === "menu" ? "rounded-xl py-2" : "rounded-lg p-3",
+          props.variant === "toolbar"
+            ? // The UI's face even over scripture: the panel sits in the page where it opens.
+              "flex gap-1 rounded-xl bg-surface-invert p-1 font-(family-name:--font-ui) text-small text-on-surface-invert shadow-medium"
+            : [
+                "border border-surface-border bg-surface-primary text-small",
+                "text-on-surface-primary shadow-large",
+                props.variant === "menu" ? "rounded-xl py-2" : "rounded-lg p-3",
+              ],
           props.fitViewport === true &&
             "scrollbar-subtle max-h-(--available-height) overflow-y-auto",
           props.class,
