@@ -890,10 +890,8 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   /** Decisions Undo took back, with the text they left: Redo bringing it back makes them again. */
   const undone = new Map<string, { readonly side: MergeSide; readonly verse: string }>();
   const items = createItems(panel, (key) => undone.has(key));
-  // Drawn inline, a deleted word must turn into its ghost as it goes: this
-  // screen asks for a one-book diff on every edit, not the typing pause.
-  panel.compare.patchWhileTyping(true);
-  onCleanup(() => panel.compare.patchWhileTyping(false));
+  // Typing re-diffs on the typing pause like every review: the live text drops
+  // a touched word's mark at once, and the pause's compare marks it again.
 
   const outcomeOf = (item: Item): Outcome => {
     // Only an explicit choice counts: the engine's presets still wait for one here.
