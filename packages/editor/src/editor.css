@@ -64,7 +64,6 @@
   --editor-word-hover: var(--surface-secondary);
   --editor-note-hover: var(--surface-secondary);
   --editor-focus-bg: color-mix(in srgb, var(--brand-base) 10%, transparent);
-  --editor-focus-bar: var(--brand-base);
   /* The paired verse or block. Stronger than the arrival focus it started as,
      and its own tokens rather than a reuse: this is read ACROSS two panes at
      once, so it has to be findable at a glance in the one the reader is not
@@ -1081,7 +1080,6 @@
 
 .cm-mode-regular .usfm-focus {
   background: var(--editor-focus-bg);
-  box-shadow: inset 3px 0 0 var(--editor-focus-bar);
   border-radius: 3px;
 }
 /* A find hit inside the page. The app's highlight token, not the paper
