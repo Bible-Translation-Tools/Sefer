@@ -21,7 +21,7 @@ import {
 } from "solid-js";
 
 import { designStandIn } from "#app/designStandIn";
-import { BookDiff, changed, replacements, type BookDiffApi } from "#app/ui/diff";
+import { BookDiff, changed, replacements, type BookDiffApi, type Replaced } from "#app/ui/diff";
 import { createCardViews } from "#app/ui/multibuffer/cardViews";
 import {
   Button,
@@ -33,7 +33,7 @@ import {
   type PopoverAnchor,
   type VirtualSection,
 } from "#app/ui/primitives";
-import { keyOf } from "#app/ui/review/panel/helpers";
+import { createReplaced } from "#app/ui/review/createReplaced";
 import { createPrepared } from "#app/ui/review/reader/createPrepared";
 import { createSeats } from "#app/ui/review/reader/createSeats";
 import type { ReviewBook } from "#app/ui/review/reader/types";
@@ -229,11 +229,13 @@ const whatOf = (item: Item): What => {
   };
 };
 
-const editorWhat = (
-  item: { readonly book: ReviewBook; readonly unit: DecisionUnit },
-  usfm: boolean,
-): What => {
-  const { unit, book } = item;
+/** The two texts a unit's ranges point into: the book's, or the editor's as it stood before a decision. */
+interface Texts {
+  readonly currentText: string;
+  readonly baselineText: string;
+}
+
+const editorWhat = (unit: DecisionUnit, book: Texts, usfm: boolean): What => {
   const markers: Markers = {
     removed: markersIn(unit.text?.baseline ?? [], "removed"),
     added: markersIn(unit.text?.current ?? [], "added"),
@@ -281,23 +283,16 @@ const editorWhat = (
   return { verb: "Formatting", removed, added, parts, markers };
 };
 
-/** `remembered`: a card whose decision Undo took back stays listed, so Redo can find it. */
-function createItems(panel: PanelModel, remembered: (key: string) => boolean) {
-  const described = new Map<string, { readonly editor: What; readonly usfmOnly: boolean }>();
-  const describe = (
-    key: string,
-    base: { readonly book: ReviewBook; readonly unit: DecisionUnit },
-    decided: boolean,
-  ): { readonly editor: What; readonly usfmOnly: boolean } => {
-    const held = described.get(key);
-    // Decided, the card keeps saying what was decided, through any hand edits after.
-    if (held !== undefined && (decided || !changed(base.unit))) return held;
-    // A markup-only change is described by its markers ("Removed a poetry line (\\q2)"), not as USFM text.
-    const editor = editorWhat(base, false);
-    const fresh = { editor, usfmOnly: editor.verb === "Formatting" };
-    described.set(key, fresh);
-    return fresh;
-  };
+/**
+ * One card per changed verse, and per decided one. A decided card says what
+ * was decided: its description is read from the verse as it stood before the
+ * decision (`before`), so a take that made both sides read the same, or hand
+ * edits after, do not change it.
+ */
+function createItems(
+  panel: PanelModel,
+  before: (bookId: BookId, unitId: string) => Replaced | undefined,
+) {
   return createMemo(
     (): readonly Item[] => {
       const out: Item[] = [];
@@ -306,17 +301,28 @@ function createItems(panel: PanelModel, remembered: (key: string) => boolean) {
       for (const book of panel.units.readerBooks()) {
         for (const unit of book.skeleton.units) {
           if (book.hidden?.has(unit.id) === true) continue;
-          const decided = untrack(() => panel.decisions.decisionFor(book.bookId, unit.id));
+          const decided = panel.decisions.decisionFor(book.bookId, unit.id);
+          if (!changed(unit) && decided === undefined) continue;
           const key = itemKey(book.bookId, unit.id);
-          if (!changed(unit) && decided === undefined && !remembered(key)) continue;
           const reference = referenceOf(book, unit);
           const origin = panel.units.originOf(book.bookId, [unit]);
+          const was = before(book.bookId, unit.id);
+          // A markup-only change is described by its markers ("Removed a poetry line (\\q2)"), not as USFM text.
+          const editor =
+            was === undefined
+              ? editorWhat(unit, book, false)
+              : editorWhat(
+                  was.unit,
+                  { currentText: was.analysis.text, baselineText: book.baselineText },
+                  false,
+                );
           const base = {
             book,
             unit,
             reference,
             key,
-            ...describe(key, { book, unit }, decided !== undefined),
+            editor,
+            usfmOnly: editor.verb === "Formatting",
           };
           // One card per verse, so one decision per card: a verse both sides
           // changed is theirs to Accept, or the editor's to keep with Reject.
@@ -603,9 +609,11 @@ function PendingCard(props: {
   );
 }
 
-function createAnalysisOf(panel: PanelModel) {
+type AnalysisOf = (bookId: BookId, side: "current" | "baseline", text: string) => Analysis;
+
+function createAnalysisOf(panel: PanelModel): AnalysisOf {
   const analyzers = new Map<string, (text: string) => Analysis>();
-  return (bookId: BookId, side: "current" | "baseline", text: string): Analysis => {
+  return (bookId, side, text) => {
     const key = `${side}\0${bookId}`;
     let analyze = analyzers.get(key);
     if (analyze === undefined) {
@@ -638,11 +646,12 @@ function TextPanel(props: {
   readonly onLeaveSettled: () => void;
   /** Scrolling the text moves the change away from anything pinned to it. */
   readonly onScroll: () => void;
+  readonly analysisOf: AnalysisOf;
   /** Drawn over the text, placed by the parent: the Accept / Reject popup. */
   readonly children?: JSX.Element;
 }) {
   const panel = untrack(() => props.panel);
-  const analysisOf = createAnalysisOf(panel);
+  const analysisOf = untrack(() => props.analysisOf);
   const prepared = createPrepared({
     books: () => (props.book === undefined ? [] : [props.book]),
     decidable: () => panel.writes.editable(),
@@ -926,13 +935,130 @@ function onScreen(host: HTMLElement | undefined): boolean {
   });
 }
 
+/** A decision whose write landed: the Book's undo depth just after it, and the book's text then. */
+interface Written {
+  readonly bookId: BookId;
+  readonly unit: DecisionUnit;
+  /** What the step decided, and what was decided before it: Undo goes back to `previous`. */
+  readonly side: MergeSide | undefined;
+  readonly previous: MergeSide | undefined;
+  readonly depth: number;
+  readonly after: string;
+  /** Undo took the write back, and the decision with it: Redo may make both again. */
+  readonly undone: boolean;
+}
+
+/**
+ * Each decision is its own Undo step in the Book (review.md, "the review is
+ * the editor"), and the decision follows its step: Undo taking the write back
+ * puts the decision back as it was before it, Redo writing it again makes it
+ * again. Keyed by the Book's undo depth, as a satellite's caret history is:
+ * below the write's depth it is undone; back at that depth with the text
+ * exactly as the write left it, Redo brought it back. A new edit after Undo
+ * empties the redo stack, and the write cannot come back. A decision that
+ * wrote nothing (the editor's own words kept) has no step to follow.
+ */
+function createWritten(panel: PanelModel) {
+  const [held, setHeld] = createSignal<{
+    readonly round: number;
+    readonly steps: ReadonlyMap<string, Written>;
+  }>({ round: untrack(panel.decisions.round), steps: new Map() }, { name: "inlineWritten" });
+  const steps = (): ReadonlyMap<string, Written> => {
+    const now = held();
+    return now.round === panel.decisions.round() ? now.steps : new Map();
+  };
+  const update = (key: string, next: Written | undefined): void => {
+    const round = untrack(panel.decisions.round);
+    setHeld((was) => {
+      const map = new Map(was.round === round ? was.steps : []);
+      if (next === undefined) map.delete(key);
+      else map.set(key, next);
+      return { round, steps: map };
+    });
+  };
+  const bookOf = (bookId: BookId) => untrack(() => panel.shell.project()?.book(bookId));
+  const depthOf = (bookId: BookId): number | undefined => bookOf(bookId)?.history()?.depth().undo;
+
+  // Keyed on each book's stamp, which every edit, Undo and Redo moves; the depth is read then.
+  createEffect(
+    () =>
+      [...steps()]
+        .map(([key, step]) => ({ key, step, stamp: panel.shell.stampOf(step.bookId)?.revision }))
+        // Undo walks back from the newest step, then Redo forward from the oldest.
+        .toSorted((a, b) =>
+          a.step.undone !== b.step.undone
+            ? Number(a.step.undone) - Number(b.step.undone)
+            : a.step.undone
+              ? a.step.depth - b.step.depth
+              : b.step.depth - a.step.depth,
+        ),
+    (seen) => {
+      for (const { key, step } of seen) {
+        const { bookId, unit } = step;
+        const depth = bookOf(bookId)?.history()?.depth();
+        if (depth === undefined) continue;
+        const decided = untrack(() => panel.decisions.decisionFor(bookId, unit.id));
+        if (!step.undone) {
+          if (depth.undo >= step.depth) continue;
+          const follows = decided === step.side;
+          if (follows) panel.writes.follow(bookId, [unit], step.previous, "undo");
+          update(key, follows ? { ...step, undone: true } : undefined);
+          continue;
+        }
+        if (depth.undo === step.depth && bookOf(bookId)?.source().text === step.after) {
+          const follows = decided === step.previous;
+          if (follows) panel.writes.follow(bookId, [unit], step.side, "redo");
+          update(key, follows ? { ...step, undone: false } : undefined);
+        } else if (depth.redo === 0) update(key, undefined);
+      }
+    },
+  );
+
+  return {
+    /**
+     * Decide through `decide`, and remember the step if it wrote one: the
+     * book's undo depth moved.
+     */
+    decide: (
+      bookId: BookId,
+      unit: DecisionUnit,
+      side: MergeSide | undefined,
+      decide: () => void,
+    ): void => {
+      const previous = untrack(() => panel.decisions.decisionFor(bookId, unit.id));
+      const before = depthOf(bookId);
+      decide();
+      const depth = depthOf(bookId);
+      const after = bookOf(bookId)?.source().text;
+      if (depth === undefined || after === undefined || depth === before) return;
+      update(`${itemKey(bookId, unit.id)}@${depth}`, {
+        bookId,
+        unit,
+        side,
+        previous,
+        depth,
+        after,
+        undone: false,
+      });
+    },
+  };
+}
+
 export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element {
   const panel = untrack(() => props.panel);
-  /** A verse's text just before its decision: Undo bringing it back takes the decision back. */
-  const beforeDecision = new Map<string, string>();
-  /** Decisions Undo took back, with the text they left: Redo bringing it back makes them again. */
-  const undone = new Map<string, { readonly side: MergeSide; readonly verse: string }>();
-  const items = createItems(panel, (key) => undone.has(key));
+  const analysisOf = createAnalysisOf(panel);
+  const replaced = createReplaced({
+    decision: (bookId, unitId) => panel.decisions.decisionFor(bookId, unitId),
+    decide: (bookId, units, side) => panel.writes.decideAny(bookId, units, side),
+    live: () => panel.writes.editable(),
+    analysis: (bookId) => {
+      const found = panel.units.readerBooks().find((entry) => entry.bookId === bookId);
+      return found === undefined ? undefined : analysisOf(bookId, "current", found.currentText);
+    },
+    round: () => panel.decisions.round(),
+  });
+  const items = createItems(panel, replaced.before);
+  const written = createWritten(panel);
   // Typing re-diffs on the typing pause like every review: the live text drops
   // a touched word's mark at once, and the pause's compare marks it again.
 
@@ -957,74 +1083,39 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   const itemOf = (key: string | undefined): Item | undefined =>
     key === undefined ? undefined : byKey().get(key);
 
+  const verseIn = (text: string, unit: DecisionUnit): string =>
+    unit.current === undefined ? "" : text.slice(unit.current.from, unit.current.to);
   /**
-   * The verse as its decision left it, and the whole book then: what a hand
-   * edit after deciding is measured against, and what re-picking the editor's
-   * own side puts back. Taken once the decision's write has landed.
+   * Decided, then edited in the text: "Custom edits for this verse", as
+   * Spiritual terms says it. A take differs from the side it took again; a
+   * verse kept as it was no longer reads as it did when it was kept.
    */
-  const settledAs = new Map<string, { readonly verse: string; readonly book: string }>();
-  const verseOf = (item: Item): string =>
-    item.unit.current === undefined
-      ? ""
-      : item.book.currentText.slice(item.unit.current.from, item.unit.current.to);
-  createEffect(
-    () => items().map((item) => ({ item, decided: outcomeOf(item) !== undefined })),
-    (seen) => {
-      for (const { item, decided } of seen) {
-        const { bookId } = item.book;
-        const verse = verseOf(item);
-        if (!decided) {
-          settledAs.delete(item.key);
-          // Redo put the decided text back: the decision comes back with it.
-          const was = undone.get(item.key);
-          if (was !== undefined && verse === was.verse) {
-            undone.delete(item.key);
-            panel.decisions.held.delete(keyOf(bookId, item.unit.id));
-            panel.decisions.decide(bookId, [item.unit], was.side);
-          }
-          continue;
-        }
-        const held = settledAs.get(item.key);
-        if (held === undefined) {
-          settledAs.set(item.key, { verse, book: item.book.currentText });
-          continue;
-        }
-        // Undo in the text took the decision's own write back: the card goes
-        // back to undecided rather than reading the old text as a custom edit.
-        const before = beforeDecision.get(item.key);
-        const side = panel.decisions.decisionFor(bookId, item.unit.id);
-        if (
-          before !== undefined &&
-          before !== held.verse &&
-          verse === before &&
-          side !== undefined
-        ) {
-          undone.set(item.key, { side, verse: held.verse });
-          panel.decisions.held.add(keyOf(bookId, item.unit.id));
-          settledAs.delete(item.key);
-          panel.decisions.decide(bookId, [item.unit], undefined);
-        }
-      }
-    },
-  );
-  /** Decided, then edited in the text: "Custom edits for this verse", as Spiritual terms says it. */
   const customOf = (item: Item): boolean => {
-    if (outcomeOf(item) === undefined) return false;
-    const held = settledAs.get(item.key);
-    return held !== undefined && verseOf(item) !== held.verse;
+    const decided = panel.decisions.decisionFor(item.book.bookId, item.unit.id);
+    if (decided === undefined) return false;
+    if (decided === "baseline") return changed(item.unit);
+    const was = replaced.before(item.book.bookId, item.unit.id);
+    return (
+      was !== undefined &&
+      verseIn(item.book.currentText, item.unit) !== verseIn(was.analysis.text, was.unit)
+    );
+  };
+  /** A decision, written into the text: Undo of that write takes it back (`createWritten`). */
+  const write = (item: Item, side: MergeSide | undefined): void => {
+    const { bookId } = item.book;
+    written.decide(bookId, item.unit, side, () => replaced.decide(bookId, [item.unit], side));
   };
   /** Picking a side again throws the hand edits away: that side's text comes back. */
   const repick = (item: Item, outcome: "accepted" | "rejected"): void => {
     const side = outcome === "accepted" ? item.accept : other(item.accept);
-    const held = settledAs.get(item.key);
     const decided = panel.decisions.decisionFor(item.book.bookId, item.unit.id);
-    settledAs.delete(item.key);
+    const was = replaced.before(item.book.bookId, item.unit.id);
     // The editor's own side was never written, so it comes back from the book as it was decided.
-    if (side === "current" && decided === "current" && held !== undefined) {
-      panel.writes.restore(item.book.bookId, [item.unit], held.book);
+    if (side === "current" && decided === "current" && was !== undefined) {
+      panel.writes.restore(item.book.bookId, [item.unit], was.analysis.text);
       return;
     }
-    panel.writes.decideAny(item.book.bookId, [item.unit], side);
+    write(item, side);
   };
 
   /** The text as it would end up: each verse as decided, or as its default when not yet. */
@@ -1114,18 +1205,10 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   const decide = (item: Item, outcome: "accepted" | "rejected" | undefined): void => {
     const side =
       outcome === undefined ? undefined : outcome === "accepted" ? item.accept : other(item.accept);
-    const switching = outcome !== undefined && outcomeOf(item) !== undefined;
-    undone.delete(item.key);
-    panel.decisions.held.delete(keyOf(item.book.bookId, item.unit.id));
-    if (outcome === undefined) beforeDecision.delete(item.key);
-    // Switching sides keeps the verse as it was before the first decision.
-    else if (!switching) beforeDecision.set(item.key, verseOf(item));
-    // The other side's text is not a hand edit: it is taken again once written.
-    if (switching) settledAs.delete(item.key);
     setPopup(undefined);
     // The card stays, marked, and stays the active one: flipping between
     // Accept and Reject shows each in the text. Moving on is the person's.
-    panel.writes.decideAny(item.book.bookId, [item.unit], side);
+    write(item, side);
     setActiveKey(item.key);
   };
 
@@ -1177,6 +1260,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             band={band()}
             onClickUnit={fromText}
             onScroll={() => setPopup(undefined)}
+            analysisOf={analysisOf}
             onLeaveSettled={() => {
               if (popup()?.settled === true) closeSoon();
             }}

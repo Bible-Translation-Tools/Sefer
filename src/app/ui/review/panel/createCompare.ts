@@ -32,11 +32,10 @@ type Computed = {
   readonly skeletons: ReadonlyMap<BookId, SkeletonResult>;
 };
 
-/** A book with a decision, or a decision Undo took back, lists its unchanged units too. */
+/** A book with a decision lists its unchanged units too. */
 const decidedIn = (decisions: Decisions, bookId: BookId): boolean => {
   const prefix = `${bookId}\0`;
   for (const key of untrack(decisions.decisions).keys()) if (key.startsWith(prefix)) return true;
-  for (const key of decisions.held) if (key.startsWith(prefix)) return true;
   return false;
 };
 
@@ -165,9 +164,12 @@ function createCompareRun(inputs: CompareInputs, setters: CompareSetters) {
   /**
    * Review just wrote `text` into the editor's book: diff that one book now, so
    * the text repaints as the decision lands rather than after the typing pause
-   * and a whole compare. The compare that follows confirms it.
+   * and a whole compare. The compare that follows confirms it. `decided`: the
+   * write was a decision, which a read of the decisions in the same tick does not
+   * see yet (Solid 2 commits a write on flush), so the book lists its unchanged
+   * units and a verse the decision made the same keeps its card.
    */
-  const patchLive = (bookId: BookId, text: string): void => {
+  const patchLive = (bookId: BookId, text: string, decided = false): void => {
     const held = state.computed;
     if (held === undefined || untrack(leftId) !== "project") return;
     const books = held.result.books.map((book) =>
@@ -183,7 +185,8 @@ function createCompareRun(inputs: CompareInputs, setters: CompareSetters) {
       changedBooks: books.filter((entry) => !entry.identical).length,
     };
     const skeletons = new Map(held.skeletons);
-    if (inReview(decisions, book)) {
+    const listsUnchanged = decided || decidedIn(decisions, bookId);
+    if (listsUnchanged || !book.identical) {
       const patching = services.composition.observability.operation("review.diff.patch", {
         "review.book": bookId,
         "review.chars": text.length,
@@ -191,7 +194,7 @@ function createCompareRun(inputs: CompareInputs, setters: CompareSetters) {
       skeletons.set(
         bookId,
         diffSkeleton(services.galley, bookId, book.rightText, text, {
-          unchanged: decidedIn(decisions, bookId),
+          unchanged: listsUnchanged,
         }),
       );
       patching.end("passed");

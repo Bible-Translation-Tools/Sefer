@@ -10,11 +10,12 @@ import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
 import type { Services } from "../../services";
 import { shellKeys } from "../../settings";
-import { changed, estimate, type Controls, type Hunk, type Replaced } from "../diff";
+import { estimate, type Controls, type Hunk, type Replaced } from "../diff";
 import type { CardAction } from "../multibuffer/CardAction";
 import type { ContextStep } from "../multibuffer/cardState";
 import { createCardViews } from "../multibuffer/cardViews";
 import { EmptyState, type VirtualSection } from "../primitives";
+import { createReplaced } from "./createReplaced";
 import { ChangeCards, type CardItem } from "./reader/ChangeCards";
 import { createChapterNav, type ChapterNav } from "./reader/createChapterNav";
 import { createCursor, type Cursor } from "./reader/createCursor";
@@ -175,52 +176,6 @@ function createViews(services: Services, keys: Keys) {
     views.send(key, { kind: "step", step, from: { up: steps, down: steps } });
   };
   return { views, expand };
-}
-
-/**
- * What each take wrote over. Taking the other side rewrites the editor when
- * decisions are live, so the editor's words are kept here, as they stood, for
- * the card's "Was" line; keeping them again or clearing drops the record.
- */
-function createReplaced(
-  props: ReviewReaderProps,
-  prepared: Accessor<readonly Prepared[]>,
-): {
-  readonly decide: ReviewReaderProps["decide"];
-  readonly replacedOf: (hunk: Hunk) => readonly Replaced[];
-} {
-  const [held, setHeld] = createSignal<ReadonlyMap<string, Replaced>>(new Map(), {
-    name: "reviewReplaced",
-  });
-  const keyOf = (bookId: string, unitId: string): string => `${bookId}\0${unitId}`;
-  const decide: ReviewReaderProps["decide"] = (bookId, units, side) => {
-    const live = props.writesDecisions ?? props.decidable;
-    const analysis = untrack(prepared).find((each) => each.book.bookId === bookId)?.sides.current;
-    setHeld((was) => {
-      const next = new Map(was);
-      for (const unit of units) {
-        const key = keyOf(bookId, unit.id);
-        if (side !== "baseline") next.delete(key);
-        else if (
-          live &&
-          analysis !== undefined &&
-          unit.current !== undefined &&
-          changed(unit) &&
-          untrack(() => props.decision(bookId, unit.id)) !== "baseline"
-        )
-          next.set(key, { unit, analysis });
-      }
-      return next;
-    });
-    props.decide(bookId, units, side);
-  };
-  const replacedOf = (hunk: Hunk): readonly Replaced[] =>
-    hunk.units.flatMap((unit) => {
-      if (props.decision(hunk.bookId, unit.id) !== "baseline") return [];
-      const found = held().get(keyOf(hunk.bookId, unit.id));
-      return found === undefined ? [] : [found];
-    });
-  return { decide, replacedOf };
 }
 
 function createControls(
@@ -511,7 +466,12 @@ export function ReviewReader(props: ReviewReaderProps) {
   const selectedBook = (): Prepared | undefined =>
     prepared().find((held) => held.book.bookId === props.selected) ?? prepared()[0];
 
-  const { decide, replacedOf } = createReplaced(props, prepared);
+  const { decide, replacedOf } = createReplaced({
+    decision: (bookId, unitId) => props.decision(bookId, unitId),
+    decide: (bookId, units, side) => props.decide(bookId, units, side),
+    live: () => props.writesDecisions ?? props.decidable,
+    analysis: (bookId) => prepared().find((each) => each.book.bookId === bookId)?.sides.current,
+  });
   const { controls } = createControls(props, prepared, decide);
 
   const cursor = createCursor({
