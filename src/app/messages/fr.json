@@ -589,6 +589,8 @@
   "diff_show_only_the_change": "Afficher uniquement la modification",
   "diff_not_on_this_side": "Pas de ce côté.",
   "diff_opening": "Ouverture…",
+  "diff_bar_show": "{change, select, added {Ajouté {ref} — cliquez pour afficher la formulation de l'autre côté} removed {Supprimé {ref} — cliquez pour afficher la formulation de l'autre côté} decided {Décidé {ref} — cliquez pour afficher la formulation de l'autre côté} other {Modifié {ref} — cliquez pour afficher la formulation de l'autre côté}}",
+  "diff_bar_hide": "{change, select, added {Ajouté {ref} — cliquez pour masquer la formulation de l'autre côté} removed {Supprimé {ref} — cliquez pour masquer la formulation de l'autre côté} decided {Décidé {ref} — cliquez pour masquer la formulation de l'autre côté} other {Modifié {ref} — cliquez pour masquer la formulation de l'autre côté}}",
   "excerpts_show_verse": "Afficher le verset",
   "excerpts_show_verse_verse": "Afficher le verset {verse}",
   "excerpts_show_fewer_verses": "Afficher moins de versets",

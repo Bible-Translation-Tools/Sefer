@@ -667,6 +667,8 @@
   "diff_show_only_the_change": "Show only the change",
   "diff_not_on_this_side": "Not on this side.",
   "diff_opening": "Opening…",
+  "diff_bar_show": "{change, select, added {Added {ref} — click to show the other side's wording} removed {Removed {ref} — click to show the other side's wording} decided {Decided {ref} — click to show the other side's wording} other {Changed {ref} — click to show the other side's wording}}",
+  "diff_bar_hide": "{change, select, added {Added {ref} — click to hide the other side's wording} removed {Removed {ref} — click to hide the other side's wording} decided {Decided {ref} — click to hide the other side's wording} other {Changed {ref} — click to hide the other side's wording}}",
   "excerpts_show_verse": "Show verse",
   "excerpts_show_verse_verse": "Show Verse {verse}",
   "excerpts_show_fewer_verses": "Show fewer verses",

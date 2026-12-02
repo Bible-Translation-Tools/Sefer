@@ -1,5 +1,6 @@
 import type { DiffHunk, DiffPaint } from "@wycliffeassociates/sefer-editor";
 
+import { m } from "#app/paraglide/messages";
 import { readingEnd } from "#core/excerpts/excerpts";
 import type { Analysis } from "#core/galley";
 import { unitReference, type DecisionUnit, type MergeSide } from "#core/galley/diff";
@@ -37,9 +38,18 @@ const hunkKind = (unit: DecisionUnit): "decided" | "added" | "modified" => {
   return unit.status === "added" ? "added" : "modified";
 };
 
-const hunkVerb = (unit: DecisionUnit): string => {
-  if (!changed(unit)) return "Decided";
-  return unit.status === "added" ? "Added" : "Changed";
+type BarChange = "added" | "removed" | "decided" | "changed";
+
+const barChange = (unit: DecisionUnit): BarChange => {
+  if (unit.current === undefined) return "removed";
+  if (!changed(unit)) return "decided";
+  return unit.status === "added" ? "added" : "changed";
+};
+
+/** The bar's tooltip, closed and open: "Changed 3:5 — click to show the other side's wording". */
+const barTitle = (unit: DecisionUnit): DiffHunk["title"] => {
+  const values = { change: barChange(unit), ref: unitReference(unit) };
+  return { show: m.diff_bar_show(values), hide: m.diff_bar_hide(values) };
 };
 
 const decidedTint = (
@@ -427,7 +437,7 @@ export const hunkPaint = (
         tint: "",
         marks: [],
         old: () => was(unit),
-        label: `Removed ${unitReference(unit)}`,
+        title: barTitle(unit),
         ghosts:
           gone === ""
             ? undefined
@@ -484,7 +494,7 @@ export const hunkPaint = (
             : [],
         ),
       old: unit.baseline === undefined || !changed(unit) ? undefined : () => was(unit),
-      label: `${hunkVerb(unit)} ${unitReference(unit)}`,
+      title: barTitle(unit),
       ghosts:
         inlineRemoved && unit.status === "modified" && !quiet
           ? lettersInGhosts(ghostsOf(unit, usfm), lettersOf(unit, usfm)).map((ghost) => ({

@@ -54,8 +54,12 @@ export interface DiffHunk {
   readonly marks: readonly { readonly from: number; readonly to: number; readonly class: string }[];
   /** While open: the other side's wording, drawn at `from`. */
   readonly old?: () => HTMLElement;
-  /** What the bar's tooltip says of it: "Changed 3:5". */
-  readonly label?: string;
+  /**
+   * The bar's tooltip, in the host's words, closed (`show`) and open (`hide`):
+   * "Changed 3:5 — click to show the other side's wording". Without it, the
+   * English "show the other side's wording".
+   */
+  readonly title?: { readonly show: string; readonly hide: string };
   /**
    * Removed words, drawn struck through where they stood — open or closed —
    * so the one text reads as tracked changes. Not part of the document: the
@@ -365,7 +369,7 @@ class Bar implements LayerMarker {
   constructor(
     readonly key: string,
     readonly kind: DiffHunk["kind"],
-    readonly label: string,
+    readonly title: string,
     readonly open: boolean,
     readonly left: number,
     readonly top: number,
@@ -387,7 +391,7 @@ class Bar implements LayerMarker {
       other instanceof Bar &&
       other.key === this.key &&
       other.kind === this.kind &&
-      other.label === this.label &&
+      other.title === this.title &&
       other.open === this.open &&
       other.left === this.left &&
       other.top === this.top &&
@@ -396,8 +400,7 @@ class Bar implements LayerMarker {
   }
   private adjust(bar: HTMLElement): void {
     bar.className = `cm-diff-bar cm-diff-bar-${this.kind}`;
-    const what = this.open ? "hide the other side's wording" : "show the other side's wording";
-    bar.title = this.label === "" ? what : `${this.label} — click to ${what}`;
+    bar.title = this.title;
     if (this.open) bar.dataset["open"] = "";
     else delete bar.dataset["open"];
     bar.style.left = `${this.left}px`;
@@ -405,6 +408,11 @@ class Bar implements LayerMarker {
     bar.style.height = `${this.height}px`;
   }
 }
+
+const barTitle = (hunk: DiffHunk, open: boolean): string =>
+  open
+    ? (hunk.title?.hide ?? "hide the other side's wording")
+    : (hunk.title?.show ?? "show the other side's wording");
 
 const BAR_OFFSET = 11;
 
@@ -479,7 +487,7 @@ const barLayer = layer({
         new Bar(
           hunk.key,
           hunk.kind,
-          hunk.label ?? "",
+          barTitle(hunk, open.has(hunk.key)),
           open.has(hunk.key),
           left,
           (top - baseTop) / view.scaleY,
