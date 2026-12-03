@@ -10,7 +10,14 @@ import {
   MenuTrigger,
 } from "@ui-sdk/solid/menu";
 import Check from "lucide-solid/icons/check";
-import { createContext, createSignal, onSettled, untrack, useContext } from "solid-js";
+import {
+  createContext,
+  createSignal,
+  createUniqueId,
+  onSettled,
+  untrack,
+  useContext,
+} from "solid-js";
 
 import { cx, variants, type ClassValue } from "./cx";
 import { wrappedTrigger, type PopoverAlign, type PopoverSide } from "./Popover";
@@ -171,14 +178,17 @@ export function MenuRadio(
   props: RowProps & { readonly checked: boolean; readonly onSelect: () => void },
 ) {
   const size = useSize();
+  // Unique per row: the menu's arrow keys step through items by value, so rows
+  // sharing one ("on") were a single stop and the arrows skipped all but one.
+  const value = createUniqueId();
   return (
     <MenuRadioGroup
       class="contents"
-      value={props.checked ? "on" : null}
+      value={props.checked ? value : null}
       onValueChange={() => props.onSelect()}
     >
       <MenuRadioItem
-        value="on"
+        value={value}
         closeOnSelect
         disabled={props.disabled}
         title={props.title}
@@ -202,9 +212,10 @@ export function MenuCheckbox(
   props: RowProps & { readonly checked: boolean; readonly onChange: (checked: boolean) => void },
 ) {
   const size = useSize();
+  const value = createUniqueId();
   return (
     <MenuCheckboxItem
-      value={props["data-testid"] ?? "checkbox"}
+      value={value}
       checked={props.checked}
       onCheckedChange={(next) => props.onChange(next)}
       disabled={props.disabled}

@@ -1724,6 +1724,7 @@
   "menu_upload_to_wacs": "Revisar y subir",
   "menu_check_for_updates": "Buscar actualizaciones",
   "menu_save_changes": "Guardar cambios",
+  "menu_nothing_new_since_last_version": "Nada ha cambiado desde tu última versión",
   "menu_share_project": "Compartir proyecto…",
   "menu_alerts": "Alertas",
   "account_sign_in_button": "Iniciar sesión…",

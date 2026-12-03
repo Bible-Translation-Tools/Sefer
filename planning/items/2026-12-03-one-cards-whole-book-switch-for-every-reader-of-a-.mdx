@@ -1,0 +1,25 @@
+---
+id: d7dfbb16-a9ac-45a2-aa27-aa2cd6015915
+title: "One cards / whole book switch for every reader of a comparison"
+kind: followup
+status: idea
+created: 2026-12-03
+updated: 2026-12-03
+tags: [review]
+---
+
+
+Will, 2026-12-03: maybe canonicalise this pattern.
+
+Review now has one setting, "Default Review UI" (`review.view`): the whole book (the designer's
+inline layout, the text with its changes in place) or verse by verse (`ReviewReader`'s cards, side
+by side when there is room or unified, `review.layout`). History and the Writer migration
+(`HistoryPanel.tsx`, `migrate/BookPane.tsx`) still have their own Changes / Whole book switch
+(`review.scope`), and their "whole book" is `ReviewReader`'s old full-chapter side by side, which
+`/review` dropped the same day.
+
+The question: should every place that reads a comparison offer the same two choices, read the same
+setting, and draw the whole book the same way (the inline layout, read-only where nothing is
+decided)? Then `review.scope` and `ReviewReader`'s whole-book scope (`reader/WholeBook.tsx`,
+`createCursor`'s `enterBook`) can go. Wait on how the unified diff code fares on mobile first; it may
+go too.

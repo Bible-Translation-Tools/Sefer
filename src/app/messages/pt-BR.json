@@ -1691,6 +1691,7 @@
   "review_resize_columns": "Redimensionar o texto e as alterações",
   "review_every_change_is_decided_as_last_version": "Todas as alterações estão decididas, e os livros estão como na sua última versão. Não há nada novo para salvar.",
   "review_nothing_to_save_as_last_version": "Nada para salvar: suas decisões deixam cada livro como na sua última versão.",
+  "menu_nothing_new_since_last_version": "Nada mudou desde a sua última versão",
   "common_something_went_wrong": "Algo deu errado",
   "review_versions_waiting_title": "{count, plural, one {Você tem # versão neste dispositivo que ainda não está no projeto compartilhado} other {Você tem # versões neste dispositivo que ainda não estão no projeto compartilhado}}",
   "review_versions_waiting_detail": "{count, plural, one {Ela foi revisada quando você a salvou. Envie-a para que sua equipe a tenha.} other {Elas foram revisadas quando você as salvou. Envie-as para que sua equipe as tenha.}}",

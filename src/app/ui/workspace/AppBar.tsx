@@ -186,6 +186,7 @@ function MainMenu() {
         id="book.review"
         testId="menu-save"
         label={m.menu_save_changes()}
+        disabledHint={m.menu_nothing_new_since_last_version()}
         icon={<Save />}
       />
       <CommandItem

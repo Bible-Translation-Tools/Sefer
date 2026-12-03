@@ -268,6 +268,16 @@ const sendMine = (bridge: ShellBridge): void => {
   });
 };
 
+/** Whether a version would hold anything new: a book differs from its last version, or names wait for one. */
+const somethingToSave = (bridge: ShellBridge): boolean => {
+  const project = bridge.project();
+  if (project === undefined) return false;
+  return (
+    project.books.some((book) => bridge.services.save.dirty(book)) ||
+    queuedBookNames(project.root).length > 0
+  );
+};
+
 /** Whether Review and upload has anything to do: no origin yet, work, versions waiting, or WACS ahead. */
 const somethingToSend = (bridge: ShellBridge): boolean => {
   const project = bridge.project();
@@ -454,7 +464,8 @@ const saveCommands = (bridge: ShellBridge, h: Helpers) => {
     registerCommand({
       id: "book.review",
       title: m.command_save_review,
-      when: hasProject,
+      // Nothing differs from the last version: Review would only say "No differences".
+      when: () => hasProject() && somethingToSave(bridge),
       run: () => {
         const project = bridge.project();
         if (

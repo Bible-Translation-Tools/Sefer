@@ -1831,6 +1831,7 @@
   "onboarding_open_body": "Click Open project to see your translation work and to begin refining it.",
   "menu_check_for_updates": "Check for updates",
   "menu_save_changes": "Save changes",
+  "menu_nothing_new_since_last_version": "Nothing has changed since your last version",
   "menu_share_project": "Share project…",
   "menu_alerts": "Alerts",
   "account_sign_in_button": "Sign in…",

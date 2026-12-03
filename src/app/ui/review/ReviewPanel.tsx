@@ -307,7 +307,26 @@ export function ReviewPanel() {
             </>
           }
         >
-          <InlineReview panel={panel} />
+          {/* Until the first compare lands: a big project takes seconds, and a blank screen reads as a dead button. */}
+          <Show
+            when={
+              panel.compare.result() === undefined &&
+              (panel.compare.comparing() || panel.sides.waitingFor() !== undefined)
+            }
+            fallback={<InlineReview panel={panel} />}
+          >
+            <div
+              class="flex items-center justify-center gap-2 py-10 text-small text-on-surface-secondary"
+              role="status"
+              data-review-comparing
+            >
+              <span
+                aria-hidden="true"
+                class="size-4 animate-spin rounded-full border-2 border-on-surface-tertiary border-t-transparent"
+              />
+              {m.review_comparing()}
+            </div>
+          </Show>
         </Show>
 
         <SaveDialogView panel={panel} />
