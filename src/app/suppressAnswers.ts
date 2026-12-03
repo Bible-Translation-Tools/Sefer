@@ -74,24 +74,3 @@ export const turnOff = (shell: Shell, finding: Finding): void => {
     },
   });
 };
-
-export const bringBack = (shell: Shell, finding: Finding): void => {
-  const keys = finding.suppression;
-  const rung = shell.suppressedBy(finding);
-  if (keys === undefined || rung === undefined) return;
-  const ids = [keys.here, ...(keys.everywhere === undefined ? [] : [keys.everywhere])];
-  void ids
-    .reduce<Promise<boolean>>(
-      (done, id) => done.then((ok) => (ok ? shell.unsuppress(id) : false)),
-      Promise.resolve(true),
-    )
-    .then((saved) =>
-      !saved
-        ? unsaved()
-        : toasts.info({
-            title:
-              rung === "here" ? m.findings_shown_again() : m.findings_no_longer_always_allowed(),
-            action: { label: m.common_undo(), onPress: () => void shell.suppress(finding, rung) },
-          }),
-    );
-};

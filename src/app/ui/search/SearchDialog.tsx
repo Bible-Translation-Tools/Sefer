@@ -80,8 +80,18 @@ function Shape(props: { readonly query: FindingQuery }) {
   );
 }
 
-export function SearchDialog(props: { readonly queries: readonly FindingQuery[] }) {
-  const [open, setOpen] = createSignal(false, { name: "searchDialogOpen" });
+export function SearchDialog(props: {
+  readonly queries: readonly FindingQuery[];
+  /** Opened from elsewhere (a menu row) instead of its own search button. */
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
+}) {
+  const [held, setHeld] = createSignal(false, { name: "searchDialogOpen" });
+  const open = (): boolean => props.open ?? held();
+  const setOpen = (next: boolean): void => {
+    setHeld(next);
+    props.onOpenChange?.(next);
+  };
 
   // Where this form occurs, beside what it should read when the finding has an
   // alternative; with none, the one list of where it occurs.
@@ -101,13 +111,15 @@ export function SearchDialog(props: { readonly queries: readonly FindingQuery[] 
 
   return (
     <Show when={columns().some((column) => column.purpose === "this")}>
-      <IconButton
-        size="sm"
-        label={m.search_search_the_project_for_form({ form: form() })}
-        icon={<SearchIcon />}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      />
+      <Show when={props.open === undefined}>
+        <IconButton
+          size="sm"
+          label={m.search_search_the_project_for_form({ form: form() })}
+          icon={<SearchIcon />}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        />
+      </Show>
       <Dialog
         open={open()}
         onOpenChange={setOpen}

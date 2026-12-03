@@ -305,7 +305,9 @@ export function AppBar() {
   const refining = (): "true" | "false" =>
     path().startsWith("/project/") &&
     !within().startsWith("/terms") &&
-    !within().startsWith("/review")
+    !within().startsWith("/review") &&
+    // Findings is a page of its own: no mode is it, and picking one leaves it.
+    !within().startsWith("/findings")
       ? "true"
       : "false";
   const terms = (): "true" | "false" => at("/terms");

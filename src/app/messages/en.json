@@ -1885,5 +1885,13 @@
   "cloud_everything_is_on_wacs": "Everything is on WACS",
   "app_bar_saved_review_tooltip": "Saved on this device. Review your changes to keep them as a version.",
   "app_bar_autosaved": "All changes are saved automatically.",
-  "app_bar_save_changes": "Save changes"
+  "app_bar_save_changes": "Save changes",
+  "findings_filter": "Filter",
+  "findings_filter_count": "{count} shown",
+  "findings_warning": "Warning",
+  "findings_find_other_examples": "Find other examples of this",
+  "findings_issue_actions": "More for this issue",
+  "findings_resize_columns": "Resize the text and the list",
+  "findings_nothing_left": "Nothing to address",
+  "findings_filter_row": "{label} ({count})"
 }
