@@ -52,7 +52,9 @@ function SaveFooter(props: { readonly dialog: SaveDialogProps }) {
         data-review-record-confirm
         onClick={() => void props.dialog.record.record()}
       >
-        {m.common_save()}
+        {props.dialog.form.canSend() && props.dialog.form.sends()
+          ? m.review_save_and_send()
+          : m.common_save()}
       </Button>
     </Show>
   );
@@ -165,10 +167,34 @@ function SaveFields(props: { readonly dialog: SaveDialogProps }) {
       <p class="pt-1 text-smallest text-on-surface-tertiary">
         {m.review_your_team_sees_this_and()}
       </p>
-      <Show when={props.dialog.form.sends()}>
-        <p class="pt-3 text-small text-on-surface-secondary" data-review-sends>
-          {props.dialog.form.sendsLine()}
-        </p>
+      {/* Where this save goes: this device only, or sent on as well. Starts as "Send my changes
+      on save" says, and is offered whichever way it is set. */}
+      <Show when={props.dialog.form.canSend()}>
+        <label class="flex items-start justify-between gap-3 pt-3" data-review-sends>
+          <span>
+            <span class="block text-small font-medium">
+              {props.dialog.form.sendsTo() === "shared"
+                ? m.review_also_send_to_the_shared_project()
+                : m.review_also_send_to_your_copy()}
+            </span>
+            <span class="block text-smallest text-on-surface-tertiary">
+              {props.dialog.form.sendsTo() === "own-copy"
+                ? props.dialog.form.sendsLine()
+                : props.dialog.form.sends()
+                  ? m.review_sends_after_it_is_kept()
+                  : m.review_kept_on_this_device_until()}
+            </span>
+          </span>
+          <Switch
+            aria-label={
+              props.dialog.form.sendsTo() === "shared"
+                ? m.review_also_send_to_the_shared_project()
+                : m.review_also_send_to_your_copy()
+            }
+            checked={props.dialog.form.sends()}
+            onChange={props.dialog.form.setSends}
+          />
+        </label>
       </Show>
       <Show when={props.dialog.route.pull() !== undefined}>
         <label class="flex items-start justify-between gap-3 pt-3" data-review-close-suggestion>

@@ -9,7 +9,7 @@ import type { Navigate, Shell } from "../../../ProjectContext";
 import { recordOwnWork, recordVersion } from "../../../recordVersion";
 import type { Services } from "../../../services";
 import { acceptSuggestion, declineSuggestion } from "../../../suggestions";
-import { sendAfterSave, sendNow, settleWithShared } from "../../../syncActions";
+import { keepAfterSave, sendNow, settleWithShared } from "../../../syncActions";
 import { setAuthorName } from "../../../syncSettings";
 import { forgetWriterWork, takeWriterWork, writerWatch } from "../../../writerWatch";
 import { combineTrouble } from "../../cloud/copy";
@@ -320,10 +320,9 @@ function reportRecorded(
       });
       inputs.form.setMessage("");
       inputs.sides.version.refresh();
+      // The dialog's switch decides, not the route: it starts from "Send my changes on save".
       follow(
-        inputs.route.upload()
-          ? sendNow(services, project, "save")
-          : sendAfterSave(services, project),
+        inputs.form.sends() ? sendNow(services, project, "save") : keepAfterSave(services, project),
       );
       break;
   }

@@ -246,17 +246,25 @@ const seeIncoming = (bridge: ShellBridge): void => {
 };
 
 /**
- * The menu's Review and upload never sends unseen. A project not on WACS yet, or
- * one WACS moved ahead of, opens the popover (put it online; see what came in);
- * otherwise Review says what will go: cards to decide, whose Save uploads, or
- * the versions waiting, with Upload.
+ * The menu's Review and publish never sends unseen. WACS ahead opens the popover
+ * (see what came in); unsaved work opens Review, whose Save keeps a version and
+ * uploads it; a project not on WACS yet with nothing to review opens the popover
+ * (put it online); versions waiting open Review's list of them, with Upload.
  */
 const sendMine = (bridge: ShellBridge): void => {
   const project = bridge.project();
   if (project === undefined) return;
   const reading = syncWatch.sync(project.root)?.reading;
-  // Not on WACS yet, or WACS moved ahead: the popover holds that step (put it online; see what came in).
-  if (reading === undefined || reading.origin === undefined || reading.behind.length > 0) {
+  // WACS moved ahead: what came in is seen first, in the popover.
+  if (reading !== undefined && reading.behind.length > 0) {
+    askForSyncPopover();
+    return;
+  }
+  // Work to review comes before publishing, on WACS or not: Review's Save keeps the
+  // version, and its result offers the upload (or Publish to WACS, for a project not there yet).
+  const unsaved = somethingToSave(bridge);
+  // Not on WACS yet with nothing to review: the popover puts it there.
+  if (!unsaved && (reading === undefined || reading.origin === undefined)) {
     askForSyncPopover();
     return;
   }

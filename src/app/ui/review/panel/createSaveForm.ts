@@ -44,6 +44,7 @@ function openRecordWith(
   setRecordOpen: (open: boolean) => void,
   setAuthor: (author: Author | undefined) => void,
   setSends: (sends: boolean) => void,
+  setCanSend: (can: boolean) => void,
 ): void {
   const { shell, services } = inputs;
   setRecordOpen(true);
@@ -57,12 +58,14 @@ function openRecordWith(
         () => Option.none<string>(),
       ),
     )
-    .then((origin) =>
+    .then((origin) => {
+      // Offered whenever there is somewhere to send to; on to begin with only when the person
+      // asked for it ("Send my changes on save"), whichever way Review was reached.
+      setCanSend(Option.isSome(origin));
       setSends(
-        Option.isSome(origin) &&
-          (inputs.route.upload() || syncPreferences(services.settings, project.root).sendOnSave),
-      ),
-    );
+        Option.isSome(origin) && syncPreferences(services.settings, project.root).sendOnSave,
+      );
+    });
 }
 
 function createDescriptions(inputs: SaveFormInputs, unsaved: () => readonly unknown[]) {
@@ -94,13 +97,17 @@ export function createSaveForm(inputs: SaveFormInputs) {
   const [recordOpen, setRecordOpen] = createSignal(false, { name: "reviewRecordOpen" });
   const [author, setAuthor] = createSignal<Author | undefined>(undefined, { name: "reviewAuthor" });
   const [typedName, setTypedName] = createSignal("", { name: "reviewAuthorName" });
+  /** Whether this save also sends: the dialog's switch, on to begin with when "Send my changes on save" is. */
   const [sends, setSends] = createSignal(false, { name: "reviewSends" });
+  /** The project has somewhere to send to, so the switch is offered. */
+  const [canSend, setCanSend] = createSignal(false, { name: "reviewCanSend" });
   const [broughtIn, setBroughtIn] = createSignal(false, { name: "reviewBroughtIn" });
   /** The incoming review before a suggestion was saved: Done goes on to the suggestion. */
   const [caughtUp, setCaughtUp] = createSignal(false, { name: "reviewCaughtUp" });
   const [closeOnSave, setCloseOnSave] = createSignal(true, { name: "reviewCloseSuggestion" });
   const sendsLine = (): string => sendsLineOf(shell);
-  const openRecord = (): void => openRecordWith(inputs, setRecordOpen, setAuthor, setSends);
+  const openRecord = (): void =>
+    openRecordWith(inputs, setRecordOpen, setAuthor, setSends, setCanSend);
 
   const unsaved = () => unsavedChanges(shell);
   /** Book names queued for the project list (a names finding's fix, the dialog's shortcut): a version to record on their own. */
@@ -125,6 +132,13 @@ export function createSaveForm(inputs: SaveFormInputs) {
     typedName,
     setTypedName,
     sends,
+    setSends,
+    canSend,
+    sendsTo: (): "copy" | "shared" | "own-copy" => {
+      const facts = collaboration.facts(shell.project()?.root);
+      if (facts?.mode === "copy") return "copy";
+      return facts?.canWrite === false ? "own-copy" : "shared";
+    },
     broughtIn,
     setBroughtIn,
     caughtUp,

@@ -670,8 +670,10 @@ requires a version until work comes in or goes out (WACS, a sideload); that is
 when review is mandatory, and the sync paths ask for it ([sync](sync.md)):
 books that differ from HEAD count as `uncommitted` in the sync reading and make
 the project `ahead`, and the menu's one **Review and publish** (or the popover's button of the
-same name) opens Review with `upload=1`, whose save records the version and
-uploads it whatever "Send my changes on save" says. By where the project is: not on WACS yet, or
+same name) opens Review with `upload=1`. Its Save dialog has a switch, "Also send to the shared
+project" (or "to your copy"), offered whenever the project has a remote and on to begin with only
+when "Send my changes on save" is; the button reads Save and send while it is on, and Save keeps the
+version on this device only while it is off. By where the project is: not on WACS yet, or
 WACS ahead, opens the sync popover; unsaved work opens Review; versions only opens the same screen
 listing them, with Upload; nothing greys it out, "Everything is on WACS". Signed out it is Save
 changes: Review, and a version on this device. The menu has no Check for updates (the cloud pill

@@ -4,7 +4,7 @@ import CircleAlert from "lucide-solid/icons/circle-alert";
 import Save from "lucide-solid/icons/save";
 import Wifi from "lucide-solid/icons/wifi";
 import WifiOff from "lucide-solid/icons/wifi-off";
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createSignal, untrack } from "solid-js";
 
 import type { ExternalChange } from "#core/project/project";
 
@@ -12,6 +12,7 @@ import { runCommand } from "../../commands";
 import { chooseWorkOffline } from "../../network";
 import { m } from "../../paraglide/messages";
 import { useShell, type Shell } from "../../ProjectContext";
+import { syncPopoverAsked } from "../../syncPopover";
 import { syncStatus } from "../../syncStatus";
 import { Button, Popover, SegmentedControl, Tooltip, cx, toasts } from "../primitives";
 import { bookName } from "./books";
@@ -105,6 +106,19 @@ export function NetworkChip(props: {
 }) {
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "networkOpen" });
+  // The menu's Review and publish, when the popover holds the next step (put the
+  // project online, see what came in). Only a request made after this pill
+  // mounted: an old one must not reopen it on every route that remounts the bar.
+  const askedBefore = untrack(syncPopoverAsked);
+  createEffect(syncPopoverAsked, (count) => {
+    if (count === askedBefore) return;
+    // After the menu has closed and put focus back on its button, which would
+    // otherwise count as a press outside the popover and close it again.
+    setTimeout(() => {
+      setOpen(true);
+      props.onOpenChange(true);
+    }, 0);
+  });
 
   const connected = (): boolean => syncStatus.online();
   const warned = (): boolean => props.warning !== undefined && !syncStatus.workOffline();
