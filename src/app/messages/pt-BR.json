@@ -1687,5 +1687,6 @@
   "command_book_names": "Editar os nomes dos livros e os elementos pré-textuais",
   "review_resize_columns": "Redimensionar o texto e as alterações",
   "review_every_change_is_decided_as_last_version": "Todas as alterações estão decididas, e os livros estão como na sua última versão. Não há nada novo para salvar.",
-  "review_nothing_to_save_as_last_version": "Nada para salvar: suas decisões deixam cada livro como na sua última versão."
+  "review_nothing_to_save_as_last_version": "Nada para salvar: suas decisões deixam cada livro como na sua última versão.",
+  "common_something_went_wrong": "Algo deu errado"
 }

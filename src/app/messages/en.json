@@ -1882,5 +1882,6 @@
   "find_replace_undo_refused": "The book changed since, so this replace can't be undone here. Use History to compare.",
   "review_resize_columns": "Resize the text and the changes",
   "review_every_change_is_decided_as_last_version": "Every change is decided, and the books are as your last version. There is nothing new to save.",
-  "review_nothing_to_save_as_last_version": "Nothing to save: your decisions leave every book as your last version."
+  "review_nothing_to_save_as_last_version": "Nothing to save: your decisions leave every book as your last version.",
+  "common_something_went_wrong": "Something went wrong"
 }

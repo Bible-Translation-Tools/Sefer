@@ -1687,5 +1687,6 @@
   "command_book_names": "Modifier les noms des livres et les pages liminaires",
   "review_resize_columns": "Redimensionner le texte et les modifications",
   "review_every_change_is_decided_as_last_version": "Toutes les modifications sont décidées, et les livres sont comme dans votre dernière version. Il n’y a rien de nouveau à enregistrer.",
-  "review_nothing_to_save_as_last_version": "Rien à enregistrer : vos décisions laissent chaque livre comme dans votre dernière version."
+  "review_nothing_to_save_as_last_version": "Rien à enregistrer : vos décisions laissent chaque livre comme dans votre dernière version.",
+  "common_something_went_wrong": "Une erreur s’est produite"
 }
