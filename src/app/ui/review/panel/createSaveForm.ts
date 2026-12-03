@@ -96,6 +96,8 @@ export function createSaveForm(inputs: SaveFormInputs) {
   const [typedName, setTypedName] = createSignal("", { name: "reviewAuthorName" });
   const [sends, setSends] = createSignal(false, { name: "reviewSends" });
   const [broughtIn, setBroughtIn] = createSignal(false, { name: "reviewBroughtIn" });
+  /** The incoming review before a suggestion was saved: Done goes on to the suggestion. */
+  const [caughtUp, setCaughtUp] = createSignal(false, { name: "reviewCaughtUp" });
   const [closeOnSave, setCloseOnSave] = createSignal(true, { name: "reviewCloseSuggestion" });
   const sendsLine = (): string => sendsLineOf(shell);
   const openRecord = (): void => openRecordWith(inputs, setRecordOpen, setAuthor, setSends);
@@ -125,6 +127,8 @@ export function createSaveForm(inputs: SaveFormInputs) {
     sends,
     broughtIn,
     setBroughtIn,
+    caughtUp,
+    setCaughtUp,
     closeOnSave,
     setCloseOnSave,
     sendsLine,

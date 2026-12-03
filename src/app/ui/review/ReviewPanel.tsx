@@ -168,6 +168,16 @@ function SaveDialogView(props: { readonly panel: PanelModel }) {
       units={props.panel.units}
       onDone={() => {
         props.panel.receipt.closeRecord();
+        const next = props.panel.route.before();
+        if (props.panel.form.caughtUp() && next !== undefined) {
+          props.panel.form.setCaughtUp(false);
+          void props.panel.navigate({
+            to: "/project/$slug/review",
+            params: { slug: props.panel.shell.slug() },
+            search: { against: "shared", pull: next },
+          });
+          return;
+        }
         if (props.panel.form.broughtIn()) {
           props.panel.form.setBroughtIn(false);
           void props.panel.navigate({
@@ -279,6 +289,11 @@ export function ReviewPanel() {
         when={shell.project()}
         fallback={<EmptyState icon={<Scale size={22} />} title={m.common_open_a_project_first()} />}
       >
+        <Show when={route.before() !== undefined}>
+          <p class="text-smallest text-on-surface-secondary" data-review-before-suggestion>
+            {m.review_before_the_suggestion()}
+          </p>
+        </Show>
         <Show
           when={inline()}
           fallback={

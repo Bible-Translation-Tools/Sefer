@@ -50,6 +50,7 @@ export type OperationName =
   | "migrate.assemble"
   | "history.deepen"
   | "suggestion.fetch"
+  | "suggestion.catchUp"
   | "terms.load"
   | "terms.select"
   | "update.check"

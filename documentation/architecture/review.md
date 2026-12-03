@@ -171,7 +171,15 @@ own.
   work: the incoming review comes first, labelled as the step before the suggestion (receive
   already refuses to write over unpublished edits to a file it changes). Asking the suggestion's
   author to update their copy first is not required; the quiet label gives the same safety
-  without sending anyone back, which suits people who do not use git.
+  without sending anyone back, which suits people who do not use git. Built as
+  `catchUpWithShared` (`src/app/syncActions.ts`, a plain `receive` inside the sync machine's
+  settle, operation `suggestion.catchUp`), called by `SuggestionsCard` after `fetchSuggestion`:
+  it answers `current`, `received`, `review` (a refusal over this device's own work: `diverged`,
+  `unrecorded`, `review`, `moved`) or `unreachable` (offline, or the fetch failed: the suggestion
+  opens as before). `review` opens `/review?against=shared&before=<n>`, which says above either
+  layout that it is the step before the suggestion; once its Save has brought the latest version
+  in, Done goes on to `?pull=<n>`. The route remounts the review for each `pull` and `before`, so
+  the second step starts with fresh sides and no decisions.
 - **Two commits, each meaning one thing.** Save records the editor's unpublished work as its own
   version first, then the merge with the suggestion's head as a parent, then sends. Git will not
   merge over uncommitted changes either.

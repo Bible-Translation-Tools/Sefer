@@ -147,6 +147,61 @@ const checkShared = async (
   }
 };
 
+/**
+ * Where a device stands once it has tried to come up to the shared project's latest version:
+ * already there (or only ahead), brought there now, needing the incoming review first, or not
+ * able to ask.
+ */
+export type CatchUp = "current" | "received" | "review" | "unreachable";
+
+/** Refusals that mean this device holds work the latest version would have to be reviewed against. */
+const NEEDS_REVIEW: ReadonlySet<ReceiveRefusal> = new Set([
+  "diverged",
+  "unrecorded",
+  "review",
+  "moved",
+]);
+
+/**
+ * Before a suggestion opens, the device comes up to the shared project's latest version, so the
+ * review starts from it rather than showing newer published text as differences (review.md,
+ * "From the latest version, in stages"). A plain receive: it fast-forwards when nothing here is
+ * in the way, and refuses over unpublished work to a file it changes, or over commits of this
+ * device's own; then the incoming review comes first. A settle in the sync machine, so no check
+ * or send overlaps it.
+ */
+export const catchUpWithShared = async (services: Services, project: Project): Promise<CatchUp> => {
+  const operation = services.composition.observability.operation("suggestion.catchUp");
+  if (!syncStatus.interfaceUp()) {
+    operation.end("declined", { "suggestion.catchUp": "offline" });
+    return "unreachable";
+  }
+  const root = project.root;
+  while (syncPhase.now(root).kind !== "idle") await syncPhase.whenIdle(root);
+  syncPhase.send(root, { kind: "settle" });
+  let outcome: CatchUp;
+  let refusal: ReceiveRefusal | undefined;
+  try {
+    const received = await services.run(Effect.result(receive({ project })));
+    if (received._tag === "Success") {
+      outcome = received.success.paths.length > 0 ? "received" : "current";
+      if (outcome === "received") await rereadManifest(services, project);
+    } else {
+      refusal = received.failure.refusal;
+      if (refusal === undefined) outcome = "unreachable";
+      else outcome = NEEDS_REVIEW.has(refusal) ? "review" : "current";
+    }
+  } finally {
+    syncPhase.send(root, { kind: "settled" });
+  }
+  await syncWatch.refresh(services, project).catch(() => undefined);
+  operation.end(outcome === "unreachable" ? "failed" : "passed", {
+    "suggestion.catchUp": outcome,
+    ...(refusal === undefined ? {} : { "sync.refusal": refusal }),
+  });
+  return outcome;
+};
+
 export type SendOutcome =
   | { readonly kind: "sent"; readonly toCopy?: true; readonly ownCopy?: string }
   | { readonly kind: "detached" }

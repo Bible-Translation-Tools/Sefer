@@ -229,7 +229,15 @@ async function recordAgainstShared(inputs: RecordActionInputs, settling: Settlin
   );
   const accepted = untrack(inputs.form.closeOnSave) ? inputs.route.pull() : undefined;
   reportSettled(inputs, settling, outcome, markTakenFor(inputs, settling, accepted));
+  // The step before a suggestion, saved: Done goes on to the suggestion itself.
+  if (inputs.route.before() !== undefined && caughtUpBy(outcome)) inputs.form.setCaughtUp(true);
 }
+
+/** The settle brought the shared project's latest version in: the next step can start from it. */
+const caughtUpBy = (outcome: SettleOutcome): boolean =>
+  outcome.kind === "combined" ||
+  (outcome.kind === "received" &&
+    (outcome.recorded.kind === "recorded" || outcome.recorded.kind === "nothing"));
 
 function reportRecorded(
   inputs: RecordActionInputs,
