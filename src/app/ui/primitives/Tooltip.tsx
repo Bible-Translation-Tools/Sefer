@@ -7,6 +7,8 @@ export interface TooltipProps {
   readonly label: string;
   readonly side?: TooltipSide;
   readonly children: JSX.Element;
+  /** Held open (true) or shut (false) by its owner, as Save Changes does to answer a click; otherwise hover decides. */
+  readonly open?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ export interface TooltipProps {
  */
 export function Tooltip(props: TooltipProps) {
   return (
-    <UiTooltip delay={250} closeDelay={80} closeOnPress={false} type="label">
+    <UiTooltip delay={250} closeDelay={80} closeOnPress={false} type="label" open={props.open}>
       <TooltipTrigger
         render={(trigger) => (
           <span {...trigger} class="inline-flex">

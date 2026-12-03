@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
-import Check from "lucide-solid/icons/check";
+import ThumbsDown from "lucide-solid/icons/thumbs-down";
+import ThumbsUp from "lucide-solid/icons/thumbs-up";
 import Undo2 from "lucide-solid/icons/undo-2";
-import X from "lucide-solid/icons/x";
 import { Show } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -73,9 +73,9 @@ export function ChangePopup(props: {
                 <span class="flex items-center gap-2 ps-3 pe-1 whitespace-nowrap text-on-surface-invert/80">
                   <Show
                     when={props.outcomeOf(item()) === "accepted"}
-                    fallback={<X size={20} aria-hidden="true" />}
+                    fallback={<ThumbsDown size={20} aria-hidden="true" />}
                   >
-                    <Check size={20} aria-hidden="true" />
+                    <ThumbsUp size={20} aria-hidden="true" />
                   </Show>
                   {props.outcomeOf(item()) === "accepted"
                     ? m.review_accepted_name_s_change({ name: item().from })
@@ -91,13 +91,13 @@ export function ChangePopup(props: {
             }
           >
             <PopupChoice
-              icon={<Check size={20} aria-hidden="true" />}
+              icon={<ThumbsUp size={20} aria-hidden="true" />}
               onClick={() => props.onDecide(item(), "accepted")}
             >
               {m.review_accept()}
             </PopupChoice>
             <PopupChoice
-              icon={<X size={20} aria-hidden="true" />}
+              icon={<ThumbsDown size={20} aria-hidden="true" />}
               onClick={() => props.onDecide(item(), "rejected")}
             >
               {m.review_reject()}

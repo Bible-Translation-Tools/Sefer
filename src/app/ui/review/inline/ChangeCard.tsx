@@ -1,8 +1,8 @@
 import type { JSX } from "@solidjs/web";
 import Braces from "lucide-solid/icons/braces";
-import Check from "lucide-solid/icons/check";
 import Pencil from "lucide-solid/icons/pencil";
-import X from "lucide-solid/icons/x";
+import ThumbsDown from "lucide-solid/icons/thumbs-down";
+import ThumbsUp from "lucide-solid/icons/thumbs-up";
 import { For, Show, createUniqueId } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -183,59 +183,108 @@ export function ChangeCard(props: {
   readonly onToggleUsfm: () => void;
 }) {
   const ids = { from: createUniqueId(), reference: createUniqueId() };
+  // Decided cards fold to one line once another card is picked, never while still in hand.
+  const folded = (): Outcome | undefined =>
+    props.custom !== true && !props.active ? props.outcome : undefined;
+  return (
+    <Show when={folded()} fallback={<OpenCard {...props} ids={ids} />}>
+      {(outcome) => (
+        <div
+          data-inline-card={props.item.key}
+          data-inline-decided={outcome()}
+          class="relative rounded-xl bg-surface-primary py-1 ps-4 pe-1"
+        >
+          <button
+            type="button"
+            aria-labelledby={`${ids.from} ${ids.reference}`}
+            class="absolute inset-0 m-0 cursor-pointer rounded-xl"
+            data-inline-pick
+            onClick={() => props.onActivate()}
+          />
+          <CardHead
+            ids={ids}
+            item={props.item}
+            usfm={props.usfm}
+            onToggleUsfm={props.onToggleUsfm}
+            end={
+              <span class="relative flex shrink-0 items-center">
+                <For each={["accepted", "rejected"] as const}>
+                  {(side) => (
+                    <IconButton
+                      variant="subtle"
+                      size="md"
+                      label={
+                        outcome() === side
+                          ? m.common_undo()
+                          : side === "accepted"
+                            ? m.review_accept()
+                            : m.review_reject()
+                      }
+                      icon={side === "accepted" ? <ThumbsUp /> : <ThumbsDown />}
+                      aria-pressed={outcome() === side ? "true" : "false"}
+                      disabled={!props.editable}
+                      class={cx(
+                        "text-on-surface-tertiary",
+                        side === "accepted"
+                          ? "aria-pressed:text-brand"
+                          : "aria-pressed:text-on-surface-error",
+                      )}
+                      data-inline-choice={side}
+                      onClick={(event: MouseEvent) => {
+                        event.stopPropagation();
+                        if (outcome() === side) props.onUndo?.();
+                        else props.onDecide(side);
+                      }}
+                    />
+                  )}
+                </For>
+              </span>
+            }
+          />
+        </div>
+      )}
+    </Show>
+  );
+}
+
+type CardProps = Parameters<typeof ChangeCard>[0];
+interface CardIds {
+  readonly from: string;
+  readonly reference: string;
+}
+
+function OpenCard(props: CardProps & { readonly ids: CardIds }) {
   return (
     <div
       data-inline-card={props.item.key}
       data-active={props.active ? "" : undefined}
-      class="relative space-y-3 rounded-xl bg-surface-primary p-4 transition-[box-shadow,opacity] data-active:shadow-medium not-data-active:opacity-60 not-data-active:hover:opacity-100"
+      class="relative space-y-3 rounded-xl bg-surface-primary p-4 transition-shadow data-active:shadow-medium"
     >
       {/* The whole card picks it: a real button laid over the card, named by its
           head; the buttons inside sit above it (`relative`). Not CardFrame: its
           bordered header and footer are not this card's look. */}
       <button
         type="button"
-        aria-labelledby={`${ids.from} ${ids.reference}`}
+        aria-labelledby={`${props.ids.from} ${props.ids.reference}`}
         // m-0: out of the card's space-y, which would lift its bottom edge.
         class="absolute inset-0 m-0 cursor-pointer rounded-xl"
         data-inline-pick
         onClick={() => props.onActivate()}
       />
       <CardHead
-        ids={ids}
+        ids={props.ids}
         item={props.item}
         usfm={props.usfm}
         onToggleUsfm={props.onToggleUsfm}
         end={
-          <Show
-            when={props.custom !== true ? props.outcome : undefined}
-            fallback={
-              <Show when={props.custom === true}>
-                <span
-                  class="flex shrink-0 items-center gap-1 text-small font-semibold text-on-surface-primary"
-                  data-inline-outcome="custom"
-                >
-                  <Pencil size={16} aria-hidden="true" />
-                  {m.review_outcome_custom()}
-                </span>
-              </Show>
-            }
-          >
-            {(outcome) => (
-              <span
-                class={cx(
-                  "flex shrink-0 items-center gap-1 text-small font-semibold",
-                  outcome() === "accepted" ? "text-brand" : "text-on-surface-error",
-                )}
-                data-inline-outcome={outcome()}
-              >
-                <Show when={outcome() === "accepted"} fallback={<X size={16} aria-hidden="true" />}>
-                  <Check size={16} aria-hidden="true" />
-                </Show>
-                {outcome() === "accepted"
-                  ? m.review_outcome_accepted()
-                  : m.review_outcome_rejected()}
-              </span>
-            )}
+          <Show when={props.custom === true}>
+            <span
+              class="flex shrink-0 items-center gap-1 text-small font-semibold text-on-surface-primary"
+              data-inline-outcome="custom"
+            >
+              <Pencil size={16} aria-hidden="true" />
+              {m.review_outcome_custom()}
+            </span>
           </Show>
         }
       />
@@ -260,7 +309,7 @@ export function ChangeCard(props: {
           <Button
             size="md"
             variant="secondary"
-            icon={<Check />}
+            icon={<ThumbsUp />}
             class="relative"
             data-inline-repick="accepted"
             onClick={(event: MouseEvent) => {
@@ -273,7 +322,7 @@ export function ChangeCard(props: {
           <Button
             size="md"
             variant="secondary"
-            icon={<X />}
+            icon={<ThumbsDown />}
             class="relative"
             data-inline-repick="rejected"
             onClick={(event: MouseEvent) => {
@@ -292,7 +341,7 @@ export function ChangeCard(props: {
               <Button
                 size="md"
                 variant="secondary"
-                icon={side === "accepted" ? <Check /> : <X />}
+                icon={side === "accepted" ? <ThumbsUp /> : <ThumbsDown />}
                 aria-pressed={props.outcome === side ? "true" : "false"}
                 class={cx(
                   "relative",

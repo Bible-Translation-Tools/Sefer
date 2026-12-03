@@ -26,11 +26,11 @@
   "sidebar_search_label": "Buscar livro e capítulo",
   "sidebar_project_label": "Projeto:",
   "refine_editor_label": "Refinamento",
-  "refine_hide_reference": "Ocultar referência",
+  "refine_hide_reference": "Ocultar recursos",
   "refine_search_words": "Localizar e substituir",
   "reference_match_formatting_to": "Igualar a formatação a {name}",
   "refine_formatting": "Formatação",
-  "refine_show_reference": "Mostrar referência",
+  "refine_show_reference": "Mostrar recursos",
   "refine_scope_chapter": "Um capítulo",
   "refine_resize_reference": "Redimensionar o painel de referência",
   "landing_clone_from_link": "Clonar a partir de um link",
@@ -1700,5 +1700,8 @@
   "review_versions_waiting_detail": "{count, plural, one {Ela foi revisada quando você a salvou. Envie-a para que sua equipe a tenha.} other {Elas foram revisadas quando você as salvou. Envie-as para que sua equipe as tenha.}}",
   "review_versions_upload": "Enviar",
   "review_versions_uploading": "Enviando…",
-  "cloud_everything_is_on_wacs": "Tudo está no WACS"
+  "cloud_everything_is_on_wacs": "Tudo está no WACS",
+  "app_bar_saved_review_tooltip": "Salvo neste dispositivo. Revise suas alterações para mantê-las como uma versão.",
+  "app_bar_autosaved": "Todas as alterações são salvas automaticamente.",
+  "app_bar_save_changes": "Salvar alterações"
 }

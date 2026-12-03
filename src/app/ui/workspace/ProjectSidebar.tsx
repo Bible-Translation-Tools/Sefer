@@ -201,7 +201,10 @@ export function ProjectControl() {
             <span class="block truncate text-smallest text-on-surface-secondary">
               {m.sidebar_project_label()}
             </span>
-            <span class="block truncate text-small font-semibold text-on-surface-primary">
+            <span
+              class="block truncate text-small font-semibold text-on-surface-primary"
+              data-keep-case
+            >
               {projectLanguage(shell.project()) || projectName(shell.project())}
             </span>
           </span>

@@ -78,7 +78,7 @@ None.
 
 From `.fallowrc.jsonc`, where each one's reason is written beside it.
 
-- **Extra entries:** `src/App.tsx`, `src/Document.tsx`, `tools/vite/lucideSolidShim.ts`, `e2e-desktop/wdio.conf.ts`, `e2e-desktop/**/*.desktop.ts`, `packages/editor/bench/vite.config.ts`, `packages/editor/bench/main.ts`
+- **Extra entries:** `src/App.tsx`, `src/Document.tsx`, `tools/vite/lucideSolidShim.ts`, `e2e-desktop/wdio.conf.ts`, `e2e-desktop/**/*.desktop.ts`, `packages/editor/bench/vite.config.ts`, `packages/editor/bench/main.ts`, `src/app/ui/review/panel/ReviewBody.tsx`
 - **Dependencies it cannot see used:** `@inlang/plugin-icu1`, `@tauri-apps/cli`, `@solidjs/diagnostics`, `@tauri-apps/plugin-opener`, `@wdio/cli`, `@wdio/local-runner`, `@wdio/mocha-framework`, `@wdio/spec-reporter`, `@wdio/tauri-service`
 
 <!-- lint-results:end -->
