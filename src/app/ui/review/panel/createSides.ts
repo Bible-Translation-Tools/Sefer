@@ -188,13 +188,19 @@ function createPicking(
       inputs.decisions.startOver();
       return;
     }
-    if (side === "left") {
-      setLeftId(id);
-      setLeftPicked(undefined);
-    } else {
-      setRightId(id);
-      setRightPicked(undefined);
-    }
+    // A zip or a folder is chosen in the host's own dialog; Cancel there (or a
+    // failure) puts this side back as it was, not on an empty "zip" with nothing read.
+    const wasId = side === "left" ? leftId() : state.rightId();
+    const wasPicked = side === "left" ? leftPicked() : state.rightPicked();
+    const setId = side === "left" ? setLeftId : setRightId;
+    const setPicked = side === "left" ? setLeftPicked : setRightPicked;
+    const putBack = (): void => {
+      setId(wasId);
+      setPicked(wasPicked);
+      inputs.decisions.startOver();
+    };
+    setId(id);
+    setPicked(undefined);
     inputs.decisions.startOver();
     if (choice?.pick === undefined) return;
     setBusy(m.common_reading());
@@ -202,12 +208,12 @@ function createPicking(
       .pick()
       .then((source) => {
         setBusy("");
-        if (source === undefined) return;
-        if (side === "left") setLeftPicked(source);
-        else setRightPicked(source);
+        if (source === undefined) putBack();
+        else setPicked(source);
       })
       .catch((cause: unknown) => {
         setBusy("");
+        putBack();
         setNote(describe(cause));
       });
   };

@@ -288,8 +288,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
 
   /**
    * Every card decided one way at once: the ones still waiting, and the ones
-   * decided the other way, as picking again on each card would. Design builds
-   * only (the dev server and the `dev` channel): a translator decides verse by verse.
+   * decided the other way, as picking again on each card would. For everyone,
+   * for now: a project-wide format (Format every book) makes thousands of
+   * spacing changes nobody will click through one by one.
    * One write per book and side, as the side-by-side Decide all does, so a
    * project with thousands of changes is decided in a few edits, not one
    * re-compare per card; Undo takes each book's back as one step.
@@ -520,8 +521,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                       >
                         {m.review_show_usfm_markup()}
                       </MenuCheckbox>
-                      {/* Design builds only (the dev server and the `dev` channel): a translator decides verse by verse. */}
-                      <Show when={__SEFER_DESIGN__}>
+                      {/* For everyone, for now (Will, 2026-12-03): "Format every book" makes
+                      thousands of spacing changes nobody will click through one by one. */}
+                      <>
                         <MenuSeparator />
                         <MenuItem
                           disabled={notYet("accepted").length === 0}
@@ -537,7 +539,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                         >
                           {m.review_reject_all()}
                         </MenuItem>
-                      </Show>
+                      </>
                     </Menu>
                   </div>
                 </div>

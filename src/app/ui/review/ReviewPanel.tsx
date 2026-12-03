@@ -284,6 +284,19 @@ export function ReviewPanel() {
     ),
   };
 
+  // The screen paints once before the cards are built: with thousands of changes
+  // already compared, building them took seconds on the editor's last frame, and
+  // "Review and publish" looked like it did nothing (Will, 2026-12-03, 14,766 changes).
+  const [painted, setPainted] = createSignal(false, { name: "reviewPainted" });
+  const frame = requestAnimationFrame(() => {
+    timer = setTimeout(() => setPainted(true), 0);
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  });
+
   return (
     <main
       class={cx(
@@ -310,8 +323,9 @@ export function ReviewPanel() {
           {/* Until the first compare lands: a big project takes seconds, and a blank screen reads as a dead button. */}
           <Show
             when={
-              panel.compare.result() === undefined &&
-              (panel.compare.comparing() || panel.sides.waitingFor() !== undefined)
+              !painted() ||
+              (panel.compare.result() === undefined &&
+                (panel.compare.comparing() || panel.sides.waitingFor() !== undefined))
             }
             fallback={<InlineReview panel={panel} />}
           >
