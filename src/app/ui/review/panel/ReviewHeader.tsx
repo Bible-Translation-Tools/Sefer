@@ -65,6 +65,7 @@ function SidePicker(props: { readonly sides: Sides; readonly side: "left" | "rig
         props.side === "left" ? props.sides.leftId() : props.sides.rightId(),
       )}
       choices={props.sides.choices()}
+      status={props.sides.status}
       onPick={props.sides.pick}
     />
   );
@@ -169,9 +170,6 @@ function SourcesDoor(props: { readonly sides: Sides; readonly label: string | un
             {m.review_pick_two_different_sides_a()}
           </p>
         </Show>
-        <p class="text-smallest text-on-surface-tertiary">
-          {m.review_a_decision_per_difference_one()}
-        </p>
       </div>
     </Popover>
   );

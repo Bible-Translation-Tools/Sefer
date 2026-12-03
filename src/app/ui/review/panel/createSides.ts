@@ -7,6 +7,7 @@ import { describe } from "../../../describe";
 import type { Navigate, Shell } from "../../../ProjectContext";
 import type { Services } from "../../../services";
 import { COPY_REVIEW, fetchCopy } from "../../../suggestions";
+import { syncWatch } from "../../../syncWatch";
 import { createRecordedVersion } from "../../panels/recorded";
 import { sourceChoices, type SourceChoice } from "../sources";
 import type { Decisions } from "./createDecisions";
@@ -61,15 +62,11 @@ type SideState = ReturnType<typeof createSideState>;
 function createSourceChoices(inputs: SidesInputs, state: SideState) {
   const { shell, services, route } = inputs;
   const { pull, fromCopy } = route;
-  const { version, shared } = state;
+  const { shared } = state;
 
   const sharedLabelWords = (): string | undefined => {
     if (pull() !== undefined) return m.review_the_suggested_changes();
     return fromCopy() ? m.review_your_copy() : undefined;
-  };
-  const sharedExplainerWords = (): string | undefined => {
-    if (pull() !== undefined) return m.review_what_the_suggestion_offers_its();
-    return fromCopy() ? m.review_your_copy_as_another_of() : undefined;
   };
 
   const choices = (): readonly SourceChoice[] =>
@@ -77,10 +74,8 @@ function createSourceChoices(inputs: SidesInputs, state: SideState) {
       services,
       project: shell.project(),
       baselineOf: (book) => services.save.baseline(book),
-      recorded: version.recorded(),
       shared: shared.recorded(),
       sharedLabel: sharedLabelWords(),
-      sharedExplainer: sharedExplainerWords(),
       writer: writerSide(shell),
     });
 
@@ -128,6 +123,23 @@ function createChoices(inputs: SidesInputs, state: SideState) {
 
   const live = (): boolean => LIVE.has(leftId()) || LIVE.has(rightId());
 
+  /**
+   * Whether there is any reason to compare with the shared project, beside its
+   * row: what this device has to send and what is new there, or up to date.
+   */
+  const status = (id: string): string | undefined => {
+    if (id !== "shared" || inputs.route.pull() !== undefined) return undefined;
+    const reading = syncWatch.sync(inputs.shell.project()?.root)?.reading;
+    if (reading?.origin === undefined) return undefined;
+    const ahead = reading.ahead.length;
+    const behind = reading.behind.length;
+    if (ahead === 0 && behind === 0) return m.review_up_to_date();
+    const parts: string[] = [];
+    if (ahead > 0) parts.push(m.review_count_to_send({ count: ahead }));
+    if (behind > 0) parts.push(m.review_count_new_there({ count: behind }));
+    return parts.join(" · ");
+  };
+
   const waitingFor = (): string | undefined => {
     for (const id of [leftId(), rightId()]) {
       const pending =
@@ -151,6 +163,7 @@ function createChoices(inputs: SidesInputs, state: SideState) {
     target,
     live,
     waitingFor,
+    status,
   };
 }
 

@@ -1,12 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import Ellipsis from "lucide-solid/icons/ellipsis";
 import Eye from "lucide-solid/icons/eye";
 import EyeOff from "lucide-solid/icons/eye-off";
 import { Show, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
+import { diffSkeleton } from "#core/diff/skeleton";
 import type { DecisionUnit, MergeSide } from "#core/galley";
 
 import { REVIEW_CARDS_WIDTH, shellKeys } from "../../settings";
@@ -25,6 +26,8 @@ import {
   type PopoverAnchor,
   type VirtualSection,
 } from "../primitives";
+import { bookName } from "../workspace/books";
+import { metadataOf } from "../workspace/project";
 import { createReplaced } from "./createReplaced";
 import { followSetting } from "./followSetting";
 import { ChangeCard } from "./inline/ChangeCard";
@@ -195,8 +198,39 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   const active = createMemo((): Item | undefined => itemOf(activeKey()) ?? pendingHere()[0], {
     name: "inlineActiveItem",
   });
+  /**
+   * Nothing differs: the book the person came from, as it reads, so the text
+   * stays where it was instead of the screen going blank. Its skeleton is the
+   * book against itself, every passage unchanged; typing in it re-compares.
+   */
+  const restingBook = createMemo(
+    (): ReviewBook | undefined => {
+      if (items().length > 0) return undefined;
+      const project = panel.shell.project();
+      if (project === undefined) return undefined;
+      const wanted = panel.shell.lastLocation(project.root)?.bookId;
+      const id = project.books.find((each) => each.id === wanted)?.id ?? project.books[0]?.id;
+      const found = id === undefined ? undefined : project.book(id);
+      if (found === undefined) return undefined;
+      const text = found.source().text;
+      const skeleton = diffSkeleton(panel.shell.services.galley, found.id, text, text, {
+        unchanged: true,
+      });
+      if (Result.isFailure(skeleton)) return undefined;
+      return {
+        bookId: found.id,
+        name: bookName(found.id, metadataOf(project)),
+        currentText: text,
+        baselineText: text,
+        skeleton: skeleton.success,
+      };
+    },
+    { name: "inlineRestingBook" },
+  );
   const book = (): ReviewBook | undefined =>
-    panel.units.readerBooks().find((entry) => entry.bookId === bookId()) ?? active()?.book;
+    panel.units.readerBooks().find((entry) => entry.bookId === bookId()) ??
+    active()?.book ??
+    restingBook();
   /** The first undecided card in the next book that has one, after this book in reading order. */
   const nextBook = (): Item | undefined => {
     const books = panel.units.readerBooks().map((entry) => entry.bookId);
@@ -361,56 +395,54 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             }}
           >
             <Resizable.Panel class="flex min-h-0 justify-center pe-2">
-              <Show when={items().length > 0}>
-                <InlineText
-                  panel={panel}
-                  book={book()}
-                  active={active()}
-                  reveal={reveal()}
-                  final={final()}
-                  band={band()}
-                  fold={fold()}
-                  items={itemsHere()}
-                  onClickUnit={fromText}
-                  onScroll={() => setPopup(undefined)}
-                  analysisOf={analysisOf}
-                  onLeaveSettled={() => {
+              <InlineText
+                panel={panel}
+                book={book()}
+                active={active()}
+                reveal={reveal()}
+                final={final()}
+                band={band()}
+                fold={fold()}
+                items={itemsHere()}
+                onClickUnit={fromText}
+                onScroll={() => setPopup(undefined)}
+                analysisOf={analysisOf}
+                onLeaveSettled={() => {
+                  if (popup()?.settled === true) closeSoon();
+                  if (published() !== undefined) closePublishedSoon();
+                }}
+                onHoverSettled={(bookId, unit, at) => {
+                  if (book()?.quiet?.has(unit.id) === true) {
+                    clearTimeout(closingPublished);
+                    if (published()?.unit !== unit.id) setPublished({ at, unit: unit.id });
+                    return;
+                  }
+                  const found = itemOf(itemKey(bookId, unit.id));
+                  if (found === undefined || outcomeOf(found) === undefined) return;
+                  clearTimeout(closing);
+                  if (popup()?.key === found.key) return;
+                  setPopup({ at, key: found.key, settled: true });
+                }}
+              >
+                <ChangePopup
+                  item={popupItem()}
+                  at={popup()?.at}
+                  settled={popup()?.settled === true}
+                  outcomeOf={outcomeOf}
+                  onDecide={decide}
+                  onClose={() => setPopup(undefined)}
+                  onEnter={() => clearTimeout(closing)}
+                  onLeave={() => {
                     if (popup()?.settled === true) closeSoon();
-                    if (published() !== undefined) closePublishedSoon();
                   }}
-                  onHoverSettled={(bookId, unit, at) => {
-                    if (book()?.quiet?.has(unit.id) === true) {
-                      clearTimeout(closingPublished);
-                      if (published()?.unit !== unit.id) setPublished({ at, unit: unit.id });
-                      return;
-                    }
-                    const found = itemOf(itemKey(bookId, unit.id));
-                    if (found === undefined || outcomeOf(found) === undefined) return;
-                    clearTimeout(closing);
-                    if (popup()?.key === found.key) return;
-                    setPopup({ at, key: found.key, settled: true });
-                  }}
-                >
-                  <ChangePopup
-                    item={popupItem()}
-                    at={popup()?.at}
-                    settled={popup()?.settled === true}
-                    outcomeOf={outcomeOf}
-                    onDecide={decide}
-                    onClose={() => setPopup(undefined)}
-                    onEnter={() => clearTimeout(closing)}
-                    onLeave={() => {
-                      if (popup()?.settled === true) closeSoon();
-                    }}
-                  />
-                  <PublishedNote
-                    at={published()?.at}
-                    onClose={() => setPublished(undefined)}
-                    onEnter={() => clearTimeout(closingPublished)}
-                    onLeave={closePublishedSoon}
-                  />
-                </InlineText>
-              </Show>
+                />
+                <PublishedNote
+                  at={published()?.at}
+                  onClose={() => setPublished(undefined)}
+                  onEnter={() => clearTimeout(closingPublished)}
+                  onLeave={closePublishedSoon}
+                />
+              </InlineText>
             </Resizable.Panel>
             <Resizable.Handle label={m.review_resize_columns()} />
             <Resizable.Panel
