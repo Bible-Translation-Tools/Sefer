@@ -1,4 +1,4 @@
-import { StateEffect, type EditorState, type Extension } from "@codemirror/state";
+import { EditorState, StateEffect, type Extension } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -8,7 +8,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 
-import { isVisual, modeFacet, trusted } from "./kernel";
+import { isTrusted, isVisual, modeFacet, trusted } from "./kernel";
 import { structureField, type DocStructure } from "./model/docStructure";
 import { blockHost } from "./paint/blockHost";
 
@@ -230,5 +230,23 @@ export const frontMatterCard = (): Extension => [hiddenFrontMatter(), frontMatte
  * every read-only gateway pane beside it alike, because the ruling is "nowhere
  * in the normal view", not "nowhere editable".
  */
-export const hiddenFrontMatter = (): Extension =>
-  EditorView.decorations.compute(["doc", structureField, modeFacet], cardDecorations);
+export const hiddenFrontMatter = (): Extension => [
+  EditorView.decorations.compute(["doc", structureField, modeFacet], cardDecorations),
+  hiddenStaysPut,
+];
+
+/**
+ * What is hidden cannot be typed into: Backspace on the line under the header
+ * would take its line break and then the header's text, out of sight. The
+ * header and the break that ends it refuse every untrusted edit in the normal
+ * view; the Book names dialog (trusted) and USFM mode still change it.
+ */
+const hiddenStaysPut = EditorState.changeFilter.of((tr) => {
+  if (!tr.docChanged || !isVisual(tr.startState) || isTrusted(tr)) return true;
+  const structure = tr.startState.field(structureField, false);
+  if (structure === undefined) return true;
+  const rows = frontMatterRows(tr.startState, structure);
+  if (rows.length === 0) return true;
+  const to = Math.min(rows[rows.length - 1].to + 1, tr.startState.doc.length);
+  return [rows[0].from, to];
+});
