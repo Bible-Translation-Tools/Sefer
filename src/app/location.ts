@@ -80,12 +80,13 @@ export const createLocation = (project: Accessor<Project | undefined>): Location
     read: (text) => citations().read(text, { grammar: "navigation", held: heldList() }),
     books: (text) => citations().booksMatching(text),
     holds: (book) => held().has(book.toUpperCase()),
-    label: (address, heading) =>
-      showReference(
-        address,
-        bookName(address.book, metadataOf(project()), heading),
-        m.common_intro(),
-      ),
+    label: (address, heading) => {
+      const name = bookName(address.book, metadataOf(project()), heading);
+      // The engine names only a three-letter book and throws on anything else (a
+      // file Review compares that is not a canonical book): that one gets its name.
+      if (!/^[A-Z0-9]{3}$/i.test(address.book)) return name;
+      return showReference(address, name, m.common_intro());
+    },
     addressAt: (book, offset, measured, analysis) => {
       if (analysis === undefined || !stampMatches(measured, analysis)) return undefined;
       return analysis.addressAt(book, offset);
