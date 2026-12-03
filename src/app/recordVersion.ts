@@ -1,8 +1,11 @@
 import type { Book, BookId } from "@wycliffeassociates/sefer-text/book";
-import type { SourceStamp } from "@wycliffeassociates/sefer-text/source";
-import { Effect, Option, Result } from "effect";
+import * as TextResult from "@wycliffeassociates/sefer-text/result";
+import { decode, encode, type SourceStamp } from "@wycliffeassociates/sefer-text/source";
+import { Effect, FileSystem, Option, Result } from "effect";
 
-import { repositoryPath, type Author, type CommitId } from "#core/git/git";
+import { writeFileAtomic } from "#core/fileSystem/atomic";
+import type { DecisionUnit, GalleyService } from "#core/galley";
+import { repositoryPath, type Author, type CommitId, type Repo } from "#core/git/git";
 import type { Project } from "#core/project/project";
 import { headerOf, namesOf, type Names } from "#core/rules/bookNames";
 import { namesAt, renamed } from "#core/rules/bookNamesRecorded";
@@ -170,4 +173,131 @@ export const recordVersion = async (
     await services.run(project.refreshMetadata());
   }
   return { kind: "recorded", commit: recorded.success, receipts: receipts.length, books: ids };
+};
+
+const sidsOf = (unit: DecisionUnit): readonly string[] =>
+  [unit.currentAddr?.sid, unit.baselineAddr?.sid].filter((sid) => sid !== undefined);
+
+/**
+ * The editor's own work in a book, as a text: the last recorded version with every passage the
+ * editor changed and the suggestion does not read the same way. A passage the editor reads as
+ * the suggestion does (taken from it, or written the same) is the suggestion's, and comes with
+ * the merge. Undefined when the engine cannot say: then all of it is the editor's.
+ */
+const ownPart = (
+  galley: GalleyService,
+  recorded: string,
+  suggested: string,
+  now: string,
+): string | undefined => {
+  const mine = galley.diff(recorded, now);
+  const offered = galley.diff(suggested, now);
+  if (Result.isFailure(mine) || Result.isFailure(offered)) return undefined;
+  const differs = new Set(
+    offered.success.units.filter((unit) => unit.status !== "unchanged").flatMap(sidsOf),
+  );
+  const decisions = new Map(
+    mine.success.units
+      .filter((unit) => unit.status !== "unchanged")
+      .map(
+        (unit) =>
+          [
+            unit.id,
+            sidsOf(unit).some((sid) => differs.has(sid))
+              ? ("current" as const)
+              : ("baseline" as const),
+          ] as const,
+      ),
+  );
+  const merged = galley.merge(recorded, now, decisions, "baseline");
+  return Result.isSuccess(merged) ? merged.success : undefined;
+};
+
+const textAt = (services: Services, repo: Repo, rev: string, path: string) =>
+  Effect.map(Effect.result(services.git.show(repo, rev, path)), (bytes): string | undefined => {
+    if (Result.isFailure(bytes)) return undefined;
+    const source = decode(bytes.success);
+    return TextResult.isSuccess(source) ? source.success.text : undefined;
+  });
+
+/**
+ * Against a suggestion, the editor's unpublished work is recorded as its own version before the
+ * merge (review.md, "Two commits, each meaning one thing"): Save's first commit. Its text is the
+ * editor's own part of each book (`ownPart`), which differs from the editor's text where the
+ * review took the suggestion's words; that text goes on the file just long enough to be
+ * committed, then the editor's text is put back, autosave standing aside throughout. Each book
+ * is then marked recorded AS that text, so what still differs is what the merge records.
+ */
+export const recordOwnWork = async (
+  services: Services,
+  project: Project,
+  theirs: string,
+  message: string,
+  author: Author,
+): Promise<RecordOutcome> => {
+  const saved = await services.run(Effect.result(services.save.saveAll(project.books)));
+  if (Result.isFailure(saved)) return { kind: "not-written", error: saved.failure };
+  const dirty = project.books.filter((book) => services.save.dirty(book));
+  if (dirty.length === 0) return { kind: "nothing" };
+  const operation = services.composition.observability.operation("suggestion.ownWork", {
+    "suggestion.dirty": dirty.length,
+  });
+  const own = await services.run(
+    Effect.gen(function* () {
+      const repo = yield* services.git.open(project.root);
+      const out: { readonly book: Book; readonly text: string }[] = [];
+      for (const book of dirty) {
+        const inside = repositoryPath(project.root, book.path);
+        if (Option.isNone(inside)) continue;
+        const now = book.source().text;
+        const recorded = yield* textAt(services, repo, "HEAD", inside.value);
+        const suggested = yield* textAt(services, repo, theirs, inside.value);
+        const text =
+          recorded === undefined || suggested === undefined
+            ? now
+            : (ownPart(services.galley, recorded, suggested, now) ?? now);
+        if (text !== recorded) out.push({ book, text });
+      }
+      return out;
+    }),
+  );
+  if (own.length === 0) {
+    operation.end("passed", { "suggestion.ownBooks": 0 });
+    return { kind: "nothing" };
+  }
+  const ids = own.map((entry) => entry.book.id);
+  const recorded = await services.run(
+    services.autosave.hold(
+      Effect.result(
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const repo = yield* services.git.init(project.root);
+          const put = (book: Book, text: string) =>
+            writeFileAtomic(fileSystem, book.path, encode({ ...book.source(), text }));
+          for (const entry of own) yield* put(entry.book, entry.text);
+          const commit = yield* Effect.ensuring(
+            services.git.commit(
+              repo,
+              own.map((entry) => ({
+                path: entry.book.path,
+                stamp: { revision: 0, length: entry.text.length },
+              })),
+              message,
+              author,
+            ),
+            // The editor's text goes back on the file whether or not the commit was made.
+            Effect.orDie(Effect.forEach(own, (entry) => put(entry.book, entry.book.source().text))),
+          );
+          for (const entry of own) services.save.recordedAs(entry.book, entry.text);
+          return commit;
+        }),
+      ),
+    ),
+  );
+  if (Result.isFailure(recorded)) {
+    operation.end("failed", { "suggestion.ownBooks": own.length });
+    return { kind: "not-recorded", error: recorded.failure, books: ids };
+  }
+  operation.end("passed", { "suggestion.ownBooks": own.length });
+  return { kind: "recorded", commit: recorded.success, receipts: own.length, books: ids };
 };

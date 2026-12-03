@@ -1010,6 +1010,7 @@
   "review_yours_not_published_yet": "Le vôtre, pas encore publié",
   "review_published_after_the_suggestion": "Publié après cette suggestion",
   "review_published_after_the_suggestion_hint": "Publié après cette suggestion. Son auteur n’a jamais vu cette modification : elle ne fait pas partie de ce qu’il suggère et reste telle quelle.",
+  "review_my_work_before_the_suggestion": "Mes modifications, avant d’intégrer une suggestion",
   "review_custom_edits_for_this_verse": "Ce verset a été retouché à la main. Accepter ou Rejeter à nouveau remet le texte de ce côté-là.",
   "review_every_change_in_book_is_decided": "Chaque modification de {book} est tranchée.",
   "review_next_book_name": "Livre suivant : {book}",

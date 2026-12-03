@@ -194,6 +194,19 @@ own.
 - **Two commits, each meaning one thing.** Save records the editor's unpublished work as its own
   version first, then the merge with the suggestion's head as a parent, then sends. Git will not
   merge over uncommitted changes either.
+
+  Built as `recordOwnWork` (`src/app/recordVersion.ts`, operation `suggestion.ownWork`), called
+  by the record action before the settle. A book's own work is the last recorded version with
+  every passage the editor changed AND reads differently from the suggestion (taken words, or
+  words written the same as the suggestion's, belong to the merge); that text goes on the file
+  just long enough to be committed, under autosave's hold, and the book is marked recorded as
+  that text. The settle then runs with `merge`: no second "kept" version, and `combine` with
+  `alwaysMerge`, so even a device with nothing since the suggestion was made gets one merge
+  commit rather than a fast-forward and a version. After a merge the decided books are marked
+  recorded as their files read. The first commit's message is fixed ("My changes, before
+  bringing in a suggestion"); the reviewer's message goes on the merge, and is the note the
+  author reads. The receipt names only the merge.
+
 - **Nothing to show is not "No differences".** When the editor already reads everything the
   suggestion offers — its author reviewing their own, or a reviewer who took it already — the
   screen says so, and that Save brings it into the shared project and closes it. The inline layout

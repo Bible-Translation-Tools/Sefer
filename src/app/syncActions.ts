@@ -448,13 +448,23 @@ const sendAfterRecording = (
   return undefined;
 };
 
+interface Overrides {
+  readonly theirs?: string;
+  readonly sendTo?: string;
+  /**
+   * A suggestion: its head comes in as a merge whatever this device holds, and the editor's own
+   * work was already recorded as its own version, so nothing else is recorded before it.
+   */
+  readonly merge?: true;
+}
+
 export const settleWithShared = async (
   services: Services,
   project: Project,
   author: Author,
   message: string,
   settled: ReadonlySet<BookId>,
-  overrides: { readonly theirs?: string; readonly sendTo?: string } = {},
+  overrides: Overrides = {},
 ): Promise<SettleOutcome> => {
   const root = project.root;
   // A settle follows whatever is running: it is the person's Save, so it is never dropped.
@@ -474,7 +484,7 @@ const settle = async (
   author: Author,
   message: string,
   settled: ReadonlySet<BookId>,
-  overrides: { readonly theirs?: string; readonly sendTo?: string },
+  overrides: Overrides,
 ): Promise<SettleOutcome> => {
   // An upload was refused because the shared project had moved, and this review is what it
   // was waiting for: it goes once the review is saved, whatever send-on-save says.
@@ -482,10 +492,13 @@ const settle = async (
   const receiving = () =>
     services.run(Effect.result(receive({ project, settled, ...optionalTheirs(overrides.theirs) })));
   let received = await receiving();
+  const merge = overrides.merge === true;
   // Autosave keeps the person's edits in the files: an arriving book they changed refuses as
   // "unrecorded". This review is the moment to keep them, so they become a version first and
-  // the transfer goes again, now as both sides having moved (combine).
-  if (received._tag === "Failure" && received.failure.refusal === "unrecorded") {
+  // the transfer goes again, now as both sides having moved (combine). A suggestion's own-work
+  // version is already recorded: what is unrecorded now is the review's decisions, which the
+  // merge itself records.
+  if (!merge && received._tag === "Failure" && received.failure.refusal === "unrecorded") {
     const mine = project.books.filter((book) => services.save.dirty(book));
     const kept = await recordVersion(services, project, mine, message, author);
     if (kept.kind === "recorded") received = await receiving();
@@ -504,7 +517,9 @@ const settle = async (
     if (sending === undefined) void syncWatch.refresh(services, project).catch(() => undefined);
     return { kind: "received", recorded, sending };
   }
-  if (received.failure.refusal !== "diverged")
+  const combines =
+    received.failure.refusal === "diverged" || (merge && received.failure.refusal === "unrecorded");
+  if (!combines)
     return {
       kind: "refused",
       receive: received.failure.refusal,
@@ -521,12 +536,16 @@ const settle = async (
         sendTo,
         message,
         ...optionalTheirs(overrides.theirs),
+        ...(merge ? { alwaysMerge: true } : {}),
       }),
     ),
   );
   void syncWatch.refresh(services, project).catch(() => undefined);
-  if (combined._tag === "Success" || combined.failure.state === "recorded")
+  if (combined._tag === "Success" || combined.failure.state === "recorded") {
+    // The merge holds the decided books as their files now read: that is their last version.
+    for (const book of project.books) if (settled.has(book.id)) services.save.recorded(book);
     await rereadManifest(services, project);
+  }
   if (combined._tag === "Success")
     return { kind: "combined", commit: combined.success.commit, sent: true, to: sendTo };
   if (combined.failure.state === "recorded")

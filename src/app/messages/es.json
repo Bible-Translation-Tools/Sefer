@@ -1018,6 +1018,7 @@
   "review_yours_not_published_yet": "Suyo, aún sin publicar",
   "review_published_after_the_suggestion": "Publicado después de hacerse esta sugerencia",
   "review_published_after_the_suggestion_hint": "Publicado después de hacerse esta sugerencia. Su autor nunca vio este cambio, así que no forma parte de lo que sugiere y se queda como está.",
+  "review_my_work_before_the_suggestion": "Mis cambios, antes de incorporar una sugerencia",
   "review_custom_edits_for_this_verse": "Este versículo tiene ediciones propias. Aceptar o Rechazar de nuevo restaura el texto de ese lado.",
   "review_every_change_in_book_is_decided": "Todos los cambios de {book} están decididos.",
   "review_next_book_name": "Siguiente libro: {book}",

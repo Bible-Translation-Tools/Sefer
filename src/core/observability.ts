@@ -51,6 +51,7 @@ export type OperationName =
   | "history.deepen"
   | "suggestion.fetch"
   | "suggestion.catchUp"
+  | "suggestion.ownWork"
   | "terms.load"
   | "terms.select"
   | "update.check"
