@@ -128,10 +128,20 @@ export function LineMenu(props: {
     else props.editor.turnLineInto(props.at.offset, marker);
     close();
   };
-  const add = (action: EditorAction): void => {
+  /**
+   * Closes after an edit that placed its own caret, and keeps that caret. The
+   * menu closing on its own runs `close()` too, which put the caret back at
+   * the press: an added line or heading was then typed past, not into.
+   */
+  let placed = false;
+  const closeKeepingCaret = (): void => {
+    placed = true;
     props.onClose();
-    props.editor.performAt(props.at.offset, action);
     props.editor.focus();
+  };
+  const add = (action: EditorAction): void => {
+    props.editor.performAt(props.at.offset, action);
+    closeKeepingCaret();
   };
   const wordsOfJesus = (): void => {
     const over = overSelection();
@@ -141,8 +151,7 @@ export function LineMenu(props: {
         : props.editor.styleWords("wj", over.from, over.to);
     if (!done) toasts.error({ title: m.line_menu_style_fails() });
     // The style put the caret in its pair; keep it there.
-    props.onClose();
-    props.editor.focus();
+    closeKeepingCaret();
   };
   const addNote = (): void => {
     props.editor.addFootnote(note(), overSelection() === undefined ? props.at.offset : undefined);
@@ -161,6 +170,31 @@ export function LineMenu(props: {
       disabled={markerOf(row.markers) === undefined}
       title={markerOf(row.markers) === undefined ? m.line_menu_needs_own_line() : undefined}
       onSelect={() => turn(row.markers)}
+    >
+      {row.label}
+    </MenuRadio>
+  );
+
+  /**
+   * A title is never off: on a verse line it opens a new line before that
+   * verse (Will, 2026-12-03), and the caret goes into it. Only a line Refine
+   * cannot turn at all (no choices) leaves it off.
+   */
+  const TitleRow = (row: {
+    readonly kind: "d" | "section";
+    readonly markers: readonly string[];
+    readonly icon: JSX.Element;
+    readonly label: string;
+  }) => (
+    <MenuRadio
+      data-testid={`line-menu-${row.markers[0] ?? ""}`}
+      icon={row.icon}
+      checked={row.markers.includes(props.at.line.kind)}
+      disabled={props.at.line.choices.length === 0}
+      onSelect={() => {
+        props.editor.addHeadingAt(props.at.offset, row.kind);
+        closeKeepingCaret();
+      }}
     >
       {row.label}
     </MenuRadio>
@@ -215,7 +249,7 @@ export function LineMenu(props: {
           restoreFocus={false}
           onOpenChange={(next) => {
             // Swapping to the footnote card closes the menu; that is not a dismissal.
-            if (!next && !noting()) close();
+            if (!next && !noting() && !placed) close();
           }}
           side="bottom"
           align="start"
@@ -268,8 +302,18 @@ export function LineMenu(props: {
           </Group>
 
           <Group id="titles" label={m.line_menu_titles()} count={2}>
-            <KindRow markers={["d"]} icon={<Captions size={20} />} label={nameBlock("d")} />
-            <KindRow markers={["s1", "s"]} icon={<Heading1 size={20} />} label={nameBlock("s1")} />
+            <TitleRow
+              kind="d"
+              markers={["d"]}
+              icon={<Captions size={20} />}
+              label={nameBlock("d")}
+            />
+            <TitleRow
+              kind="section"
+              markers={["s1", "s"]}
+              icon={<Heading1 size={20} />}
+              label={nameBlock("s1")}
+            />
           </Group>
 
           <Group id="spacing" label={m.line_menu_spacing()} count={3}>

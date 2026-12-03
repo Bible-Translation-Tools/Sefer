@@ -347,6 +347,56 @@ export function turnLineInto(
 }
 
 /**
+ * A heading at an offset, as one Undo step: on a line with no verse the line
+ * becomes it; on a verse line a new, empty heading line opens before that
+ * verse, the verses before it staying on their line (Will, 2026-12-03). The
+ * caret goes into the heading. `section` is spelled the way the book spells it
+ * (`\s` or `\s1`). Null where neither can be done.
+ */
+export function addHeadingAt(
+  state: EditorState,
+  offset: number,
+  kind: "section" | "r" | "d" | "sp",
+): TransactionSpec | null {
+  const line = lineKindAt(state, offset);
+  if (line === null) return null;
+  const structure = structureAt(state);
+  const marker = kind === "section" ? bookHabits(structure).section : kind;
+  if (line.choices.includes(marker)) {
+    if (line.kind === marker) return null;
+    return turnLineInto(state, offset, marker);
+  }
+  if (!TURNABLE.has(line.kind)) return null;
+  const b = blockAt(structure, offset);
+  const head = b?.lines[0];
+  if (b === null || head === undefined) return null;
+  const start = verseStart(state, structure, b, offset);
+  const heading = `\\${marker} `;
+  // The verse opens its line: the heading goes on a line of its own before it.
+  if (start === b.contentFrom) {
+    return {
+      changes: { from: head.from, insert: `${heading}${nl(state)}` },
+      selection: EditorSelection.cursor(head.from + heading.length),
+      annotations: trusted.of("poetry-level"),
+      userEvent: "input.usfm.reparent",
+      scrollIntoView: true,
+    };
+  }
+  // Mid-line: the line ends before the verse, then the heading, then the verse
+  // on a line of the old kind.
+  let from = start;
+  while (from > b.contentFrom && /\s/.test(state.doc.sliceString(from - 1, from))) from--;
+  const before = `${nl(state)}${heading}`;
+  return {
+    changes: { from, to: start, insert: `${before}${nl(state)}\\${line.kind} ` },
+    selection: EditorSelection.cursor(from + before.length),
+    annotations: trusted.of("poetry-level"),
+    userEvent: "input.usfm.reparent",
+    scrollIntoView: true,
+  };
+}
+
+/**
  * Turns every line a range touches into another kind, whole lines, as one
  * Undo step: the right-click menu over a selection. A line that cannot be
  * that kind (a heading where there is a verse) is left as it is; null when

@@ -21,6 +21,7 @@ import {
 import { actionCommand, type EditorAction } from "./core/commands/actions";
 import { footnoteWithText, wordBoundaryAt } from "./core/commands/insert";
 import {
+  addHeadingAt,
   lineKindAt,
   turnLineInto,
   turnLinesInto,
@@ -168,6 +169,11 @@ export interface BookEditorMount extends EditorHandle {
    * Undo step; with `to`, every line from `offset` to `to` instead, whole.
    */
   turnLineInto(offset: number, kind: string, to?: number): boolean;
+  /**
+   * A heading at an offset: the line itself when it has no verse, else a new
+   * empty heading line before the verse there; the caret goes into it.
+   */
+  addHeadingAt(offset: number, kind: "section" | "r" | "d" | "sp"): boolean;
   /**
    * A footnote reading `text`: just after the selection, or with `at`, at that
    * offset (past the word it is in); empty text, an empty note.
@@ -545,6 +551,8 @@ export function mountBookEditor(options: BookEditorOptions): BookEditorMount {
           ? turnLineInto(created.state, offset, kind)
           : turnLinesInto(created.state, offset, to, kind),
       ),
+    addHeadingAt: (offset: number, kind: "section" | "r" | "d" | "sp") =>
+      run(addHeadingAt(created.state, offset, kind)),
     addFootnote: (text: string, at?: number) =>
       run(footnoteWithText(created.state, structureAt(created.state), text, at)),
     styleWords: (name: string, from: number, to: number) => {
