@@ -110,7 +110,18 @@ function createMineOnly(inputs: UnitsInputs, reviewBooks: ReviewBooks, originOf:
       for (const unit of book.skeleton.units) if (unit.status !== "unchanged") count += 1;
     return count - mineOnlyCount();
   };
-  return { mineOnlyCount, showMine, setShowMine, readerBooks, offeredCount };
+  /** Books whose every change is the editor's own: a suggestion offers nothing in them. */
+  const mineOnlyBooks = (): number => {
+    let count = 0;
+    for (const book of reviewBooks()) {
+      const hidden = mineOnly().get(book.bookId);
+      if (hidden === undefined) continue;
+      if (book.skeleton.units.every((unit) => unit.status === "unchanged" || hidden.has(unit.id)))
+        count += 1;
+    }
+    return count;
+  };
+  return { mineOnlyCount, mineOnlyBooks, showMine, setShowMine, readerBooks, offeredCount };
 }
 
 function createPresets(

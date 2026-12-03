@@ -104,6 +104,17 @@ function reasonOf(panel: PanelModel): ReviewReason {
   return ids.has("project") && ids.has("disk") ? "unsaved" : "other";
 }
 
+/** Against a suggestion the headline counts what it offers, not the editor's own changes beside it. */
+function changesOf(panel: PanelModel): number {
+  if (panel.compare.result() === undefined) return 0;
+  return panel.route.pull() === undefined ? panel.units.totals().total : panel.units.offeredCount();
+}
+
+function booksOf(panel: PanelModel): number {
+  const books = panel.compare.result()?.changedBooks ?? 0;
+  return panel.route.pull() === undefined ? books : books - panel.units.mineOnlyBooks();
+}
+
 function ReviewHeaderView(props: {
   readonly panel: PanelModel;
   readonly part?: "title" | "actions";
@@ -118,8 +129,8 @@ function ReviewHeaderView(props: {
       busy={props.panel.busy()}
       note={props.panel.note()}
       reason={reasonOf(props.panel)}
-      changes={props.panel.compare.result() === undefined ? 0 : props.panel.units.totals().total}
-      books={props.panel.compare.result()?.changedBooks ?? 0}
+      changes={changesOf(props.panel)}
+      books={booksOf(props.panel)}
       part={props.part}
       saveReady={props.saveReady?.()}
     />

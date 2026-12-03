@@ -112,7 +112,11 @@ its past.
 Sync needs nothing older. Every commit either side makes after the clone sits on top of the version
 it took, so the merge base receive and Combine look for is that version or newer, and ahead and
 behind stay a set difference over commits both sides hold. A push from a shallow repository is fine:
-the server has the history.
+the server has the history. A suggestion or a person's own copy is the exception: it can branch off before the version
+this device cloned, and then its merge base with HEAD is behind the shallow boundary, where both hosts'
+`mergeBase` answers none. Opening a suggestion therefore deepens a shallow clone until the two share a
+version (`reachBase` in `src/app/suggestions.ts`: 50 commits back, then all) and refuses to open one
+that shares none, rather than let Review compare two ways; reading the copy does the same, best effort.
 
 Only History reads further back. `Git.shallow(repo)` says the past on the device is short, and the
 History screen says so. `Remote.deepen(repo, more)` fetches `more` commits further back, or `"all"`

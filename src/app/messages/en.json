@@ -506,6 +506,7 @@
   "common_not_now": "Not now",
   "cloud_that_did_not_work": "That did not work",
   "cloud_could_not_open_the_suggestion": "Could not open the suggestion",
+  "review_suggestion_has_no_base": "It shares no version with this project, so whose change is whose cannot be told.",
   "cloud_to_review": "To review",
   "cloud_from_people_working_in_their": "From people working in their own copy. The shared project only changes when you accept.",
   "cloud_nothing_is_waiting": "Nothing is waiting.",

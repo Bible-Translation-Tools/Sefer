@@ -49,6 +49,7 @@ export type OperationName =
   | "migrate.fullHistory"
   | "migrate.assemble"
   | "history.deepen"
+  | "suggestion.fetch"
   | "terms.load"
   | "terms.select"
   | "update.check"

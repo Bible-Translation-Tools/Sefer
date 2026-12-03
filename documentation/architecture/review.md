@@ -119,7 +119,7 @@ reads a suggestion's head instead, labelled as that suggestion, and `?copy=1` th
 as another of their devices left it, labelled "Your copy" ([git](git.md), Suggested changes).
 
 Only this pairing has a third text: the version both sides last agreed on, the merge base, read as
-`createRecordedVersion(shell, "base")`. Against it, every card says where its change came from —
+`createRecordedVersion(shell, "base")` (a suggestion's is fetched onto a shallow clone before Review opens; [git](git.md), "How much history a clone takes"). Against it, every card says where its change came from —
 **changed there**, **changed here**, or **changed in both places** — from the same change facts the
 sync policy decides with (`bookFacts`, `src/core/sync/facts.ts`), so Review and the cloud popover
 cannot disagree about which passages both people touched. It is plain words in the card's header, not a
