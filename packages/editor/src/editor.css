@@ -2351,7 +2351,9 @@
   text-decoration: wavy underline;
 }
 
-/* A row between lines that is not text: a chapter the book lacks. */
+/* A row between lines that is not text: a chapter the book lacks, or (as a
+   button, `cm-diff-fold`) chapters folded away, which open on a click. One
+   look for both, so the two read alike in the same text. */
 .cm-diff-note {
   margin-block: 1.5em;
   padding: 0.75em 1em;
@@ -2362,6 +2364,23 @@
   font-size: 0.8em;
   text-align: center;
   user-select: none;
+}
+.cm-diff-fold {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+}
+.cm-diff-fold:hover {
+  color: var(--on-surface-primary);
+}
+.cm-diff-fold:focus-visible {
+  outline: 2px solid var(--brand-base);
+  outline-offset: 2px;
+}
+.cm-diff-fold-show {
+  color: var(--brand-base);
 }
 
 /* Review's inline text (`BookDiff` with `inlineRemoved`, which puts

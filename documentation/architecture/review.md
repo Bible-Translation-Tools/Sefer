@@ -541,6 +541,18 @@ shared project are not read yet; a design build's Review state stands in names
   what was decided, with Undo. Scrolling the text closes it.
 - **The band.** The active verse is tinted, and its lines banded behind it:
   Settings › Editor, "Shade the active change's verse" (`review.band`), on by default.
+- **Chapters with no changes fold.** Each run of them is one locked row in the text, "Psalms 3 ·
+  No changes · Show chapter 3" (or "chapters 4–7"), drawn like the missing-chapters row beside it
+  so the two read alike; the row is a button that shows the run. Settings › Editor, "Fold chapters
+  with no changes" (`review.fold`), on by default, also in the palette; turned off, the whole book
+  reads through, and turned on again everything without a change folds again. The fold is the
+  editor's (`DiffPaint.folds` in `surfaces/diffView.ts`): a block replace the caret steps over and
+  an edit cannot reach into (a select-all and delete leaves it), while the Book's own changes still
+  arrive. The chapters are the engine's places (`analysis.units`), read once per text; a chapter
+  holds a change when a card's verse starts in it (for a verse this text lacks, either side of
+  where its removed words are drawn), so the active card, picking one, Alt-F5 and the popup never
+  land in a fold. A chapter that once held a card stays shown while the screen is open, so a change
+  typed away does not fold the text under the caret; one a re-compare gives a card unfolds.
 
 **A decision follows its Undo step.** Each decision is one Undo step in the
 Book, as in the cards, and here the decision follows the text: Undo taking the

@@ -51,6 +51,7 @@ export { mountReader, type ReaderMount } from "./surfaces/reader";
 export { mountStamp } from "./surfaces/stamp";
 export {
   mountDiffView,
+  type DiffFold,
   type DiffHunk,
   type DiffPaint,
   type DiffViewMount,

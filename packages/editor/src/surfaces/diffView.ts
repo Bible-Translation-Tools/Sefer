@@ -19,6 +19,7 @@ import { span } from "../core/instrument/timing";
 import { type Analyze, analyzer } from "../core/model/analyzer";
 import { borrowedStructure, structureAt, type DocStructure } from "../core/model/docStructure";
 import { renderRangeField } from "../core/paint/render";
+import { fromCanonical } from "../funnel";
 import { handleFor, markMoved, type EditorHandle } from "../handle";
 import { modeView, type ProjectionName } from "../views";
 import { clipSpanOf, clipped, wholeLinesOf } from "./satellite";
@@ -88,6 +89,21 @@ export interface DiffPaint {
    * 4–150 · No content available". `at` is a line start, or the text's end.
    */
   readonly notes?: readonly { readonly at: number; readonly text: string }[];
+  /**
+   * Stretches folded away: each drawn as the host's one row in place of its
+   * lines, locked — the caret steps over it and an edit cannot reach into it.
+   * Whole lines: `from` a line start, `to` a line end.
+   */
+  readonly folds?: readonly DiffFold[];
+}
+
+/** A stretch of the text folded to one row the host draws ("Psalms 2 · No changes"). */
+export interface DiffFold {
+  readonly from: number;
+  readonly to: number;
+  /** Stable while the stretch is: the row is redrawn only when it changes. */
+  readonly key: string;
+  readonly render: () => HTMLElement;
 }
 
 export interface DiffViewOptions {
@@ -134,6 +150,37 @@ class Built extends WidgetType {
     return false;
   }
 }
+
+/** A folded stretch's row: the host's element, whose own clicks the editor leaves alone. */
+class Folded extends WidgetType {
+  constructor(
+    readonly key: string,
+    readonly make: () => HTMLElement,
+  ) {
+    super();
+  }
+  override eq(other: Folded): boolean {
+    return other.key === this.key;
+  }
+  toDOM(): HTMLElement {
+    return this.make();
+  }
+}
+
+const decorateFolds = (state: EditorState, folds: readonly DiffFold[]): DecorationSet => {
+  const doc = state.doc.length;
+  return Decoration.set(
+    folds
+      .filter((fold) => fold.from < fold.to && fold.to <= doc)
+      .map((fold) =>
+        Decoration.replace({ widget: new Folded(fold.key, fold.render), block: true }).range(
+          fold.from,
+          fold.to,
+        ),
+      ),
+    true,
+  );
+};
 
 class Note extends WidgetType {
   constructor(readonly text: string) {
@@ -300,6 +347,7 @@ interface Painted {
   readonly hunks: readonly DiffHunk[];
   readonly open: ReadonlySet<string>;
   readonly opened: DecorationSet;
+  readonly folded: DecorationSet;
 }
 
 const painted = (state: EditorState, paint: DiffPaint, open: ReadonlySet<string>): Painted => {
@@ -311,6 +359,7 @@ const painted = (state: EditorState, paint: DiffPaint, open: ReadonlySet<string>
     hunks,
     open: kept,
     opened: decorateHunks(state, hunks, kept),
+    folded: decorateFolds(state, paint.folds ?? []),
   };
 };
 
@@ -357,12 +406,57 @@ const paintField = StateField.define<Painted>({
           ),
       })),
       opened: held.opened.map(tr.changes).update({ filter: keep }),
+      folded: held.folded.map(tr.changes),
     };
   },
   provide: (field) => [
     EditorView.decorations.from(field, (held) => held.set),
     EditorView.decorations.from(field, (held) => held.opened),
+    EditorView.decorations.from(field, (held) => held.folded),
+    // Locked: the caret steps over a fold as one place, never into it.
+    EditorView.atomicRanges.of((view) => view.state.field(field).folded),
   ],
+});
+
+/**
+ * A fold is locked to edits too: a selection reaching across one (select all,
+ * then delete) leaves the folded text as it was. The Book's own changes still
+ * arrive, as they must for the text to follow it.
+ */
+const foldsLocked = EditorState.changeFilter.of((tr) => {
+  if (tr.annotation(fromCanonical) === true) return true;
+  const folded = tr.startState.field(paintField, false)?.folded;
+  if (folded === undefined || folded.size === 0) return true;
+  const locked: number[] = [];
+  folded.between(0, tr.startState.doc.length, (from, to) => {
+    locked.push(from, to);
+  });
+  return locked;
+});
+
+/**
+ * Nor does the caret rest on one: a fold's edges are hidden too, and typing at
+ * a hidden caret lands wherever the browser's own caret was drawn. Moving down
+ * steps past the fold, moving up steps before it; at the text's end, before it.
+ */
+const foldsStepped = EditorState.transactionFilter.of((tr) => {
+  if (!tr.selection) return tr;
+  const folded = tr.state.field(paintField, false)?.folded;
+  if (folded === undefined || folded.size === 0) return tr;
+  const { anchor, head } = tr.selection.main;
+  let landed: { from: number; to: number } | undefined;
+  folded.between(head, head, (from, to) => {
+    landed = { from, to };
+    return false;
+  });
+  if (landed === undefined) return tr;
+  const length = tr.state.doc.length;
+  const forward = head >= tr.startState.selection.main.head;
+  const after = landed.to < length ? landed.to + 1 : undefined;
+  const before = landed.from > 0 ? landed.from - 1 : undefined;
+  const at = forward ? (after ?? before) : (before ?? after);
+  if (at === undefined) return tr;
+  return [tr, { selection: { anchor: anchor === head ? at : anchor, head: at }, sequential: true }];
 });
 
 class Bar implements LayerMarker {
@@ -561,6 +655,8 @@ const controlGutter = (): Extension =>
  */
 export const liveDiff = (paint: DiffPaint): Extension[] => [
   paintField.init((state) => painted(state, paint, new Set<string>())),
+  foldsLocked,
+  foldsStepped,
   controlGutter(),
   barLayer,
   hunkClicks,

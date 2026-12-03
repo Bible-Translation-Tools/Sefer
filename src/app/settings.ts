@@ -148,6 +148,8 @@ export interface ShellKeys {
   readonly reviewView: SettingKey<string>;
   /** The inline review bands every line of the active change's verse, behind its tinted words. */
   readonly reviewBand: SettingKey<boolean>;
+  /** The inline review folds each run of chapters with no changes to one row. */
+  readonly reviewFold: SettingKey<boolean>;
   readonly contentHost: SettingKey<string>;
   /** The catalogue, same rule. */
   readonly catalogueUrl: SettingKey<string>;
@@ -227,6 +229,7 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
     reviewScope: settings.register("review.scope", Schema.String, "changes"),
     reviewView: settings.register("review.view", Schema.String, "inline"),
     reviewBand: settings.register("review.band", Schema.Boolean, true),
+    reviewFold: settings.register("review.fold", Schema.Boolean, true),
     contentHost: settings.register("network.contentHost", Schema.String, ""),
     catalogueUrl: settings.register("network.catalogueUrl", Schema.String, ""),
     webTransport: settings.register("network.webTransport", Schema.String, ""),
@@ -403,6 +406,13 @@ const editorRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     key: keys.reviewBand,
     label: m.settings_review_band(),
     description: m.settings_review_band_hint(),
+    kind: "boolean",
+    group: "editor",
+  },
+  {
+    key: keys.reviewFold,
+    label: m.settings_review_fold(),
+    description: m.settings_review_fold_hint(),
     kind: "boolean",
     group: "editor",
   },

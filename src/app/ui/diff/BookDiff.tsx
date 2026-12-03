@@ -4,6 +4,7 @@ import {
   editorPolicy,
   mountCard,
   mountDiffView,
+  type DiffFold,
   type DiffPaint,
   type EditorBook,
   type EditorHandle,
@@ -94,6 +95,11 @@ export interface BookDiffProps {
   readonly incoming?: (unit: DecisionUnit) => boolean;
   /** Rows of their own between lines of the one text, e.g. chapters the book lacks. */
   readonly notes?: (text: string) => readonly { readonly at: number; readonly text: string }[];
+  /**
+   * Stretches of the one text folded to a row each (chapters with no changes). Read
+   * reactively: what it reads (a setting, a fold opened) repaints the text.
+   */
+  readonly folds?: (text: string) => readonly DiffFold[];
 }
 
 interface Pane {
@@ -127,6 +133,7 @@ interface MountArgs {
   readonly settled: (unit: DecisionUnit) => boolean;
   readonly incoming: (unit: DecisionUnit) => boolean;
   readonly notes: (text: string) => readonly { readonly at: number; readonly text: string }[];
+  readonly folds: (text: string) => readonly DiffFold[];
 }
 
 const mountPanes = (args: MountArgs): { held: Mounted[]; release: () => void } => {
@@ -217,6 +224,7 @@ const mountPanes = (args: MountArgs): { held: Mounted[]; release: () => void } =
   } else {
     const current = add("unified", rightHost, sides.currentText, () => ({
       notes: args.notes(live?.book.source().text ?? now().sides.currentText),
+      folds: args.folds(live?.book.source().text ?? now().sides.currentText),
       ...hunkPaint(
         now().units,
         markup,
@@ -352,6 +360,7 @@ export function BookDiff(props: BookDiffProps) {
         settled: (unit) => untrack(() => props.settled?.(unit) === true),
         incoming: (unit) => untrack(() => props.incoming?.(unit) === true),
         notes: (text) => untrack(() => props.notes?.(text) ?? []),
+        folds: (text) => untrack(() => props.folds?.(text) ?? []),
       });
       mounts = held;
       const first = untrack(() => props.initial);
@@ -371,6 +380,7 @@ export function BookDiff(props: BookDiffProps) {
       decided: props.units.map((unit) => props.controls?.decision(unit) ?? "-").join(","),
       active: props.activeUnit,
       settled: props.units.map((unit) => (props.settled?.(unit) === true ? "s" : "-")).join(""),
+      folded: (props.folds?.(props.sides.currentText) ?? []).map((fold) => fold.key).join(","),
     }),
     ({ text }) => {
       for (const entry of mounts) {

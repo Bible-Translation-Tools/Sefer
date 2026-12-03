@@ -109,6 +109,12 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     shellKeys(panel.shell.services.settings).reviewBand,
     "inlineBand",
   );
+  /** Chapters with no changes fold to a row each run: Settings, `review.fold`. */
+  const fold = followSetting(
+    panel.shell.services,
+    shellKeys(panel.shell.services.settings).reviewFold,
+    "inlineFold",
+  );
   /** Decided cards leave the list while this is on. */
   const [hideDecided, setHideDecided] = createSignal(false, { name: "inlineHideDecided" });
   const listed = (): readonly Item[] => (hideDecided() ? pending() : items());
@@ -152,6 +158,11 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   const pendingHere = createMemo(
     (): readonly Item[] => pending().filter((item) => item.book.bookId === bookId()),
     { name: "inlinePendingHere" },
+  );
+  /** This book's cards, decided ones too: the chapters they are in never fold. */
+  const itemsHere = createMemo(
+    (): readonly Item[] => items().filter((item) => item.book.bookId === bookId()),
+    { name: "inlineItemsHere" },
   );
   const active = createMemo((): Item | undefined => itemOf(activeKey()) ?? pendingHere()[0], {
     name: "inlineActiveItem",
@@ -277,6 +288,8 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             reveal={reveal()}
             final={final()}
             band={band()}
+            fold={fold()}
+            items={itemsHere()}
             onClickUnit={fromText}
             onScroll={() => setPopup(undefined)}
             analysisOf={analysisOf}

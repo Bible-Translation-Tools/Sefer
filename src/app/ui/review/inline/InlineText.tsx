@@ -1,7 +1,8 @@
 import type { JSX } from "@solidjs/web";
+import type { DiffFold } from "@wycliffeassociates/sefer-editor";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import { Result } from "effect";
-import { Show, createEffect, createMemo, untrack } from "solid-js";
+import { Show, createEffect, createMemo, createSignal, untrack } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 import { chapterGaps } from "#core/book/chapters";
@@ -32,6 +33,10 @@ export function InlineText(props: {
   readonly final: boolean;
   /** A faint band behind every line of the active change's verse (`review.band`). */
   readonly band: boolean;
+  /** Chapters with no changes fold to one row each run (`review.fold`). */
+  readonly fold: boolean;
+  /** This book's cards, decided ones too: a chapter holding one never folds. */
+  readonly items: readonly Item[];
   /** `onChange`: the click landed on a changed word itself, which alone opens the popup. */
   readonly onClickUnit: (
     bookId: BookId,
@@ -117,6 +122,54 @@ export function InlineText(props: {
     if (notesFor?.book === shown && notesFor.text === text) return notesFor.rows;
     notesFor = { book: shown, text, rows: missingChapters(shown, analysisOf, text) };
     return notesFor.rows;
+  };
+
+  // Chapters with no changes, folded. The chapters are the engine's places in the
+  // text, read once per text; the changed ones are where this book's cards are.
+  // A chapter that once held a card stays open while the screen is, so a
+  // change typed away does not fold the text under the caret.
+  const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set<string>(), {
+    name: "inlineFoldsOpened",
+  });
+  // Turned off and on again: everything without a change folds again.
+  createEffect(
+    () => props.fold,
+    (on) => {
+      if (on) setOpened(new Set<string>());
+    },
+  );
+  const everChanged = new Map<BookId, Set<number>>();
+  let spansFor:
+    | { readonly book: ReviewBook; readonly text: string; readonly spans: readonly ChapterSpan[] }
+    | undefined;
+  const foldsOf = (text: string): readonly DiffFold[] => {
+    const shown = props.book;
+    if (shown === undefined || !props.fold) return [];
+    const items = props.items;
+    if (spansFor?.book !== shown || spansFor.text !== text)
+      spansFor = { book: shown, text, spans: chapterSpans(shown, analysisOf, text) };
+    const { spans } = spansFor;
+    let kept = everChanged.get(shown.bookId);
+    if (kept === undefined) everChanged.set(shown.bookId, (kept = new Set<number>()));
+    for (const item of items) for (const chapter of chaptersOf(spans, item.unit)) kept.add(chapter);
+    const shownOnce = new Set([
+      ...kept,
+      ...[...opened()].flatMap((key) =>
+        key.startsWith(`${shown.bookId} `) ? [Number(key.slice(shown.bookId.length + 1))] : [],
+      ),
+    ]);
+    return foldRuns(spans, shownOnce, text).map((run) => ({
+      ...run,
+      render: () =>
+        foldRow(shown.name, run.first, run.last, () =>
+          setOpened((was) => {
+            const next = new Set(was);
+            for (let chapter = run.first; chapter <= run.last; chapter++)
+              next.add(`${shown.bookId} ${chapter}`);
+            return next;
+          }),
+        ),
+    }));
   };
 
   let api: BookDiffApi | undefined;
@@ -214,6 +267,7 @@ export function InlineText(props: {
               hideLabel
               activeUnit={props.final ? undefined : props.active?.unit.id}
               notes={notesOf}
+              folds={foldsOf}
               settled={(unit) => {
                 if (props.book === undefined) return false;
                 if (panel.decisions.decisionFor(props.book.bookId, unit.id) !== undefined)
@@ -267,4 +321,122 @@ function missingChapters(book: ReviewBook, analysisOf: AnalysisOf, text: string)
       chapters: gap.from === gap.to ? `${gap.from}` : `${gap.from}–${gap.to}`,
     }),
   }));
+}
+
+/** A chapter's stretch of the text: from its first place to where the next chapter's starts. */
+interface ChapterSpan {
+  readonly chapter: number;
+  readonly from: number;
+  to: number;
+}
+
+function chapterSpans(book: ReviewBook, analysisOf: AnalysisOf, text: string): ChapterSpan[] {
+  const spans: ChapterSpan[] = [];
+  for (const unit of analysisOf(book.bookId, "current", text).units(book.bookId)) {
+    if (unit.chapter === 0) continue;
+    const last = spans.at(-1);
+    if (last?.chapter === unit.chapter) last.to = Math.max(last.to, unit.to);
+    else spans.push({ chapter: unit.chapter, from: unit.from, to: unit.to });
+  }
+  return spans;
+}
+
+/** The chapter holding `at`, by its place in the text. */
+const chapterAt = (spans: readonly ChapterSpan[], at: number): number | undefined => {
+  let low = 0;
+  let high = spans.length - 1;
+  let found: ChapterSpan | undefined;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const span = spans[mid];
+    if (span === undefined) break;
+    if (span.from <= at) {
+      found = span;
+      low = mid + 1;
+    } else high = mid - 1;
+  }
+  return found?.chapter;
+};
+
+/**
+ * The chapters a change is drawn in: where its words start (a card shows its
+ * verse there) and, for one this text lacks, both sides of the point its
+ * removed words are drawn at. Not where it ends: a verse's span runs on to
+ * the next place, which may be the next chapter's head.
+ */
+const chaptersOf = (spans: readonly ChapterSpan[], unit: DecisionUnit): readonly number[] => {
+  const at = unit.current?.from ?? unit.place.current;
+  const found = [
+    chapterAt(spans, at),
+    unit.current === undefined ? chapterAt(spans, at - 1) : undefined,
+  ];
+  return found.filter((chapter): chapter is number => chapter !== undefined);
+};
+
+/**
+ * Runs of folded chapters, each one stretch of whole lines: chapters that
+ * follow one another in number and in the text, so a chapter the book lacks
+ * (its own row, `missingChapters`) always stands between two runs.
+ */
+function foldRuns(
+  spans: readonly ChapterSpan[],
+  shown: ReadonlySet<number>,
+  text: string,
+): { from: number; to: number; key: string; first: number; last: number }[] {
+  const runs: { from: number; to: number; key: string; first: number; last: number }[] = [];
+  let run: { start: ChapterSpan; end: ChapterSpan } | undefined;
+  const close = (): void => {
+    if (run === undefined) return;
+    // Whole lines inside the run: from the first line start in it to the last line end.
+    const { start, end } = run;
+    const from =
+      start.from === 0 || text[start.from - 1] === "\n"
+        ? start.from
+        : text.indexOf("\n", start.from) + 1;
+    const to = end.to >= text.length ? text.length : text.lastIndexOf("\n", end.to - 1);
+    if (from < to)
+      runs.push({
+        from,
+        to,
+        key: `${start.chapter}-${end.chapter}`,
+        first: start.chapter,
+        last: end.chapter,
+      });
+    run = undefined;
+  };
+  for (const span of spans) {
+    if (shown.has(span.chapter)) {
+      close();
+      continue;
+    }
+    if (run !== undefined && run.end.chapter + 1 === span.chapter && run.end.to === span.from)
+      run.end = span;
+    else {
+      close();
+      run = { start: span, end: span };
+    }
+  }
+  close();
+  return runs;
+}
+
+/** A folded run's row: one button, which shows the run. */
+function foldRow(book: string, first: number, last: number, show: () => void): HTMLElement {
+  const chapters = first === last ? `${first}` : `${first}–${last}`;
+  const row = document.createElement("button");
+  row.type = "button";
+  row.className = "cm-diff-note cm-diff-fold";
+  row.dataset["diffFold"] = chapters;
+  const label = document.createElement("span");
+  label.textContent = `${m.review_fold_no_changes({ book, chapters })} · `;
+  const action = document.createElement("span");
+  action.className = "cm-diff-fold-show";
+  action.textContent = m.review_fold_show({ count: last - first + 1, chapters });
+  row.append(label, action);
+  row.addEventListener("click", (event) => {
+    // Not a click on the text: no card picks up from it.
+    event.stopPropagation();
+    show();
+  });
+  return row;
 }
