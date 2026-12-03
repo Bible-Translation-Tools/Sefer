@@ -308,10 +308,9 @@ export const clips: readonly Clip[] = [
       const dir = mkdtempSync(path.join(tmpdir(), "sefer-clip-"));
       const zip = path.join(dir, "en-ulb-seeded.zip");
       execFileSync("node", ["tools/fixtures/enUlbZip.ts", zip], { stdio: "ignore" });
-      // The fixture's manifest names an ASV source and en/tq notes that WA's
-      // catalogue does not have (and the local WACS has none of them), so
-      // Sefer would say so in a red message over the rest of the video. The
-      // clip shows a zip coming in, not that; the rest of the zip is untouched.
+      // The fixture's manifest names an ASV source WA's catalogue does not
+      // have, so Sefer would offer to download it over the rest of the video.
+      // The clip shows a zip coming in, not that; the rest is untouched.
       const files = unzipSync(readFileSync(zip));
       for (const [name, bytes] of Object.entries(files)) {
         if (!name.endsWith("manifest.yaml")) continue;

@@ -388,15 +388,21 @@ export const describeCopy = (progress: CopyProgress): string => {
 interface SourceTextRow {
   readonly ref: RelatedResource;
   readonly title: string;
-  readonly outcome: "held" | "pulled" | "failed";
+  /** `missing`: the host has no such repository (or not a public one), which is said, not an error. */
+  readonly outcome: "held" | "pulled" | "missing" | "failed";
   readonly note?: string;
 }
 
-const pullSourceTexts = (
+/** The source texts a project names, the host they would come from, and which are not here yet. */
+const sourceTextsNamed = (
   services: Services,
   projectRoot: string,
   fromHost?: string,
-): Effect.Effect<readonly SourceTextRow[], never, Domain> =>
+): Effect.Effect<
+  { readonly host: string | null; readonly refs: readonly RelatedResource[] },
+  never,
+  Domain
+> =>
   Effect.gen(function* () {
     const host = fromHost ?? contentHostFor(services.settings);
     const read = yield* readProjectMetadata(services.fileSystem, projectRoot);
@@ -404,8 +410,19 @@ const pullSourceTexts = (
       onNone: () => [],
       onSome: (metadata) => highestVersions(metadata.related),
     });
+    return { host, refs };
+  });
+
+const pullSourceTexts = (
+  services: Services,
+  projectRoot: string,
+  fromHost?: string,
+): Effect.Effect<readonly SourceTextRow[], never, Domain> =>
+  Effect.gen(function* () {
+    const { host, refs } = yield* sourceTextsNamed(services, projectRoot, fromHost);
     if (host === null || refs.length === 0) return [];
     const library = yield* Library;
+    const remote = yield* Remote;
     const rows: SourceTextRow[] = [];
     for (const ref of refs) {
       const url = catalogueUrl(host, ref);
@@ -414,6 +431,19 @@ const pullSourceTexts = (
       if (Option.isSome(held)) {
         rows.push({ ref, title: held.value.title, outcome: "held" });
         operation?.note("sources.resolve", "passed", undefined, { "sources.how": "held" });
+        continue;
+      }
+      // Asked first, without downloading anything: a project often names a
+      // text its host does not have, and that is worth saying, not an error.
+      const probed = yield* Effect.result(remote.probe(url));
+      if (probed._tag === "Failure" && probed.failure.reason !== "Network") {
+        rows.push({
+          ref,
+          title: `${ref.language}_${ref.resource}`,
+          outcome: "missing",
+          note: m.arrival_not_on_host_or_not({ host: hostOfUrl(url) ?? host }),
+        });
+        operation?.note("sources.resolve", "refused", undefined, { "sources.how": "probe" });
         continue;
       }
       const pulled = yield* Effect.result(cloneArrival(services, "sourceText", url));
@@ -447,7 +477,8 @@ const pullSourceTexts = (
       ]),
     );
     return rows.map((row) => {
-      const note = row.outcome === "failed" ? row.note : notes.get(row.ref);
+      const note =
+        row.outcome === "failed" || row.outcome === "missing" ? row.note : notes.get(row.ref);
       return note === undefined ? { ...row } : { ...row, note };
     });
   });
@@ -464,14 +495,56 @@ export const announceSourceTexts = async (
     let said: string;
     if (row.outcome === "failed")
       said = m.arrival_title_could_not_be_downloaded({ title: row.title });
+    else if (row.outcome === "missing")
+      said = m.arrival_title_was_not_downloaded({ title: row.title });
     else if (row.outcome === "pulled") said = m.arrival_title_downloaded({ title: row.title });
     else said = m.arrival_title_is_already_on_this({ title: row.title });
     return row.note === undefined ? said : `${said} (${row.note})`;
   });
-  const failed = rows.some((row) => row.outcome === "failed");
-  (failed ? toasts.error : toasts.success)({
+  // Red only for a download that went wrong; a text the host does not have is information.
+  const show = rows.some((row) => row.outcome === "failed")
+    ? toasts.error
+    : rows.some((row) => row.outcome === "pulled")
+      ? toasts.success
+      : toasts.info;
+  show({ title: m.arrival_source_texts(), message: lines.join("\n") });
+};
+
+/**
+ * After an import from this device: the project's source texts are offered,
+ * not fetched, since bringing in a zip or a folder may be the only thing done
+ * offline, and going to the internet is the person's call. Says nothing when
+ * the project names none, or every one is already here.
+ */
+export const offerSourceTexts = async (services: Services, projectRoot: string): Promise<void> => {
+  const offer = await services.run(
+    Effect.gen(function* () {
+      const { host, refs } = yield* sourceTextsNamed(services, projectRoot);
+      if (host === null) return undefined;
+      const library = yield* Library;
+      const wanted: RelatedResource[] = [];
+      for (const ref of refs)
+        if (Option.isNone(yield* library.cloned(catalogueUrl(host, ref)))) wanted.push(ref);
+      return wanted.length === 0 ? undefined : { host, wanted };
+    }),
+  );
+  if (offer === undefined) return;
+  const { host, wanted } = offer;
+  const id = toasts.info({
     title: m.arrival_source_texts(),
-    message: lines.join("\n"),
+    message: m.arrival_offer_source_texts({
+      count: wanted.length,
+      names: wanted.map((ref) => `${ref.language}_${ref.resource}`).join(", "),
+      host: hostOfUrl(host) ?? host,
+    }),
+    autoClose: false,
+    action: {
+      label: m.common_download(),
+      onPress: () => {
+        toasts.dismiss(id);
+        void announceSourceTexts(services, projectRoot);
+      },
+    },
   });
 };
 

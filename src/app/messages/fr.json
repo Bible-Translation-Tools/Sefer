@@ -209,6 +209,8 @@
   "arrival_title_downloaded": "{title} téléchargé",
   "arrival_title_is_already_on_this": "{title} est déjà sur cet appareil",
   "arrival_source_texts": "Textes sources",
+  "arrival_title_was_not_downloaded": "{title} n’a pas été téléchargé",
+  "arrival_offer_source_texts": "{count, plural, one {Ce projet indique {names} comme texte source. Le télécharger depuis {host} ?} other {Ce projet indique {names} comme textes sources. Les télécharger depuis {host} ?}}",
   "command_nothing_to_save": "rien à enregistrer",
   "command_edited_books": "{books} modifié(s)",
   "command_saved_count_books": "{count, plural, one {# livre enregistré} many {# livres enregistrés} other {# livres enregistrés}}",
