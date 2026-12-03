@@ -216,13 +216,13 @@
   margin: 0 auto;
   /* 3rem a side: the text's own 1.5rem, and the 1.5rem the panel no longer
      pads, so the scroller can run flush to the panel's edge. */
-  /* The end side gives up the scrollbar's 12px, which always sits there
+  /* The end side gives up the scrollbar's 20px (the app-wide one in tokens.css), which always sits there
      (`scrollbar-gutter`, below): the text is 3rem from the panel's edge on
      both sides (Thomas, 2026-11-16). */
-  padding: 56px calc(3rem - 12px) 30vh 3rem;
+  padding: 56px calc(3rem - 20px) 30vh 3rem;
   /* The measure is the TEXT's width: the padding either side is added to it. */
-  max-width: calc(var(--editor-measure) + 6rem - 12px);
-  min-width: calc(var(--editor-measure-min) + 6rem - 12px);
+  max-width: calc(var(--editor-measure) + 6rem - 20px);
+  min-width: calc(var(--editor-measure-min) + 6rem - 20px);
   font-family: var(--font-scripture);
   /* The reader's own size (`editor.fontSize`, written onto <html> by
      `src/app/ui/theme.ts`). The fallback is the value this was hardcoded to,
