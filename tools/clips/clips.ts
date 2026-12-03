@@ -1,8 +1,13 @@
-// The clips, in the order the stitched video plays them, which is the order
-// of the V1 testing checklist (documentation/volunteer-testing.md). Each
-// starts from the fixture's projects page in a fresh browser, so any one can
-// be recorded again alone (`pnpm clips edit-a-verse`) and the video stitched
-// again. One clip, one idea; documentation/clips/README.md is the index.
+// The tutorial videos and the clips they are made of. A video is one section
+// of the V1 testing checklist (documentation/volunteer-testing.md), a few
+// minutes long; its chapters open on a title card, and its clips, one idea
+// each, are the chapters' subchapters. `pnpm clips getting-started` records
+// one video; documentation/clips/README.md is the index.
+//
+// A clip that opens a chapter starts from the fixture's projects page and gets
+// to its place in `setup`, behind the card. A clip that follows another in
+// its chapter starts where that one ended, and `lead` gets it on camera to
+// where it begins.
 //
 // Captions are for translators: short, plain, and saying why as well as
 // what. They become WebVTT, never pixels, so they can be translated.
@@ -21,7 +26,7 @@ import type { Page } from "playwright";
 
 import { LOCAL_WACS } from "../../src/core/remote/channels.ts";
 import { ACCOUNTS, type Account } from "../wacs/accounts.ts";
-import type { Clip, Kit } from "./kit.ts";
+import type { Clip, Kit, Video } from "./kit.ts";
 
 const EDITOR = "[data-testid=editor-host] .cm-content";
 
@@ -303,6 +308,20 @@ export const clips: readonly Clip[] = [
       const dir = mkdtempSync(path.join(tmpdir(), "sefer-clip-"));
       const zip = path.join(dir, "en-ulb-seeded.zip");
       execFileSync("node", ["tools/fixtures/enUlbZip.ts", zip], { stdio: "ignore" });
+      // The fixture's manifest names an ASV source and en/tq notes that WA's
+      // catalogue does not have (and the local WACS has none of them), so
+      // Sefer would say so in a red message over the rest of the video. The
+      // clip shows a zip coming in, not that; the rest of the zip is untouched.
+      const files = unzipSync(readFileSync(zip));
+      for (const [name, bytes] of Object.entries(files)) {
+        if (!name.endsWith("manifest.yaml")) continue;
+        files[name] = strToU8(
+          strFromU8(bytes)
+            .replace(/\n {2}relation:\n(?: {4}.*\n)+/u, "\n")
+            .replace(/\n {2}source:\n(?: {4}.*\n)+/u, "\n"),
+        );
+      }
+      writeFileSync(zip, zipSync(files));
       await t.caption("A project in a zip file comes in from your computer");
       await t.ring(t.page.getByRole("button", { name: "zip", exact: true }), 2200);
       await t.caption("Choose the zip; no internet is needed");
@@ -321,6 +340,18 @@ export const clips: readonly Clip[] = [
     title: "Moving around a project",
     tryAt: "/project/en-ulb-seeded/book/MRK",
     setup: openEnglish,
+    async lead(t) {
+      await t.caption("Open a project to start reading");
+      await t.click(
+        t.page
+          .getByRole("listitem")
+          .filter({ has: t.page.getByRole("heading", { name: "English", exact: true }) })
+          .getByRole("button", { name: "Open project" })
+          .first(),
+        2000,
+      );
+      await t.page.locator(EDITOR).waitFor();
+    },
     async run(t) {
       const books = t.page.getByRole("navigation", { name: "Books" });
       await t.caption("Open a book, then pick one of its chapters");
@@ -483,63 +514,6 @@ export const clips: readonly Clip[] = [
       await t.click(t.page.getByRole("switch", { name: "USFM" }), 1400);
       await t.key("Escape");
       await t.ring(line(t, "Grace and peace").first(), 2400);
-      await t.caption("");
-    },
-  },
-  {
-    name: "word-round-trip",
-    title: "Editing a book in Word",
-    tryAt: "/project/small-nt/book/PHM",
-    async setup(page) {
-      await openSmall(page);
-      await chapterOf(page, "Philemon", "1");
-    },
-    async run(t) {
-      await t.caption("Export a book to Word to work on it there");
-      await t.palette("export this book");
-      const download = t.page.waitForEvent("download");
-      await t.key("Enter");
-      const file = await download;
-      await t.wait(1800);
-      // Stands in for the translator's own edit in Word: one word changed.
-      const dir = mkdtempSync(path.join(tmpdir(), "sefer-clip-"));
-      const exported = path.join(dir, "Philemon.docx");
-      await file.saveAs(exported);
-      const entries = unzipSync(readFileSync(exported));
-      const body = entries["word/document.xml"];
-      if (body === undefined) throw new Error("no word/document.xml in the export");
-      entries["word/document.xml"] = strToU8(
-        strFromU8(body).replace("dear friend", "much loved friend"),
-      );
-      const edited = path.join(dir, "Philemon edited.docx");
-      writeFileSync(edited, zipSync(entries));
-      await t.caption("Bring it back with Import from Word or LibreOffice");
-      await t.palette("import from word");
-      await t.key("Enter");
-      await t.wait(1400);
-      await t.page.locator("[data-import-document-file]").setInputFiles(edited);
-      await t.wait(2200);
-      await t.caption("Changes shows what the import will do to the book");
-      await t.click(t.page.getByRole("dialog").getByRole("radio", { name: "Changes" }), 2800);
-      await t.caption("Import, and one Undo takes it all back");
-      await t.click(t.page.locator("[data-import-document-confirm]"), 2400);
-      await t.caption("");
-    },
-  },
-  {
-    name: "word-template",
-    title: "A Word template for a new book",
-    tryAt: "/project/small-nt",
-    setup: openSmall,
-    async run(t) {
-      await t.caption("Writing a new book in Word? Start from the template");
-      await t.palette("import from word");
-      await t.key("Enter");
-      await t.wait(1600);
-      await t.caption("Its styles carry every marker, so nothing is guessed");
-      await t.ring(t.page.getByRole("button", { name: "Download Word template" }), 2800);
-      await t.caption("The book you have open can be exported the same way");
-      await t.ring(t.page.getByRole("button", { name: /^Export .* to Word$/u }), 2400);
       await t.caption("");
     },
   },
@@ -945,5 +919,22 @@ export const clips: readonly Clip[] = [
       await t.click(t.page.getByRole("radio", { name: "Light" }).first(), 2200);
       await t.caption("");
     },
+  },
+];
+
+export const videos: readonly Video[] = [
+  {
+    name: "getting-started",
+    title: "Getting started",
+    server: "wacs",
+    chapters: [
+      { title: "A first look", firstRun: true, clips: ["open-a-project", "interface-language"] },
+      {
+        title: "Getting a project into Sefer",
+        clips: ["wacs-sign-in", "wacs-download", "import-a-zip"],
+      },
+      { title: "Moving around", continues: true, clips: ["move-around"] },
+      { title: "Settings", continues: true, clips: ["settings-from-the-palette"] },
+    ],
   },
 ];

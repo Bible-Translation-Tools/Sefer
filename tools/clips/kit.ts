@@ -32,10 +32,44 @@ export interface Clip {
   readonly tryAt?: string;
   /**
    * Gets from the common start (the fixture's projects page) to where the
-   * clip begins. Not in the video: it is trimmed off with the loading.
+   * clip begins, behind its chapter's card, so it is not in the video. Run
+   * only when the clip opens a chapter that starts afresh.
    */
   readonly setup?: (page: Page) => Promise<void>;
+  /**
+   * On camera, from wherever the clip before it ended to where this one
+   * begins: for a clip that follows another in its chapter.
+   */
+  readonly lead?: (kit: Kit) => Promise<void>;
   readonly run: (kit: Kit) => Promise<void>;
+}
+
+/**
+ * One part of a video: its title card, then its clips one after another on
+ * camera. A chapter starts afresh (the fixture's projects page, then its first
+ * clip's setup, all behind the card) unless it `continues` from the chapter
+ * before. `computer` names the browser it plays in: each is a person's own
+ * device, with its own storage and sign-in, kept for the whole video.
+ */
+export interface Chapter {
+  readonly title: string;
+  readonly clips: readonly string[];
+  readonly continues?: boolean;
+  readonly computer?: string;
+  /**
+   * Shows first run's pointers ("Your project has been loaded…"). Off
+   * elsewhere: every fresh browser is a first run, and a video past its first
+   * look would show them again on every projects page.
+   */
+  readonly firstRun?: boolean;
+}
+
+/** A video of a few minutes, one section of the testing checklist. */
+export interface Video {
+  readonly name: string;
+  readonly title: string;
+  readonly server?: "fixture" | "wacs";
+  readonly chapters: readonly Chapter[];
 }
 
 export interface Kit {
@@ -278,3 +312,74 @@ export const makeKit = (
   };
   return { kit, finish: closeCue };
 };
+
+/**
+ * A chapter's title card over the whole page, in the top layer like the
+ * overlay. `big` is the line that matters (the video's title on its first
+ * card, the chapter's after); `small` sits above it. Shown again in place
+ * when it is already up, so a card shown before a setup and again after it
+ * reads as one card across the cut.
+ */
+export const showCard = (page: Page, big: string, small: string): Promise<void> =>
+  page.evaluate(
+    ({ big, small, accent }) => {
+      let card = document.getElementById("clip-card");
+      if (card === null) {
+        card = document.createElement("div");
+        card.id = "clip-card";
+        card.popover = "manual";
+        card.style.cssText =
+          "inset:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f7f6f3;color:#1d1c1a;font-family:system-ui,sans-serif;pointer-events:none;opacity:1;transition:opacity .45s";
+        const over = document.createElement("div");
+        over.dataset.part = "small";
+        over.style.cssText = `font:600 22px/1.3 system-ui,sans-serif;color:${accent};letter-spacing:.02em`;
+        const title = document.createElement("div");
+        title.dataset.part = "big";
+        title.style.cssText =
+          "font:700 52px/1.15 system-ui,sans-serif;text-align:center;max-width:80%";
+        card.append(over, title);
+        document.body.append(card);
+      }
+      const set = (part: string, text: string): void => {
+        const element = card?.querySelector<HTMLElement>(`[data-part=${part}]`);
+        if (element) element.textContent = text;
+      };
+      set("small", small);
+      set("big", big);
+      card.style.transition = "none";
+      card.style.opacity = "1";
+      if (card.matches(":popover-open")) card.hidePopover();
+      card.showPopover();
+      card.getBoundingClientRect();
+      card.style.transition = "opacity .45s";
+    },
+    { big, small, accent: ACCENT },
+  );
+
+/** Fades the card out; the page under it is where the chapter begins. */
+export const hideCard = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    const card = document.getElementById("clip-card");
+    if (card !== null) card.style.opacity = "0";
+  });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const card = document.getElementById("clip-card");
+    if (card?.matches(":popover-open") === true) card.hidePopover();
+  });
+};
+
+/**
+ * Hides or shows first run's pointers on this page and on every page this
+ * browser loads after it, until it is set again.
+ */
+export const firstRunShown = (page: Page, shown: boolean): Promise<void> =>
+  page.evaluate((shown) => {
+    sessionStorage.setItem("clip-first-run", shown ? "on" : "off");
+    document.getElementById("clip-quiet")?.remove();
+    if (shown) return;
+    const style = document.createElement("style");
+    style.id = "clip-quiet";
+    style.textContent = "[data-testid=onboarding-open]{display:none!important}";
+    document.head.append(style);
+  }, shown);
