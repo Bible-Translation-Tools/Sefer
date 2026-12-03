@@ -82,3 +82,27 @@ next review covers only what changed since the last one.
    locked row per run ("Psalms 3 · No changes · Show chapter 3"), a setting (`review.fold`, on by
    default); Next book was already there (a book done offers it at the end of its cards). The
    playground's Psalms has a change in each of its three chapters, so it shows no fold as it stands.
+
+## A suggestion against a project that has moved on
+
+Ruled by Will on 2026-12-02, after asking what "mine" means when a suggestion was made against an
+older version. The comparison stays three-way (merge base, the editor's text, the suggestion's
+head); what changes is that the editor sees every difference, labelled by where it came from, and
+reaches the suggestion only from the latest version, in stages that say what they are:
+
+1. **Bring in the server's latest.** Opening a suggestion checks the shared project first (today
+   `fetchSuggestion` fetches only the suggestion's head and its base, so a device that is behind
+   shows the newer published text as differences). Nothing unpublished: fast-forward silently.
+   Otherwise the incoming review (latest save against the shared head) comes first, labelled as
+   the step before the suggestion, not as a separate errand.
+2. **Record your own unpublished work** as its own commit; its review is the Publish review. Git
+   will not merge over uncommitted changes either, and each commit then means one thing.
+3. **Review the suggestion** against that. Its changes are cards; a verse both sides changed asks;
+   text published after the suggestion was made is quiet, not a decision ("Published after this
+   suggestion was made", a tooltip saying the suggestion's author never saw it). Naming who
+   published it waits for the commit-authors follow-up.
+4. **Save** is the second commit: the merge, with the suggestion's head as a parent, then a push.
+
+Asking the suggestion's author to update their copy first is not required: the quiet label gives
+the editor the same safety without sending anyone back. Most of the time steps 1 and 2 show
+nothing and the review is one to one.
