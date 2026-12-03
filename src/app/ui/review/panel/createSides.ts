@@ -112,12 +112,12 @@ function createChoices(inputs: SidesInputs, state: SideState) {
     leftId() === "project" && (inputs.route.pull() !== undefined || rightId() === "shared");
   const leftShort = (): string =>
     editorAsShared()
-      ? m.review_the_shared_project_2()
+      ? m.review_your_latest_version_short()
       : (choiceOf(leftId())?.shortLabel ?? m.review_this_side());
   const rightShort = (): string => choiceOf(rightId())?.shortLabel ?? m.review_the_other_side();
   const leftLabel = (): string =>
     editorAsShared()
-      ? m.review_the_shared_project_latest()
+      ? m.review_your_latest_version()
       : (left()?.label ?? choiceOf(leftId())?.label ?? "");
   const rightLabel = (): string => right()?.label ?? choiceOf(rightId())?.label ?? "";
 

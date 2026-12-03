@@ -78,9 +78,11 @@ option is disabled on the other side's picker rather than silently ignored.
   and the shared project on the right (`editorFirst` in `createSides.ts`).
   Against a suggestion `currentFirst` is on (Will, 2026-11-06): a pull request
   reads as the shared project, then what the suggestion would make of it, so the
-  editor is drawn on the LEFT, labelled "The shared project (latest)", in red,
-  and the suggestion on the right in green; the chip reads "The shared project
-  (latest) → The suggested changes", and the screen is always two columns,
+  editor is drawn on the LEFT, labelled "Your latest version" (short: "your latest
+  version", as in "Use your latest version's for all"; it was "The shared project (latest)"
+  until 2026-12-02, which stopped being true once the editor's own unpublished work showed
+  beside it), in red, and the suggestion on the right in green; the chip reads "Your latest
+  version → The suggested changes", and the screen is always two columns,
   since the one-column reading is the editor's text with the other side as
   "was".
 - neither side is the project → the review is **for reading**: a "Reading
