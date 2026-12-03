@@ -34,9 +34,17 @@ export function createSettingsNav() {
     setCurrent(id);
   };
 
+  // Held here, not in `watch`: Solid 2 refuses `onCleanup` inside a ref callback
+  // (CLEANUP_IN_FORBIDDEN_SCOPE), so the factory's owner disconnects them.
+  let visible: IntersectionObserver | undefined;
+  let changes: MutationObserver | undefined;
+  onCleanup(() => {
+    changes?.disconnect();
+    visible?.disconnect();
+  });
+
   /** The `ref` for the content whose headings the nav lists. */
   const watch = (content: HTMLElement): void => {
-    let visible: IntersectionObserver | undefined;
     let watched: readonly HTMLElement[] = [];
 
     const read = (): void => {
@@ -73,12 +81,9 @@ export function createSettingsNav() {
     };
 
     queueMicrotask(read);
-    const changes = new MutationObserver(read);
+    changes?.disconnect();
+    changes = new MutationObserver(read);
     changes.observe(content, { childList: true, subtree: true });
-    onCleanup(() => {
-      changes.disconnect();
-      visible?.disconnect();
-    });
   };
 
   return { entries, current, pick, watch };

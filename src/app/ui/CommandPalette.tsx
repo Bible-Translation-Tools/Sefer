@@ -1,11 +1,11 @@
 import type { Address } from "@wycliffeassociates/sefer-text/location/address";
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 
-import { availableCommands, runCommand } from "../commands";
+import { availableCommands, findCommand, runCommand } from "../commands";
 import { useShell } from "../ProjectContext";
-import { Kbd } from "./primitives";
+import { CommandMenu, type CommandRow } from "./primitives";
 
 export interface PaletteProps {
   readonly open: boolean;
@@ -18,104 +18,37 @@ type Commands = ReturnType<typeof availableCommands>;
 const words = (text: string): readonly string[] =>
   text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
-interface PaletteListProps {
-  readonly shown: Commands;
-  /** The `hiddenUntilTyped` commands the query found, listed after the place. */
-  readonly typed: Commands;
-  readonly place: { readonly address: Address; readonly label: string } | undefined;
-  readonly onChoose: (id: string) => void;
-  readonly onGo: () => void;
-}
+/** The "Go to …" row's value; no command id has a colon. */
+const GO_TO = "palette:go-to";
 
-function CommandRows(props: {
-  readonly commands: Commands;
-  readonly onChoose: (id: string) => void;
-}) {
-  return (
-    <For each={props.commands}>
-      {(command) => (
-        <li>
-          <button
-            type="button"
-            class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-start text-small text-on-surface-primary hover:bg-surface-secondary"
-            onClick={() => props.onChoose(command.id)}
-          >
-            <span>{command.title()}</span>
-            <Show when={command.keys}>{(keys) => <Kbd class="ms-auto">{keys()}</Kbd>}</Show>
-          </button>
-        </li>
-      )}
-    </For>
-  );
-}
-
-function PaletteList(props: PaletteListProps) {
-  return (
-    <ul class="overflow-auto py-1">
-      <CommandRows commands={props.shown} onChoose={props.onChoose} />
-      <Show when={props.place}>
-        {(found) => (
-          <li>
-            <button
-              type="button"
-              data-testid="palette-reference"
-              class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-start text-small text-on-surface-primary hover:bg-surface-secondary"
-              onClick={props.onGo}
-            >
-              <span>{m.palette_go_to_place({ place: found().label })}</span>
-              <Kbd class="ms-auto">{m.palette_enter()}</Kbd>
-            </button>
-          </li>
-        )}
-      </Show>
-      <CommandRows commands={props.typed} onChoose={props.onChoose} />
-      <Show
-        when={props.shown.length === 0 && props.typed.length === 0 && props.place === undefined}
-      >
-        <li class="px-4 py-2 text-small text-on-surface-tertiary">
-          {m.palette_no_command_matches()}
-        </li>
-      </Show>
-    </ul>
-  );
-}
-
+/**
+ * Mod-k. Commands by title; the `hiddenUntilTyped` ones (Undo, most settings)
+ * only once two letters are typed, matched at word starts against their title
+ * and keywords; never a `palette: false` one, whose chord still works; and
+ * "Go to Psalms 23" for a reference typed, pinned first, when no plain command
+ * matches. Enter runs the first row showing. A row with a state (a switch,
+ * segments) runs and stays: the palette stays open and the row redraws.
+ */
 export function CommandPalette(props: PaletteProps) {
   const shell = useShell();
-  const [query, setQuery] = createSignal("");
-  const [box, setBox] = createSignal<HTMLInputElement | undefined>(undefined, {
-    name: "paletteInput",
-  });
+  const [query, setQuery] = createSignal("", { name: "paletteQuery" });
 
-  createEffect(
-    () => ({ open: props.open, input: box() }),
-    ({ open, input }) => {
-      if (!open || input === undefined) return;
-      input.focus();
-      input.select();
-    },
-  );
-
-  const shown = () =>
-    availableCommands().filter(
-      (command) =>
-        command.hiddenUntilTyped !== true &&
-        command.title().toLowerCase().includes(query().trim().toLowerCase()),
-    );
+  const plain = (command: Commands[number]): boolean =>
+    command.palette !== false &&
+    command.hiddenUntilTyped !== true &&
+    command.title().toLowerCase().includes(query().trim().toLowerCase());
 
   // After the place, so a reference typed is not shadowed by a setting that shares a word.
-  const typed = createMemo(() => {
+  const typed = (command: Commands[number]): boolean => {
+    if (command.hiddenUntilTyped !== true || command.palette === false) return false;
     const wanted = words(query());
-    if (wanted.join("").length < 2) return [];
-    return availableCommands().filter((command) => {
-      if (command.hiddenUntilTyped !== true) return false;
-      const held = words([command.title(), ...(command.keywords?.() ?? [])].join(" "));
-      return wanted.every((word) => held.some((candidate) => candidate.startsWith(word)));
-    });
-  });
+    if (wanted.join("").length < 2) return false;
+    const held = words([command.title(), ...(command.keywords?.() ?? [])].join(" "));
+    return wanted.every((word) => held.some((candidate) => candidate.startsWith(word)));
+  };
 
   const place = createMemo(() => {
-    if (shown().length > 0) return undefined;
+    if (availableCommands().some(plain)) return undefined;
     if (shell.project() === undefined) return undefined;
     const citation = shell.location.read(query());
     const first: Address | undefined = citation.ok ? citation.addresses[0] : undefined;
@@ -123,69 +56,79 @@ export function CommandPalette(props: PaletteProps) {
     return { address: first, label: shell.location.label(first) };
   });
 
-  const choose = (id: string): void => {
-    props.onClose();
-    setQuery("");
-    runCommand(id);
+  const rows = createMemo((): readonly CommandRow[] => {
+    const found = place();
+    const commands = availableCommands().filter((command) => command.palette !== false);
+    const row = (command: Commands[number]): CommandRow => {
+      const state = command.state?.();
+      return {
+        value: command.id,
+        title: command.title(),
+        ...(command.keys === undefined ? {} : { keys: command.keys }),
+        ...(state === undefined ? {} : { state }),
+      };
+    };
+    return [
+      ...(found === undefined
+        ? []
+        : [
+            {
+              value: GO_TO,
+              title: m.palette_go_to_place({ place: found.label }),
+              keys: "Enter",
+              testId: "palette-reference",
+            },
+          ]),
+      ...commands.filter((command) => command.hiddenUntilTyped !== true).map(row),
+      ...commands.filter((command) => command.hiddenUntilTyped === true).map(row),
+    ];
+  });
+
+  const shows = (value: string): boolean => {
+    if (value === GO_TO) return place() !== undefined;
+    const command = availableCommands().find((each) => each.id === value);
+    return command !== undefined && (plain(command) || typed(command));
   };
 
-  const go = (): void => {
+  const run = (value: string): void => {
+    const state = findCommand(value)?.state?.();
+    if (state?.kind === "segments") {
+      // "dark" then Enter means Dark, not the option after the one in force.
+      const wanted = words(query());
+      const named = state
+        .options()
+        .find((option) =>
+          wanted.every((word) => words(option.label).some((held) => held.startsWith(word))),
+        );
+      if (named !== undefined && wanted.length > 0) state.choose(named.value);
+      else runCommand(value);
+      return;
+    }
+    if (state?.kind === "switch") {
+      runCommand(value);
+      return;
+    }
     const found = place();
-    if (found === undefined) return;
     props.onClose();
     setQuery("");
-    shell.showReference(found.address);
+    if (value === GO_TO) {
+      if (found !== undefined) shell.showReference(found.address);
+    } else runCommand(value);
   };
 
   return (
-    <Show when={props.open}>
-      <div
-        class="fixed inset-0 z-40 flex justify-center bg-surface-overlay pt-[12vh]"
-        role="presentation"
-        data-testid="palette"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) props.onClose();
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
-          event.preventDefault();
-          props.onClose();
-        }}
-      >
-        <div
-          class="flex h-fit max-h-[60vh] w-[min(36rem,90vw)] flex-col overflow-hidden rounded-xl border border-surface-border bg-surface-primary shadow-large"
-          role="dialog"
-          aria-label={m.palette_commands()}
-        >
-          <input
-            type="search"
-            spellcheck="false"
-            autocorrect="off"
-            autocapitalize="off"
-            ref={setBox}
-            data-testid="palette-input"
-            class="border-b border-surface-border bg-transparent px-4 py-3 text-h4 text-on-surface-primary placeholder:text-on-surface-tertiary focus:outline-none"
-            placeholder={m.palette_type_a_command()}
-            value={query()}
-            onInput={(event) => setQuery(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              const first = shown()[0];
-              const setting = typed()[0];
-              if (first !== undefined) choose(first.id);
-              else if (place() !== undefined) go();
-              else if (setting !== undefined) choose(setting.id);
-            }}
-          />
-          <PaletteList
-            shown={shown()}
-            typed={typed()}
-            place={place()}
-            onChoose={choose}
-            onGo={go}
-          />
-        </div>
-      </div>
-    </Show>
+    <CommandMenu
+      open={props.open}
+      onClose={props.onClose}
+      label={m.palette_commands()}
+      placeholder={m.palette_type_a_command()}
+      empty={m.palette_no_command_matches()}
+      rows={rows()}
+      shows={shows}
+      query={query()}
+      onQuery={setQuery}
+      onRun={run}
+      withValue={(setting, action) => m.palette_setting_action({ setting, action })}
+    />
   );
 }

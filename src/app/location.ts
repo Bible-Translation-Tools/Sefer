@@ -80,12 +80,16 @@ export const createLocation = (project: Accessor<Project | undefined>): Location
     read: (text) => citations().read(text, { grammar: "navigation", held: heldList() }),
     books: (text) => citations().booksMatching(text),
     holds: (book) => held().has(book.toUpperCase()),
-    label: (address, heading) =>
-      showReference(
-        address,
-        bookName(address.book, metadataOf(project()), heading),
-        m.common_intro(),
-      ),
+    label: (address, heading) => {
+      const name = bookName(address.book, metadataOf(project()), heading);
+      // The engine throws on a book it cannot name ("a book is a three-letter
+      // code"); one odd book must not take a whole screen down, so it gets its name.
+      try {
+        return showReference(address, name, m.common_intro());
+      } catch {
+        return name;
+      }
+    },
     addressAt: (book, offset, measured, analysis) => {
       if (analysis === undefined || !stampMatches(measured, analysis)) return undefined;
       return analysis.addressAt(book, offset);

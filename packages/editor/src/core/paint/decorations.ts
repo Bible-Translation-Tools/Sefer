@@ -475,13 +475,16 @@ class NotesWidget extends WidgetType {
       const row = document.createElement("div");
       row.className = "usfm-note";
       row.dataset.noteRow = String(n.from);
-      row.title = "click the note to edit it, or its number to go back to the text";
+      row.title = "click the note to edit it, or its letter to go back to the text";
       row.onmousedown = (e) => {
         // SAFETY: a mousedown on a rendered row always targets an element inside it; `closest` is the only thing read from it.
         const target = e.target as HTMLElement;
         if (target.closest(".usfm-note-edit") || target.closest(".usfm-note-done")) return;
         e.preventDefault();
-        toggleNote(view, n.from, target.closest(".usfm-note-body") === null ? "back" : "edit");
+        // Only the letter and the reference go back up; the rest of the row is the note.
+        const back =
+          target.closest(".usfm-note-mark") !== null || target.closest(".usfm-note-ref") !== null;
+        toggleNote(view, n.from, back ? "back" : "edit");
       };
       for (const [cls, text] of [
         ["usfm-note-mark", n.mark],

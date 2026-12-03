@@ -16,8 +16,20 @@ export interface Cue {
 export interface Clip {
   /** The file name and the chapter's id. */
   readonly name: string;
+  /**
+   * Which dev server the clip runs on. "fixture" (the default) is the plain
+   * dev server; "wacs" is the one `pnpm dev:wacs` starts, talking to the
+   * local WACS (`pnpm wacs:up`). Both start on `/projects?fixture=1`.
+   */
+  readonly server?: "fixture" | "wacs";
   /** The chapter's title in the stitched video. */
   readonly title: string;
+  /**
+   * Where a person can try it themselves: an app path, which the in-app
+   * clips page (`/tutorial`, design builds only) opens with `?fixture=1`.
+   * None for the WACS clips, which need the local WACS.
+   */
+  readonly tryAt?: string;
   /**
    * Gets from the common start (the fixture's projects page) to where the
    * clip begins. Not in the video: it is trimmed off with the loading.
@@ -38,6 +50,12 @@ export interface Kit {
   /** Circles the element (and dims the rest) for `ms`, without clicking. */
   ring(target: Target, ms?: number): Promise<void>;
   click(target: Target, waitAfterMs?: number): Promise<void>;
+  /** A right-click, for the editor's Line type menu. */
+  rightClick(target: Target, waitAfterMs?: number): Promise<void>;
+  /** Glides there and rests the real mouse on it, so hover popups open. */
+  hover(target: Target, waitAfterMs?: number): Promise<void>;
+  /** Opens the command palette (Ctrl/Cmd+K) and types into it; Enter is the caller's. */
+  palette(text: string): Promise<void>;
   type(target: Target, text: string): Promise<void>;
   key(name: string): Promise<void>;
   wait(ms: number): Promise<void>;
@@ -56,18 +74,34 @@ const ACCENT = "#e0457b";
 const GLIDE_MS = 450;
 const KEY_DELAY_MS = 70;
 
+// The overlay's three elements are manual popovers, so they sit in the top
+// layer: the app's dialogs, menus and toasts are popovers too, and anything
+// outside the top layer is drawn under them. A popover shown later is drawn
+// above, so the overlay is shown again each time it is used, which puts it
+// back on top of whatever the app opened since.
 const OVERLAY = ({ accent, glide }: { accent: string; glide: number }): void => {
-  if (document.getElementById("clip-cursor") !== null) return;
-  const cursor = document.createElement("div");
-  cursor.id = "clip-cursor";
-  cursor.style.cssText = `position:fixed;z-index:2147483647;left:-40px;top:-40px;width:22px;height:22px;border-radius:50%;background:${accent}d9;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-50%);transition:left ${String(glide)}ms ease,top ${String(glide)}ms ease,transform .15s`;
-  const ring = document.createElement("div");
-  ring.id = "clip-ring";
-  ring.style.cssText = `position:fixed;z-index:2147483646;pointer-events:none;border:3px solid ${accent};border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);opacity:0;transition:opacity .25s,left .3s,top .3s,width .3s,height .3s`;
-  const caption = document.createElement("div");
-  caption.id = "clip-caption";
-  caption.style.cssText = `position:fixed;z-index:2147483647;left:50%;bottom:28px;transform:translateX(-50%);max-width:80%;padding:10px 18px;border-radius:10px;background:rgba(15,15,20,.85);color:#fff;font:600 20px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s`;
-  document.body.append(ring, cursor, caption);
+  const ids = ["clip-ring", "clip-cursor", "clip-caption"];
+  const reset = "inset:auto;margin:0;overflow:visible;color:inherit;";
+  if (document.getElementById("clip-cursor") === null) {
+    const cursor = document.createElement("div");
+    cursor.id = "clip-cursor";
+    cursor.style.cssText = `${reset}position:fixed;z-index:2147483647;left:-40px;top:-40px;width:22px;height:22px;padding:0;border-radius:50%;background:${accent}d9;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-50%);transition:left ${String(glide)}ms ease,top ${String(glide)}ms ease,transform .15s`;
+    const ring = document.createElement("div");
+    ring.id = "clip-ring";
+    ring.style.cssText = `${reset}position:fixed;z-index:2147483646;padding:0;background:transparent;pointer-events:none;border:3px solid ${accent};border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);opacity:0;transition:opacity .25s,left .3s,top .3s,width .3s,height .3s`;
+    const caption = document.createElement("div");
+    caption.id = "clip-caption";
+    caption.style.cssText = `${reset}position:fixed;z-index:2147483647;left:50%;top:auto;bottom:28px;transform:translateX(-50%);max-width:80%;padding:10px 18px;border:0;border-radius:10px;background:rgba(15,15,20,.85);color:#fff;font:600 20px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s`;
+    for (const element of [ring, cursor, caption]) element.popover = "manual";
+    document.body.append(ring, cursor, caption);
+  }
+  for (const id of ids) {
+    const element = document.getElementById(id);
+    if (element === null) continue;
+    if (element.matches(":popover-open")) element.hidePopover();
+    element.showPopover();
+    element.getBoundingClientRect();
+  }
 };
 
 export const makeKit = (
@@ -97,16 +131,39 @@ export const makeKit = (
     return found;
   };
 
-  const glide = async (target: Target): Promise<{ x: number; y: number }> => {
-    await overlay();
-    const b = await box(target);
-    const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    await page.evaluate(({ x, y }) => {
+  const moveCursor = (at: Point): Promise<void> =>
+    page.evaluate(({ x, y }) => {
       const cursor = document.getElementById("clip-cursor");
       if (cursor !== null)
         Object.assign(cursor.style, { left: `${String(x)}px`, top: `${String(y)}px` });
     }, at);
+
+  // Waits (up to 2 s) for the target to stop moving: a menu still opening
+  // or a group still expanding reports where it is passing through.
+  const centre = async (target: Target): Promise<Point> => {
+    let b = await box(target);
+    for (let tries = 0; tries < 20; tries++) {
+      await page.waitForTimeout(100);
+      const next = await box(target);
+      const still = Math.abs(next.x - b.x) + Math.abs(next.y - b.y) < 1;
+      b = next;
+      if (still) break;
+    }
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+
+  // Measured again once the cursor arrives: a menu that was still opening or
+  // a group still expanding has moved the target in the meantime.
+  const glide = async (target: Target): Promise<Point> => {
+    await overlay();
+    const first = await centre(target);
+    await moveCursor(first);
     await page.waitForTimeout(GLIDE_MS + 100);
+    const at = await centre(target);
+    if (Math.abs(at.x - first.x) + Math.abs(at.y - first.y) > 2) {
+      await moveCursor(at);
+      await page.waitForTimeout(GLIDE_MS);
+    }
     return at;
   };
 
@@ -161,9 +218,32 @@ export const makeKit = (
     async click(target, waitAfterMs = 900) {
       const at = await glide(target);
       await press("0.75");
-      await page.mouse.click(at.x, at.y);
+      // An element is clicked through Playwright, which finds it where it is
+      // now; only a bare point (a caret in the text) is clicked by position.
+      if (typeof target === "object" && "x" in target) await page.mouse.click(at.x, at.y);
+      else await locate(target).click();
       await press("1");
       await page.waitForTimeout(waitAfterMs);
+    },
+    async rightClick(target, waitAfterMs = 900) {
+      const at = await glide(target);
+      await press("0.75");
+      await page.mouse.click(at.x, at.y, { button: "right" });
+      await press("1");
+      await page.waitForTimeout(waitAfterMs);
+    },
+    async hover(target, waitAfterMs = 1500) {
+      const at = await glide(target);
+      await page.mouse.move(at.x, at.y);
+      await page.waitForTimeout(waitAfterMs);
+    },
+    async palette(text) {
+      await page.keyboard.press("ControlOrMeta+k");
+      const input = page.getByTestId("palette-input");
+      await input.waitFor();
+      await page.waitForTimeout(400);
+      await input.pressSequentially(text, { delay: KEY_DELAY_MS });
+      await page.waitForTimeout(700);
     },
     async type(target, text) {
       await kit.click(target, 200);

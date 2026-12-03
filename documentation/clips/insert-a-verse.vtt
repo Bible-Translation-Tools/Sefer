@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.002 --> 00:00:03.589
+Verse 5 has no number: it runs into verse 4
+
+00:00:03.589 --> 00:00:05.171
+Put the cursor where the verse starts
+
+00:00:05.171 --> 00:00:10.171
+In the command palette, run Insert verse
+
+00:00:10.171 --> 00:00:14.022
+Sefer gives it the next number

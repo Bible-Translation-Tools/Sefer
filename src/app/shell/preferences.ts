@@ -6,7 +6,13 @@ import type { Project } from "#core/project/project";
 import { DEFAULT_AUTOSAVE_POLICY } from "#core/save/autosave";
 
 import type { Services } from "../services";
-import { PROJECTS_WIDTH, REFERENCE_WIDTH, SIDEBAR_WIDTH, type shellKeys } from "../settings";
+import {
+  PROJECTS_WIDTH,
+  REVIEW_CARDS_WIDTH,
+  REFERENCE_WIDTH,
+  SIDEBAR_WIDTH,
+  type shellKeys,
+} from "../settings";
 import type { ShellEvent } from "../shellEvent";
 import { sousValues } from "../sousSettings";
 import { applyEditorFontSize } from "../ui/theme";
@@ -166,6 +172,11 @@ export const createLayoutPreferences = ({
     PROJECTS_WIDTH,
     "projectsWidth",
   );
+  const [reviewCardsWidth, setReviewCardsWidth] = settledWidth(
+    keys.reviewCardsWidth,
+    REVIEW_CARDS_WIDTH,
+    "reviewCardsWidth",
+  );
 
   return {
     persist,
@@ -185,5 +196,7 @@ export const createLayoutPreferences = ({
     setReferenceWidth,
     projectsWidth,
     setProjectsWidth,
+    reviewCardsWidth,
+    setReviewCardsWidth,
   };
 };

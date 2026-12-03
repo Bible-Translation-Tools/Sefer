@@ -67,24 +67,35 @@ export function FindingsSidebar(props: {
     name: "findingsSidebarChapter",
   });
 
+  // The same list while the same books hold findings: a count that moves must not redraw every row.
   const books = createMemo(
     (): readonly string[] =>
       (shell.project()?.books ?? []).map((book) => book.id).filter((id) => places().has(id)),
-    { name: "findingsBooks" },
+    {
+      name: "findingsBooks",
+      equals: (a, b) => a.length === b.length && a.every((id, at) => id === b[at]),
+    },
   );
   const current = (): string | undefined => {
     const held = active();
     return held !== undefined && places().has(held) ? held : books()[0];
   };
 
-  const chapters = (id: string): readonly ChapterTile[] =>
-    [...(places().get(id)?.chapters.keys() ?? [])]
-      .sort((a, b) => a - b)
-      .map((index) =>
+  // One tile per chapter for the sidebar's life, so a recount hands the open book the same tiles.
+  const tiles = new Map<number, ChapterTile>();
+  const tileOf = (index: number): ChapterTile => {
+    let tile = tiles.get(index);
+    if (tile === undefined) {
+      tile =
         index === 0
           ? { index, label: m.common_intro(), intro: true }
-          : { index, label: String(index), intro: false },
-      );
+          : { index, label: String(index), intro: false };
+      tiles.set(index, tile);
+    }
+    return tile;
+  };
+  const chapters = (id: string): readonly ChapterTile[] =>
+    [...(places().get(id)?.chapters.keys() ?? [])].sort((a, b) => a - b).map(tileOf);
 
   const total = createMemo(
     () => [...places().values()].reduce((sum, place) => sum + place.count, 0),

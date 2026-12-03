@@ -81,9 +81,15 @@ export interface LibraryService {
   ) => Effect.Effect<void, LibraryError>;
   readonly unpick: (projectRoot: string, role: Role, resourceId: string) => Effect.Effect<void>;
   /**
+   * Nothing for `role`, on purpose: an empty pick, which `resolve` answers as
+   * none rather than falling back to the declared source ("No source text").
+   */
+  readonly clear: (projectRoot: string, role: Role) => Effect.Effect<void>;
+  /**
    * Every resource picked for `role` in the project, in pick order. For
    * `source` with nothing picked, the held copies of what the project declares
-   * (Will, 2026-10-06: the declared source text is the default).
+   * (Will, 2026-10-06: the declared source text is the default); a cleared
+   * role (`clear`) stays empty.
    */
   readonly resolve: (projectRoot: string, role: Role) => Effect.Effect<readonly Resource[]>;
   readonly picked: (
@@ -461,13 +467,22 @@ const makeLibrary = (
           }),
         ),
 
+      clear: (projectRoot, role) =>
+        Effect.ignore(
+          Effect.gen(function* () {
+            const picks = yield* picksOf(projectRoot);
+            yield* writePicks(projectRoot, { ...picks, [role]: [] });
+          }),
+        ),
+
       resolve: (projectRoot, role) =>
         Effect.gen(function* () {
           const picks = yield* picksOf(projectRoot);
           const chosen = (picks[role] ?? [])
             .map(find)
             .filter((resource): resource is Resource => resource !== undefined);
-          if (chosen.length > 0 || role !== ROLES.source) return chosen;
+          if (chosen.length > 0 || role !== ROLES.source || picks[role]?.length === 0)
+            return chosen;
           return (declared.get(projectRoot) ?? []).flatMap((ref) => {
             const copy = held.resources.find((resource) => answers(resource, ref));
             return copy === undefined ? [] : [copy];

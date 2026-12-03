@@ -1,4 +1,8 @@
 import { Schema } from "effect";
+import Moon from "lucide-solid/icons/moon";
+import Sun from "lucide-solid/icons/sun";
+import SunMoon from "lucide-solid/icons/sun-moon";
+import type { Component } from "solid-js";
 
 import { PRODUCERS, SEVERITIES } from "#core/findings/filter";
 import type { SettingKey, SettingsService } from "#core/host/settings";
@@ -25,6 +29,8 @@ interface Described {
   readonly description?: string;
   readonly group: SettingGroup;
   readonly hosts?: readonly ("web" | "tauri")[];
+  /** Shown only while this holds, read from the other settings: a row that applies to one choice of another. */
+  readonly shownWhen?: (read: <S>(key: SettingKey<S>) => S) => boolean;
 }
 
 export interface BooleanSetting extends Described {
@@ -51,7 +57,17 @@ export interface NumberSetting extends Described {
 export interface ChoiceSetting extends Described {
   readonly kind: "choice";
   readonly key: SettingKey<string>;
-  readonly options: readonly { readonly value: string; readonly label: string }[];
+  /**
+   * `icon` and `swatch` are for the command palette, which draws a short
+   * choice in its row (`settingCommands.ts`): an icon, or the two colours of a
+   * diff palette, instead of the label.
+   */
+  readonly options: readonly {
+    readonly value: string;
+    readonly label: string;
+    readonly icon?: Component<{ readonly size?: number }>;
+    readonly swatch?: string;
+  }[];
   /** A sample drawn under the row that shows the choice in force. */
   readonly preview?: "diff";
   /** A dropdown instead of the segmented toggle, for a list that grows (languages). */
@@ -130,6 +146,12 @@ export interface ShellKeys {
   readonly excerptContext: SettingKey<number>;
   readonly reviewLayout: SettingKey<string>;
   readonly reviewScope: SettingKey<string>;
+  /** How `/review` shows a comparison: `inline` (the text with a card per change) or `book` (side by side, the whole book). */
+  readonly reviewView: SettingKey<string>;
+  /** The inline review bands every line of the active change's verse, behind its tinted words. */
+  readonly reviewBand: SettingKey<boolean>;
+  /** The inline review folds each run of chapters with no changes to one row. */
+  readonly reviewFold: SettingKey<boolean>;
   readonly contentHost: SettingKey<string>;
   /** The catalogue, same rule. */
   readonly catalogueUrl: SettingKey<string>;
@@ -167,6 +189,8 @@ export interface ShellKeys {
   readonly referenceWidth: SettingKey<number>;
   /** The projects page: the loaded projects' share of the row, beside the WACS table. */
   readonly projectsWidth: SettingKey<number>;
+  /** Review: the change cards' share of the row, beside the text. */
+  readonly reviewCardsWidth: SettingKey<number>;
 }
 
 /** The sidebar's share of the workspace row, and the range a drag may reach. */
@@ -174,6 +198,9 @@ export const SIDEBAR_WIDTH = { default: 0.2, min: 0.15, max: 0.36 } as const;
 
 /** The loaded projects' share of the projects page, and the range a drag may reach. */
 export const PROJECTS_WIDTH = { default: 0.3, min: 0.22, max: 0.4 } as const;
+
+/** Review's change cards' share of the row, and the range a drag may reach. */
+export const REVIEW_CARDS_WIDTH = { default: 0.3, min: 0.18, max: 0.5 } as const;
 
 /** The reference pane's share of the editor row, and the range a drag may reach. */
 export const REFERENCE_WIDTH = { default: 0.34, min: 0.18, max: 0.6 } as const;
@@ -207,6 +234,9 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
     excerptContext: settings.register("excerpts.context", Schema.Number, 0),
     reviewLayout: settings.register("review.layout", Schema.String, "auto"),
     reviewScope: settings.register("review.scope", Schema.String, "changes"),
+    reviewView: settings.register("review.view", Schema.String, "inline"),
+    reviewBand: settings.register("review.band", Schema.Boolean, true),
+    reviewFold: settings.register("review.fold", Schema.Boolean, true),
     contentHost: settings.register("network.contentHost", Schema.String, ""),
     catalogueUrl: settings.register("network.catalogueUrl", Schema.String, ""),
     webTransport: settings.register("network.webTransport", Schema.String, ""),
@@ -241,6 +271,11 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
       Schema.Number,
       PROJECTS_WIDTH.default,
     ),
+    reviewCardsWidth: settings.register(
+      "review.cardsWidth",
+      Schema.Number,
+      REVIEW_CARDS_WIDTH.default,
+    ),
   };
   registered.set(settings, keys);
   return keys;
@@ -268,9 +303,9 @@ const appearanceRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     kind: "choice",
     group: "appearance",
     options: [
-      { value: "system", label: m.settings_system() },
-      { value: "light", label: m.settings_light() },
-      { value: "dark", label: m.settings_dark() },
+      { value: "system", label: m.settings_system(), icon: SunMoon },
+      { value: "light", label: m.settings_light(), icon: Sun },
+      { value: "dark", label: m.settings_dark(), icon: Moon },
     ],
   },
   {
@@ -308,8 +343,8 @@ const diffRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     kind: "choice",
     group: "appearance",
     options: [
-      { value: "standard", label: m.settings_red_and_green() },
-      { value: "blue-orange", label: m.settings_blue_and_orange() },
+      { value: "standard", label: m.settings_red_and_green(), swatch: "standard" },
+      { value: "blue-orange", label: m.settings_blue_and_orange(), swatch: "blue-orange" },
     ],
   },
   {
@@ -349,25 +384,41 @@ const editorRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     step: 1,
   },
   {
-    key: keys.reviewLayout,
-    label: m.settings_review_layout(),
-    kind: "choice",
-    group: "editor",
-    options: [
-      { value: "auto", label: m.common_side_by_side_when_there() },
-      { value: "split", label: m.common_side_by_side() },
-      { value: "unified", label: m.settings_unified() },
-    ],
-  },
-  {
-    key: keys.reviewScope,
+    key: keys.reviewView,
     label: m.settings_default_change_ui(),
     kind: "choice",
     group: "editor",
     options: [
-      { value: "changes", label: m.settings_verse_by_verse() },
-      { value: "book", label: m.settings_the_whole_book() },
+      { value: "inline", label: m.settings_the_whole_book() },
+      { value: "verses", label: m.settings_verse_by_verse() },
     ],
+  },
+  {
+    key: keys.reviewLayout,
+    label: m.settings_review_layout(),
+    kind: "choice",
+    group: "editor",
+    shownWhen: (read) => read(keys.reviewView) !== "inline",
+    options: [
+      { value: "auto", label: m.common_side_by_side_when_there() },
+      { value: "unified", label: m.settings_unified() },
+    ],
+  },
+  {
+    key: keys.reviewBand,
+    label: m.settings_review_band(),
+    description: m.settings_review_band_hint(),
+    kind: "boolean",
+    group: "editor",
+    shownWhen: (read) => read(keys.reviewView) === "inline",
+  },
+  {
+    key: keys.reviewFold,
+    label: m.settings_review_fold(),
+    description: m.settings_review_fold_hint(),
+    kind: "boolean",
+    group: "editor",
+    shownWhen: (read) => read(keys.reviewView) === "inline",
   },
 ];
 

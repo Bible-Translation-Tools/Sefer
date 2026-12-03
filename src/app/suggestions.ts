@@ -10,6 +10,7 @@ import { COPY_REMOTE, Remote } from "#core/remote/remote";
 import { BROUGHT_IN, Suggestions, type Suggestion } from "#core/remote/suggestions";
 import { notIn, trackingRef } from "#core/sync";
 
+import { describe } from "./describe";
 import { designStandIn } from "./designStandIn";
 import { resolveEndpoints } from "./endpoints";
 import type { Services } from "./services";
@@ -270,10 +271,34 @@ const standingOfCopy = (repo: Repo, branch: string) =>
     return "own";
   });
 
+const BASE_STEP = 50;
+
+/**
+ * Deepens a shallow clone until HEAD and `ref` share a version on this device, and says how many
+ * deepens it took. Review reads its third text from that merge base, and a suggestion (or a copy)
+ * branched off before the version this device cloned has its base behind the shallow boundary:
+ * the walk from HEAD stops there and finds none. Fifty commits back first, then all of it. Not
+ * found after that, the two share no history.
+ */
+const reachBase = (repo: Repo, ref: string) =>
+  Effect.gen(function* () {
+    const git = yield* Git;
+    const remote = yield* Remote;
+    let deepened = 0;
+    for (const more of [BASE_STEP, "all"] as const) {
+      if (Option.isSome(yield* git.mergeBase(repo, "HEAD", ref))) return { found: true, deepened };
+      if (!(yield* git.shallow(repo))) return { found: false, deepened };
+      yield* remote.deepen(repo, more);
+      deepened += 1;
+    }
+    return { found: Option.isSome(yield* git.mergeBase(repo, "HEAD", ref)), deepened };
+  });
+
 const readCopy = (repo: Repo, branch: string) =>
   Effect.gen(function* () {
     const remote = yield* Remote;
     yield* Effect.ignore(remote.fetchRef(repo, `refs/heads/${branch}`, copyRef(branch), COPY));
+    yield* Effect.ignore(reachBase(repo, copyRef(branch)));
   });
 
 class NeedsReview extends Error {
@@ -358,19 +383,35 @@ export const fetchSuggestion = (
   services: Services,
   project: Project,
   suggestion: Suggestion,
-): Promise<string> =>
-  services.run(
-    Effect.gen(function* () {
-      const git = yield* Git;
-      const remote = yield* Remote;
-      const repo = yield* git.open(project.root);
-      return yield* remote.fetchRef(
-        repo,
-        `refs/pull/${suggestion.number}/head`,
-        suggestionRef(suggestion.number),
-      );
-    }),
-  );
+): Promise<string> => {
+  const operation = services.composition.observability.operation("suggestion.fetch", {
+    "suggestion.number": suggestion.number,
+  });
+  return services
+    .run(
+      Effect.gen(function* () {
+        const git = yield* Git;
+        const remote = yield* Remote;
+        const repo = yield* git.open(project.root);
+        const head = yield* remote.fetchRef(
+          repo,
+          `refs/pull/${suggestion.number}/head`,
+          suggestionRef(suggestion.number),
+        );
+        const base = yield* reachBase(repo, suggestionRef(suggestion.number));
+        operation.end(base.found ? "passed" : "refused", {
+          "suggestion.base": base.found,
+          "suggestion.deepened": base.deepened,
+        });
+        if (!base.found) return yield* Effect.fail(new Error(m.review_suggestion_has_no_base()));
+        return head;
+      }),
+    )
+    .catch((cause: unknown) => {
+      operation.end("failed", { "suggestion.reason": describe(cause) });
+      throw cause;
+    });
+};
 
 export const declineSuggestion = (
   services: Services,

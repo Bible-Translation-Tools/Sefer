@@ -13,33 +13,8 @@ side. Will, 2026-09-15: _"yes on one screen"_.
 timeline, which is the screen about what HAS happened rather than what is about
 to.
 
-- `src/app/ui/review/` — the screen, the source table, the unit card.
-
-### The screen is the inline one (2026-12-03)
-
-Review is drawn the way Google Docs and Notion draw suggested edits
-(`src/app/ui/review/InlineReview.tsx`): the book's text with every change in
-place, and beside it a list of cards, one per change, each with the author, the
-verse and thumbs up (Accept) or thumbs down (Reject). A decided card stays where
-it is in the list, folded to one line with its two thumbs, and clicking the
-other thumb changes the decision; nothing moves the reader on except deciding.
-A change only USFM can show says "Formatting changed", names the markers in a
-tooltip, and has a Show USFM button. Thomas, Will and the product owner chose it
-over the split view on 2026-12-03.
-
-The split view that §2's "The reading" and what follows it describe
-(`panel/ReviewBody.tsx`, the reading's toolbar, the kind filter, Whole book) is kept but no longer mounted;
-`.fallowrc.jsonc` lists it as an entry so `pnpm deadcode` does not delete it.
-The comparison, the decision unit, the writes and the save model underneath
-are the same for both.
-
-In a design build, Review still has two tweaks: **Review state**
-(`review.state=playground` seeds stand-in changes from Robin and Batman over
-the fixture) and **Their side** (`review.drafts=pool`, the trial of more than
-two authors: one card per verse, a row per reading). The pool code lives in
-`InlineReview.tsx` and does nothing outside a design build, because only
-`panel/designStates.ts` sets its stand-in.
-
+- `src/app/ui/review/` — the screen and its two layouts (`InlineReview.tsx` and `inline/`, the
+  default; `ReviewReader.tsx` and `reader/`, side by side), the source table.
 - `src/core/compare/` — the port, the comparison, the plan, the one write.
 - `src/core/galley/diff.ts` — the decision-unit types and the engine door.
 - `src/core/diff/skeleton.ts` — the cache in front of that door.
@@ -103,9 +78,11 @@ option is disabled on the other side's picker rather than silently ignored.
   and the shared project on the right (`editorFirst` in `createSides.ts`).
   Against a suggestion `currentFirst` is on (Will, 2026-11-06): a pull request
   reads as the shared project, then what the suggestion would make of it, so the
-  editor is drawn on the LEFT, labelled "The shared project (latest)", in red,
-  and the suggestion on the right in green; the chip reads "The shared project
-  (latest) → The suggested changes", and the screen is always two columns,
+  editor is drawn on the LEFT, labelled "Your latest version" (short: "your latest
+  version", as in "Use your latest version's for all"; it was "The shared project (latest)"
+  until 2026-12-02, which stopped being true once the editor's own unpublished work showed
+  beside it), in red, and the suggestion on the right in green; the chip reads "Your latest
+  version → The suggested changes", and the screen is always two columns,
   since the one-column reading is the editor's text with the other side as
   "was".
 - neither side is the project → the review is **for reading**: a "Reading
@@ -144,7 +121,7 @@ reads a suggestion's head instead, labelled as that suggestion, and `?copy=1` th
 as another of their devices left it, labelled "Your copy" ([git](git.md), Suggested changes).
 
 Only this pairing has a third text: the version both sides last agreed on, the merge base, read as
-`createRecordedVersion(shell, "base")`. Against it, every card says where its change came from —
+`createRecordedVersion(shell, "base")` (a suggestion's is fetched onto a shallow clone before Review opens; [git](git.md), "How much history a clone takes"). Against it, every card says where its change came from —
 **changed there**, **changed here**, or **changed in both places** — from the same change facts the
 sync policy decides with (`bookFacts`, `src/core/sync/facts.ts`), so Review and the cloud popover
 cannot disagree about which passages both people touched. It is plain words in the card's header, not a
@@ -162,20 +139,81 @@ one decision commit ([sync](sync.md), "A contested book, settled in Review").
 ### Against a suggestion
 
 `?pull=<n>` is the same pairing with a suggestion's head as theirs, and these things differ
-([git](git.md), Suggested changes):
+([git](git.md), Suggested changes). The one way in is Suggestions → To review → **Review**
+(`SuggestionsCard`), which fetches the head and opens `/review?against=shared&pull=<n>`; the cloud
+popover's "See them" and the sidebar's Suggestions tab lead there. It opens in whichever layout
+`review.view` names, inline by default, in the same buffer as any other review: no dialog of its
+own.
 
-- **Whose it is** sits above the cards (`SuggestionLine`): who offered it, its title, when, and the
-  messages of the versions it would bring — with **Decline…**, a note box, on that line. The
-  suggestion's side explains itself as its author's copy, as they last sent it, not as the shared
-  project.
-- **Only what it offers is shown.** A passage only the editor changed since the two last agreed
-  (`originOf` is `here`) is this device's own work, which the preset keeps, not part of the
-  suggestion: the reader leaves it out (`ReviewBook.hidden`) and one line counts it — "Your editor
-  also has N change(s) that are not in this suggestion" — with **Show them**. The editor stays one
-  side because a decision is written into it as it is made; what changes is what is drawn.
+- **Whose it is.** Side by side, a line above the cards (`SuggestionLine`): who offered it, its
+  title, when — with **Decline…**, a note box, on that line. Inline, the cards name the author
+  (below) and **Decline…** sits beside Save and Cancel (`SuggestionDecline`, the same form and the
+  same `declineSuggestion`); pressed, its note box takes the toolbar's next row. The rest of the
+  side-by-side's notices stay out of the inline layout on purpose (the plan item, "The surface").
+  The suggestion's side explains itself as its author's copy, as they last sent it, not as the
+  shared project.
+- **Every difference is shown, labelled by where it came from** (ruled 2026-12-02; replaces
+  hiding the editor's own changes behind "Show them"). The comparison stays three-way, but the
+  editor sees all of it, because what an editor is after is the latest reading against the
+  suggestion's reading, and a hidden passage is one Save would record without anyone looking:
+  - _The suggestion's change_ (`originOf` is `there`): a card naming its author, preset to theirs.
+  - _Changed in both places_: a card with no preset; Save waits for it.
+  - _Your work, not published yet_ (differs from the last recorded version): a card, "Yours, not
+    published yet", preset to yours. Its review here is its Publish review.
+  - _Published after this suggestion was made_ (between the merge base and the last recorded
+    version): quiet, not a decision, with a tooltip saying the suggestion's author never saw it.
+    Without this label a suggestion made against an older version would read as its author
+    undoing everything published since, and Accept all would do exactly that. Who published it is
+    not named yet (the commit-authors follow-up).
+
+  Built in `createUnits` over `changedSinceOf` (`panel/helpers.ts`): against a suggestion the
+  change facts take a third reading, the last recorded version (`sides.version`, HEAD), and
+  `originAmong` splits "here" into `yours` (differs from HEAD) and `published` (the rest of what
+  differs from the merge base). Overlaps stay `both`. Published passages are the reader books'
+  `quiet` set: inline, no card and a dotted underline whose hover note (`PublishedNote`) is the
+  tooltip; side by side, no Take / Keep in the gutter (`Controls.quiet`), the words underlined
+  quietly, the gutter's title the same note, and Take all / Keep all pass them by. A "yours" card
+  says so under its text inline, and in the side-by-side gutter's title. The headline and
+  "keeping none is declining" count only what the suggestion offers (`there` and `both`).
+
+- **From the latest version, in stages.** Opening a suggestion first checks the shared project, so
+  the review starts from the latest version and a device that was behind does not show newer
+  published text as differences. Behind with nothing unpublished: a silent fast-forward, since the
+  editor has no text of their own to protect, the published text was reviewed by whoever published
+  it, and anything of it the suggestion contradicts surfaces as a card. Behind with unpublished
+  work: the incoming review comes first, labelled as the step before the suggestion (receive
+  already refuses to write over unpublished edits to a file it changes). Asking the suggestion's
+  author to update their copy first is not required; the quiet label gives the same safety
+  without sending anyone back, which suits people who do not use git. Built as
+  `catchUpWithShared` (`src/app/syncActions.ts`, a plain `receive` inside the sync machine's
+  settle, operation `suggestion.catchUp`), called by `SuggestionsCard` after `fetchSuggestion`:
+  it answers `current`, `received`, `review` (a refusal over this device's own work: `diverged`,
+  `unrecorded`, `review`, `moved`) or `unreachable` (offline, or the fetch failed: the suggestion
+  opens as before). `review` opens `/review?against=shared&before=<n>`, which says above either
+  layout, in a tinted notice naming the suggestion's author (`BeforeSuggestion`), that it is the
+  step before the suggestion; once its Save has brought the latest version
+  in, Done goes on to `?pull=<n>`. The route remounts the review for each `pull` and `before`, so
+  the second step starts with fresh sides and no decisions.
+- **Two commits, each meaning one thing.** Save records the editor's unpublished work as its own
+  version first, then the merge with the suggestion's head as a parent, then sends. Git will not
+  merge over uncommitted changes either.
+
+  Built as `recordOwnWork` (`src/app/recordVersion.ts`, operation `suggestion.ownWork`), called
+  by the record action before the settle. A book's own work is the last recorded version with
+  every passage the editor changed AND reads differently from the suggestion (taken words, or
+  words written the same as the suggestion's, belong to the merge); that text goes on the file
+  just long enough to be committed, under autosave's hold, and the book is marked recorded as
+  that text. The settle then runs with `merge`: no second "kept" version, and `combine` with
+  `alwaysMerge`, so even a device with nothing since the suggestion was made gets one merge
+  commit rather than a fast-forward and a version. After a merge the decided books are marked
+  recorded as their files read. The first commit's message is fixed ("My changes, before
+  bringing in a suggestion"); the reviewer's message goes on the merge, and is the note the
+  author reads. The receipt names only the merge.
+
 - **Nothing to show is not "No differences".** When the editor already reads everything the
   suggestion offers — its author reviewing their own, or a reviewer who took it already — the
-  screen says so, and that Save brings it into the shared project and closes it.
+  screen says so, and that Save brings it into the shared project and closes it. The inline layout
+  says it too (`SuggestionHere`), with Save and Cancel under it, since it has no cards to sit beside.
 - **Save always sends**, to the shared project whatever the reviewer's own mode, even when the
   fast-forward left nothing new to record: the versions it brought are what the shared project lacks.
 - **The dialog's switch, "Close the suggestion as brought in"**, on by default: off keeps it open
@@ -275,11 +313,19 @@ sid-aligned rule exists to prevent.
 
 ### The reading: three layers
 
-**The chrome is one row**, so the reading has the screen. What is compared is
-a chip ("Last version → In the editor") that opens the two pickers (From, To); the count says
-how far the review is; **Save** — the header's one primary button, and its
-largest thing, with the way back a small borderless × beside it
-(`BackToEditor quiet`) — opens a dialog for its message, and the dialog stays
+**The chrome is small**, so the reading has the screen. The title is
+**Review changes**, and its ? says why the person is here and how much there is,
+in a sentence picked by how they arrived (`ReviewReason`: unsaved work, a
+suggestion, their copy, incoming work, Writer; `m.review_why_*`, "29 changes in
+4 books"). Under it, what is compared is said as a sentence a translator reads
+without knowing git, with who made the version and when, read from its commit
+(`Recorded.made`): "Your changes since you last saved · Dec 3, 11:40", "New in
+the shared project · from Ana, Dec 2", "A suggestion for your project". The way
+in already chose the two sides, so the pickers (From, To) wait behind "Compare
+something else…". A pairing picked by hand keeps the chip of the two names
+("Last version → In the editor"). **Save** is the header's one primary
+button, with Cancel, the way back (`useBackToEditor`), beside it; it opens a
+dialog for its message, and the dialog stays
 open on its receipt: a line for this device and a line for the shared
 project ([sync](sync.md), "One reading for every surface"). That dialog is one machine,
 `src/core/save/recordPhase.ts`: `editing`, `recording`, and `recorded` with its receipt line and
@@ -303,49 +349,45 @@ stateDiagram-v2
 
 <!-- /chart:record-phase -->
 
-The ⋯ menu holds Clear every decision (in an
-editable review it takes every take back out of the text, one Undo step per
-book, as each book's own Clear does), History and what aligned the diff.
+Clear these decisions (in Decide all) takes, in an editable review, every
+take back out of the text, one Undo step per book.
 Choosing another source starts over: no decisions, and the takes already
-written stay as ordinary edits. Recovered work is the one recovery banner every
-project screen shows, and only when there is some. The reading's own toolbar is the second row, one row in both scopes and every
-control one size: scope, the kind filter, a View menu (layout, USFM markup),
-Decide all, and next and previous. Whole book adds the editor's location strip
+written stay as ordinary edits; every start over bumps `decisions.round`, so
+whatever a layout remembered about the last round's decisions is dropped. Recovered work is the one recovery banner every
+project screen shows, and only when there is some.
+
+**Two layouts, one setting.** `/review` opens **the whole book** (below, "The inline layout"),
+the text with its changes in place and a card per change beside it; Settings › Editor, "Default
+Review UI" (`review.view`: `inline` | `verses`, also in the palette), switches it to **verse by
+verse**, `ReviewReader`'s cards, side by side when there is room or unified (`review.layout`), and
+back. A stored `book` (the old full-chapter side by side, gone from `/review` on 2026-12-03) reads as
+`verses`. "Review layout" shows only for verse by verse, and "Shade the active change's verse" and
+"Fold chapters with no changes" only for the whole book (a setting row's `shownWhen`). It is a person's preference, not a
+design tweak, and both layouts read and write the same decisions (`PanelModel`,
+`src/app/ui/review/panelModel.ts`).
+
+The verse-by-verse reading's own toolbar is the second row, every
+control one size: the kind filter, a View menu (layout, USFM markup),
+Decide all, and next and previous. On `/review` it is the cards only (`ReviewReader`'s `scope`
+prop); the whole book is the inline layout's. History and the Writer migration still offer
+both scopes, Changes / Whole book, remembered in `review.scope`. Whole book adds the editor's location strip
 above its two texts (`LocationStrip`, `Crumbs`): Book · Chapter listing only the
 books and chapters with changes and how many, picking one going to its first
-change; the arrows step chapter to chapter; and the chain (`FollowToggle`)
-links the two texts' scrolling by verse (`createAlignedGroup`), on by default. The project
-sidebar becomes a tabbed panel, Changes and History — and Suggestions, for
-someone who works in their own copy or can write to the shared project
-(`workspace/ChangesHistorySidebar.tsx`, as Zed's git panel has them; `VersionTabs`
-draws the same tabs above the page while the sidebar is hidden). Review is
-the Changes tab: each book that differs, decided of total, as Find's sidebar
-becomes its results. History is the other tab: the timeline, with the selected
-version's changes in the main area (`?commit=<id>`) and Adopt on either side of
-a card. The route picks the tab, so Back and Forward move between them.
+change — it is the side-by-side layout's book picker, since the sidebar is hidden on `/review`
+(a stand-in for the designer to shape); the arrows step chapter to chapter; and the chain (`FollowToggle`)
+links the two texts' scrolling by verse (`createAlignedGroup`), on by default.
+Review has the screen to itself: the project sidebar is hidden on `/review`
+(`_app.tsx`), and its tabs are History and Suggestions (`VersionTabs`); the
+per-book list that used to be a Changes tab (`BooksSidebar`) is gone, and with
+it deciding a whole book from a row's menu.
 
-Under the header, one quiet status line (`SyncLine`) says how many and where,
-each in its own place, so no number on the screen reads as another's
-(2026-10-07; it replaced a header count and a warning-tinted banner whose
-"2 verses in 1 book differ from yours" sat over a "4 changes" it had nothing to
-do with):
+There is no status line under the header any more (`SyncLine` was removed on
+2026-12-02): how many and where is the title's ? sentence, the toolbar shows
+only where you are ("2 of 4") once you step, and the shared project's state —
+to receive, not sent yet, checked when — is the cloud popover's.
 
-- **This comparison** — "4 changes in 2 books · 1 decided": the two sides
-  picked above, in passages, moving with every edit. The sidebar line says the
-  same words; the toolbar shows only where you are ("2 of 4") once you step.
-- **Shared project** — "2 verses in 1 book to receive", "your saved changes
-  aren't sent yet", "up to date": between recorded versions, as the last check
-  left it, so it says "checked 3 min ago" and has a refresh button, and the one
-  move (See the changes, Send my changes) as a link. A dot, not a tint, when it
-  asks something of you.
-- **Writer** — "new work in N books" and See it, when the books' Writer
-  projects have some.
-
-The header is one row: the comparison itself is the page's title ("Last version →
-In the editor", pressed to change the two sides, as Spiritual terms' title is
-the term), then Save, then the way back. There is no ⋮ menu: Clear these
-decisions is in Decide all, History is the sidebar's tab, and the last backup
-is Save's tooltip. The toolbar is Changes / Whole book, View (which also holds
+There is no ⋮ menu: Clear these decisions is in Decide all, History is its own
+screen, and the last backup is Save's tooltip. The toolbar is Changes / Whole book, View (which also holds
 which changes to show, and says "View · words only" when it hides some), and
 Decide all with the arrows, all quiet. Against a suggestion, whose it is is
 one sentence, without its versions' messages. The cloud popover follows the
@@ -387,12 +429,13 @@ The differences are drawn ON the two texts, as the editor reads them — the
 diff view recipe (`@wycliffeassociates/sefer-editor` `mountDiffView`) paints units and word runs on each
 side's own document, in regular mode or USFM (the header's **Show USFM
 markup** switch). `src/app/ui/review/ReviewReader.tsx` holds it together (its parts in
-`review/reader/`; the panel's in `review/panel/`), over `src/app/ui/diff/`. Three layers, and each can change without the others:
+`review/reader/`; the panel's in `review/panel/`), over `src/app/ui/diff/`. This and the next
+bullets describe the side-by-side layout, and the cards History and the migration still use. Three layers, and each can change without the others:
 
 - **The engine** — decision units and word runs, and the decision map above.
   Every view reads and writes the same map, keyed by book and unit, so
   switching view never loses a decision.
-- **Layout** (`review.layout`: `auto` | `split` | `unified`) — side by side,
+- **Layout** (`review.layout`: `auto` | `unified`; a stored `split`, the old forced side by side, reads as `auto`) — side by side,
   each text its own, the other side's words red on ITS side only, and the two
   panes scrolling on their own (next / previous change brings the unit to the
   middle of both: following each other by place was too eager once the
@@ -410,8 +453,10 @@ markup** switch). `src/app/ui/review/ReviewReader.tsx` holds it together (its pa
   in the text being edited. `auto` splits when the reading is at least 960 px
   wide. (Inline strike-through, and a "guess" drawn before the comparison
   while typing, were both tried on 2026-09-28 and dropped as noise:
-  matklad's "unified vs split diff" is the argument.)
-- **Scope** (`review.scope`: `changes` | `book`) — one CARD per TOC unit that
+  matklad's "unified vs split diff" is the argument. The inline layout,
+  below, brings strike-through back on purpose.)
+- **Scope** (`review.scope`: `changes` | `book`; History and the migration only, `/review`'s
+  side by side is always the book) — one CARD per TOC unit that
   changed (a verse, a bridge, a chapter's head), as Find has one card per verse
   with a hit: every change the engine reports inside that unit is on it, and
   its key is the unit's address, so it does not move when a change appears or
@@ -442,8 +487,8 @@ invisible, but a card never switches mode by itself; it once did, and a
 view that changes under the reader unasked reads as a bug.
 
 **Next and previous change** — the arrows, `Alt-F5` / `Alt-Shift-F5` (VS
-Code's own, as `Alt-F8` is for findings), or the palette (`review.change.next`,
-`review.change.previous`). Cards step from the card last stepped to while it is
+Code's own, as `Alt-F8` is for findings), or `runCommand` (`review.change.next`,
+`review.change.previous`, not listed in the palette). Cards step from the card last stepped to while it is
 still on screen, else from the one at the top of the list (from the top card
 alone, the last few cards — on screen together, with nothing below to scroll
 to — could never be reached); the card stepped to is outlined. The book steps from where
@@ -458,8 +503,8 @@ says where you are.
 side's text, ↶ takes the other's, pressing the chosen one again clears it. A
 card, in its header ("Take the last version's", "Keep the editor's", at Edit's weight;
 the pressed one says which side, and the engine's status — "unchanged", once
-a take makes both sides read the same — is hidden on a decided card). A book,
-from its row's menu in the sidebar. Everything the view shows, from the
+a take makes both sides read the same — is hidden on a decided card).
+Everything the view shows, from the
 toolbar's Decide all: every book in Changes, the book on screen in Whole book,
 always over the changes the kind filter shows, with the count and the books
 named at the top of the menu. A decided unit stops shouting and puts
@@ -501,8 +546,11 @@ typing, and a WORD mark the edit touches drops at once (a unit's tint maps, so
 the verse does not flash); the comparison runs at a pause in typing, batched
 (`TYPING_PAUSE_MS`), and the engine's cached diff means only the touched book
 is diffed again; the new diff is painted only if it was taken of exactly the
-text in the editor. The editor keeps its own range while it is edited rather
-than re-clipping to each comparison's hunk. A card edited back to the other
+text in the editor. Nothing is diffed per keystroke, in either layout. A
+decision is the one write that does not wait: its book is diffed again at once
+(`compare.patchLive`, a `review.diff.patch` span), so the card repaints as the
+decision lands, and the next comparison confirms it. The editor keeps its own
+range while it is edited rather than re-clipping to each comparison's hunk. A card edited back to the other
 side's text says "No longer a change", clears its marks, and leaves as one line
 after Done.
 
@@ -515,6 +563,74 @@ default: editor against disk) and says more than it should when both sides are
 somebody's work. The side tint this chapter argued for above belonged to the
 column cards; whether the reading needs it too is open, and is the
 `compare.colours` setting below.
+
+### The inline layout
+
+The designer's layout, as Google Docs and Notion draw suggested edits, and
+`/review`'s default in every build since 2026-12-02 (`review.view`, above). Where it goes from
+here — it runs at Publish — is ruled in
+`planning/items/2026-12-02-inline-review-becomes-review-at-publish.mdx`.
+
+`src/app/ui/review/InlineReview.tsx` is the screen; its parts are in `review/inline/`:
+`createInlineItems.ts` (one item per changed verse, its outcome, the pending and decided lists),
+`describeChange.ts` (what a card says a change does, markup-only changes in words),
+`ChangeCard.tsx`, `InlineText.tsx` (the one buffer), `ChangePopup.tsx` and `createWritten.ts`. A
+card names who made the change: the other side's short name ("the shared project"), or a
+suggestion's author against a suggestion (`suggestionDetails`; a design build's "suggestion" Review
+state stands one in), and "You" for this device. Against a suggestion the cards leave out what only
+the editor changed, as side by side does (`ReviewBook.hidden`), and Save, its dialog and Decline
+are the side-by-side's own (above). Real commit authors for the
+shared project are not read yet; a design build's Review state stands in names
+(`designStandIn`, read only under `__SEFER_DESIGN__`).
+
+- **One buffer.** The book is one `BookDiff` over the live Book, unified,
+  with the other side's words struck through in place (`cm-diff-inline` in
+  `editor.css`). A verse decided by taking the other side's words no longer
+  differs from them, so it is drawn against the editor's text from before the
+  take and keeps a settled underline. A run of chapters the book lacks is one
+  row ("Psalms 4–150 · No content available", `chapterGaps`).
+- **A card per changed verse** beside it, in a `VirtualList` keyed by verse.
+  A verse both sides changed is one card: Accept takes theirs, Reject keeps
+  the editor's. A markup-only change is said in words ("Removed Poetry 2
+  (\q2)"), and its badge shows the USFM; leaving Review puts the mode back.
+- **Decided cards stay put**, marked, with Accept and Reject still there: the
+  other one switches sides, the chosen one again takes the decision back.
+  Hide decided takes them out of the list; Show final draws the text as it
+  would end up. A decided verse edited by hand reads **Custom**, and Accept or
+  Reject again puts that side's text back (`writes.restore`,
+  `review.diff.restore`). Save waits until every change is decided; a book
+  done offers **Next book**.
+- **The popup.** Clicking a changed word opens Accept / Reject over it
+  (`Popover`, toolbar variant); hovering a decided change's underline says
+  what was decided, with Undo. Scrolling the text closes it.
+- **The band.** The active verse is tinted, and its lines banded behind it:
+  Settings › Editor, "Shade the active change's verse" (`review.band`), on by default.
+- **Chapters with no changes fold.** Each run of them is one locked row in the text, "Psalms 3 ·
+  No changes · Show chapter 3" (or "chapters 4–7"), drawn like the missing-chapters row beside it
+  so the two read alike; the row is a button that shows the run. Settings › Editor, "Fold chapters
+  with no changes" (`review.fold`), on by default, also in the palette; turned off, the whole book
+  reads through, and turned on again everything without a change folds again. The fold is the
+  editor's (`DiffPaint.folds` in `surfaces/diffView.ts`): a block replace the caret steps over and
+  an edit cannot reach into (a select-all and delete leaves it), while the Book's own changes still
+  arrive. The chapters are the engine's places (`analysis.units`), read once per text; a chapter
+  holds a change when a card's verse starts in it (for a verse this text lacks, either side of
+  where its removed words are drawn), so the active card, picking one, Alt-F5 and the popup never
+  land in a fold. A chapter that once held a card stays shown while the screen is open, so a change
+  typed away does not fold the text under the caret; one a re-compare gives a card unfolds.
+
+**A decision follows its Undo step.** Each decision is one Undo step in the
+Book, as in the cards, and here the decision follows the text: Undo taking the
+write back puts the decision back as it was, Redo makes it again
+(`createWritten`, keyed by the Book's undo depth, as a satellite's caret
+history is; `writes.follow`, a `review.diff.follow` span with its cause). A new
+edit after Undo empties the redo stack, and the step is forgotten.
+
+**What a decision wrote over** is `createReplaced`
+(`src/app/ui/review/createReplaced.ts`), one for both layouts: each unit as it
+stood before its first decision. The cards read it for their "Was" line; the
+inline cards describe a change from it, since a take makes both sides read the
+same and a description read then would say nothing changed. It is dropped when
+`decisions.round` moves.
 
 ---
 
@@ -558,9 +674,17 @@ go again with the next edit). Pressing it is still Save & Review. Nothing
 requires a version until work comes in or goes out (WACS, a sideload); that is
 when review is mandatory, and the sync paths ask for it ([sync](sync.md)):
 books that differ from HEAD count as `uncommitted` in the sync reading and make
-the project `ahead`, and the WACS panel's Review and upload (or the chip's
-Send) opens Review with `upload=1`, whose save records the version and
-uploads it whatever "Send my changes on save" says.
+the project `ahead`, and the menu's one **Review and publish** (or the popover's button of the
+same name) opens Review with `upload=1`. Its Save dialog has a switch, "Also send to the shared
+project" (or "to your copy"), offered whenever the project has a remote and on to begin with only
+when "Send my changes on save" is; the button reads Save and send while it is on, and Save keeps the
+version on this device only while it is off. By where the project is: not on WACS yet, or
+WACS ahead, opens the sync popover; unsaved work opens Review; versions only opens the same screen
+listing them, with Upload; nothing greys it out, "Everything is on WACS". Signed out it is Save
+changes: Review, and a version on this device. The menu has no Check for updates (the cloud pill
+fetches on its own) and no separate Save changes (2026-12-03). Publish to WACS, for a project not
+there yet, records its books as a "First version" first when the project has never kept one: a
+repository with no commit has nothing to push.
 There is no journal and no "restore unsaved work" banner: the file is the
 backup.
 

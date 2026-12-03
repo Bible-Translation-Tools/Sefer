@@ -12,17 +12,13 @@ export function createDecisions() {
   const [receipt, setReceipt] = createSignal("", { name: "reviewReceipt" });
   const [showChoices, setShowChoices] = createSignal(true, { name: "reviewShowChoices" });
   const originals = new Map<BookId, string>();
-  /**
-   * Units whose decision Undo took back, by `keyOf`: their book keeps listing
-   * unchanged units, so Redo bringing the decided text back finds the unit to
-   * decide again.
-   */
-  const held = new Set<string>();
+  /** Bumped by every start over: what a layout remembers about the decisions before it is dropped. */
+  const [round, setRound] = createSignal(0, { name: "reviewRound" });
 
   const startOver = (): void => {
     setDecisions(new Map());
     originals.clear();
-    held.clear();
+    setRound((was) => was + 1);
     setReceipt("");
     setShowChoices(true);
   };
@@ -52,7 +48,7 @@ export function createDecisions() {
     showChoices,
     setShowChoices,
     originals,
-    held,
+    round,
     startOver,
     decisionFor,
     decide,

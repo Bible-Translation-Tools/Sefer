@@ -49,6 +49,9 @@ export type OperationName =
   | "migrate.fullHistory"
   | "migrate.assemble"
   | "history.deepen"
+  | "suggestion.fetch"
+  | "suggestion.catchUp"
+  | "suggestion.ownWork"
   | "terms.load"
   | "terms.select"
   | "update.check"
@@ -56,7 +59,6 @@ export type OperationName =
   | "desktop.downloads"
   | "diagnostics.export"
   | `command.${string}`
-  | `playground.${string}`
   | `history.${string}`;
 
 export interface ObservabilityEvent {

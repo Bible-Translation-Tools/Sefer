@@ -67,9 +67,25 @@ export const sameFields = (
   b: Readonly<Record<string, unknown>>,
 ) => Object.keys(a).every((key) => a[key] === b[key]);
 
-const originWords = (origin: "here" | "there" | "both"): string => {
-  if (origin === "there") return m.diff_changed_there();
-  return origin === "here" ? m.diff_changed_here() : m.diff_changed_in_both_places();
+/**
+ * Where a difference came from against the common version. Against a suggestion "here" is told
+ * apart: the editor's unpublished work, or text published after the suggestion was made.
+ */
+export type Origin = "there" | "here" | "both" | "yours" | "published";
+
+const originWords = (origin: Origin): string => {
+  switch (origin) {
+    case "there":
+      return m.diff_changed_there();
+    case "here":
+      return m.diff_changed_here();
+    case "both":
+      return m.diff_changed_in_both_places();
+    case "yours":
+      return m.review_yours_not_published_yet();
+    case "published":
+      return m.review_published_after_the_suggestion();
+  }
 };
 
 export interface DiffCardProps {
@@ -81,7 +97,7 @@ export interface DiffCardProps {
   readonly onView: (event: CardEvent) => void;
   readonly controls: Controls | undefined;
   readonly current?: boolean;
-  readonly origin?: "there" | "here" | "both" | undefined;
+  readonly origin?: Origin | undefined;
   readonly currentLabel: string;
   readonly baselineLabel: string;
   readonly currentFirst?: boolean;

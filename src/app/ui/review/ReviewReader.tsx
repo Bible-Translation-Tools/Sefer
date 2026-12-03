@@ -10,11 +10,12 @@ import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
 import type { Services } from "../../services";
 import { shellKeys } from "../../settings";
-import { changed, estimate, type Controls, type Hunk, type Replaced } from "../diff";
+import { estimate, type Controls, type Hunk, type Origin, type Replaced } from "../diff";
 import type { CardAction } from "../multibuffer/CardAction";
 import type { ContextStep } from "../multibuffer/cardState";
 import { createCardViews } from "../multibuffer/cardViews";
 import { EmptyState, type VirtualSection } from "../primitives";
+import { createReplaced } from "./createReplaced";
 import { ChangeCards, type CardItem } from "./reader/ChangeCards";
 import { createChapterNav, type ChapterNav } from "./reader/createChapterNav";
 import { createCursor, type Cursor } from "./reader/createCursor";
@@ -49,10 +50,7 @@ interface ReviewReaderProps {
   readonly decidable: boolean;
   readonly usfm: boolean;
   readonly onUsfm: (on: boolean) => void;
-  readonly originOf?: (
-    bookId: BookId,
-    units: readonly DecisionUnit[],
-  ) => "there" | "here" | "both" | undefined;
+  readonly originOf?: (bookId: BookId, units: readonly DecisionUnit[]) => Origin | undefined;
   readonly currentLabel: string | ((bookId: BookId) => string);
   readonly baselineLabel: string | ((bookId: BookId) => string);
   readonly currentShort: string;
@@ -62,6 +60,12 @@ interface ReviewReaderProps {
   readonly seat: (bookId: BookId) => Promise<EditorBook | undefined>;
   readonly onEdited: (bookId: BookId) => void;
   readonly onEditing?: (editing: boolean) => void;
+  /**
+   * Show only this scope, with no toggle: Review's side-by-side layout is the
+   * whole book (its cards are the inline layout's). History and the Writer
+   * migration leave it out and offer both, remembered in `review.scope`.
+   */
+  readonly scope?: Scope;
   /**
    * Draw the current (writable) side on the LEFT, and read the other side as
    * "now": its words green, the current side's red. A suggestion is the change
@@ -116,13 +120,18 @@ interface ReaderModel {
   readonly expand: (key: string, step: ContextStep) => void;
 }
 
-function createReaderState(services: Services, keys: Keys, twoColumns: () => boolean) {
+function createReaderState(
+  services: Services,
+  keys: Keys,
+  twoColumns: () => boolean,
+  fixed: Scope | undefined,
+) {
   const [layout, setLayoutSignal] = createSignal<Layout>(
     toLayout(services.settings.get(keys.reviewLayout)),
     { name: "reviewLayout" },
   );
   const [scope, setScopeSignal] = createSignal<Scope>(
-    services.settings.get(keys.reviewScope) === "book" ? "book" : "changes",
+    fixed ?? (services.settings.get(keys.reviewScope) === "book" ? "book" : "changes"),
     { name: "reviewScope" },
   );
   const [filter, setFilter] = createSignal<Filter>("all", { name: "reviewFilter" });
@@ -134,12 +143,12 @@ function createReaderState(services: Services, keys: Keys, twoColumns: () => boo
     void services.run(Effect.result(services.settings.set(keys.reviewLayout, value)));
   };
   const setScope = (value: Scope): void => {
+    if (fixed !== undefined) return;
     setScopeSignal(value);
     void services.run(Effect.result(services.settings.set(keys.reviewScope, value)));
   };
 
-  const split = (): boolean =>
-    twoColumns() || layout() === "split" || (layout() === "auto" && width() >= AUTO_SPLIT_PX);
+  const split = (): boolean => twoColumns() || (layout() === "auto" && width() >= AUTO_SPLIT_PX);
   return {
     layout,
     scope,
@@ -155,7 +164,8 @@ function createReaderState(services: Services, keys: Keys, twoColumns: () => boo
   };
 }
 
-function createAnalysisOf(services: Services): AnalysisOf {
+/** One memoised analysis per book and side: re-reading an unchanged text costs nothing. */
+export function createAnalysisOf(services: Services): AnalysisOf {
   const analyzers = new Map<string, (text: string) => Analysis>();
   return (bookId, side, text) => {
     const key = `${side}\0${bookId}`;
@@ -177,57 +187,20 @@ function createViews(services: Services, keys: Keys) {
   return { views, expand };
 }
 
-/**
- * What each take wrote over. Taking the other side rewrites the editor when
- * decisions are live, so the editor's words are kept here, as they stood, for
- * the card's "Was" line; keeping them again or clearing drops the record.
- */
-function createReplaced(
-  props: ReviewReaderProps,
-  prepared: Accessor<readonly Prepared[]>,
-): {
-  readonly decide: ReviewReaderProps["decide"];
-  readonly replacedOf: (hunk: Hunk) => readonly Replaced[];
-} {
-  const [held, setHeld] = createSignal<ReadonlyMap<string, Replaced>>(new Map(), {
-    name: "reviewReplaced",
-  });
-  const keyOf = (bookId: string, unitId: string): string => `${bookId}\0${unitId}`;
-  const decide: ReviewReaderProps["decide"] = (bookId, units, side) => {
-    const live = props.writesDecisions ?? props.decidable;
-    const analysis = untrack(prepared).find((each) => each.book.bookId === bookId)?.sides.current;
-    setHeld((was) => {
-      const next = new Map(was);
-      for (const unit of units) {
-        const key = keyOf(bookId, unit.id);
-        if (side !== "baseline") next.delete(key);
-        else if (
-          live &&
-          analysis !== undefined &&
-          unit.current !== undefined &&
-          changed(unit) &&
-          untrack(() => props.decision(bookId, unit.id)) !== "baseline"
-        )
-          next.set(key, { unit, analysis });
-      }
-      return next;
-    });
-    props.decide(bookId, units, side);
-  };
-  const replacedOf = (hunk: Hunk): readonly Replaced[] =>
-    hunk.units.flatMap((unit) => {
-      if (props.decision(hunk.bookId, unit.id) !== "baseline") return [];
-      const found = held().get(keyOf(hunk.bookId, unit.id));
-      return found === undefined ? [] : [found];
-    });
-  return { decide, replacedOf };
-}
+/** The gutter's words for where a difference came from, where the cards would say it. */
+const originNote = (origin: Origin | undefined): string | undefined => {
+  if (origin === "yours") return m.review_yours_not_published_yet();
+  if (origin === "published") return m.review_published_after_the_suggestion_hint();
+  return undefined;
+};
 
 function createControls(
   props: ReviewReaderProps,
   prepared: Accessor<readonly Prepared[]>,
   decide: ReviewReaderProps["decide"],
 ) {
+  const quietOf = (bookId: BookId): ReadonlySet<string> | undefined =>
+    props.books.find((book) => book.bookId === bookId)?.quiet;
   const controlsFor = (bookId: BookId): Controls | undefined =>
     props.decidable
       ? {
@@ -237,6 +210,8 @@ function createControls(
           takeTitle: m.review_take_source_s({ source: props.baselineShort }),
           live: props.writesDecisions ?? props.decidable,
           dimUnchosen: props.dimUnchosen === true,
+          quiet: (unit) => quietOf(bookId)?.has(unit.id) === true,
+          note: (unit) => originNote(props.originOf?.(bookId, [unit])),
         }
       : undefined;
 
@@ -346,7 +321,7 @@ const createSections = (prepared: Accessor<readonly Prepared[]>) =>
 function ReaderToolbarView(props: { readonly reader: ReaderModel }): JSX.Element {
   return (
     <ReaderToolbar
-      scope={props.reader.scope()}
+      scope={props.reader.props.scope === undefined ? props.reader.scope() : undefined}
       onScope={(value) =>
         value === "book" ? props.reader.cursor.enterBook() : props.reader.cursor.backToCards()
       }
@@ -491,7 +466,12 @@ export function ReviewReader(props: ReviewReaderProps) {
   const observability = services.composition.observability;
   const keys = shellKeys(services.settings);
 
-  const state = createReaderState(services, keys, () => props.currentFirst === true);
+  const state = createReaderState(
+    services,
+    keys,
+    () => props.currentFirst === true,
+    untrack(() => props.scope),
+  );
   const { layout, scope, setScope, filter, width, split } = state;
   const analysisOf = createAnalysisOf(services);
   const { views, expand } = createViews(services, keys);
@@ -511,7 +491,12 @@ export function ReviewReader(props: ReviewReaderProps) {
   const selectedBook = (): Prepared | undefined =>
     prepared().find((held) => held.book.bookId === props.selected) ?? prepared()[0];
 
-  const { decide, replacedOf } = createReplaced(props, prepared);
+  const { decide, replacedOf } = createReplaced({
+    decision: (bookId, unitId) => props.decision(bookId, unitId),
+    decide: (bookId, units, side) => props.decide(bookId, units, side),
+    live: () => props.writesDecisions ?? props.decidable,
+    analysis: (bookId) => prepared().find((each) => each.book.bookId === bookId)?.sides.current,
+  });
   const { controls } = createControls(props, prepared, decide);
 
   const cursor = createCursor({

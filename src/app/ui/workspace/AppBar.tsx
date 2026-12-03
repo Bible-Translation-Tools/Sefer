@@ -2,8 +2,6 @@ import type { JSX } from "@solidjs/web";
 import { useNavigate, useRouterState } from "@tanstack/solid-router";
 import Bell from "lucide-solid/icons/bell";
 import BookType from "lucide-solid/icons/book-type";
-import ClipboardCheck from "lucide-solid/icons/clipboard-check";
-import CloudDownload from "lucide-solid/icons/cloud-download";
 import CloudUpload from "lucide-solid/icons/cloud-upload";
 import FileText from "lucide-solid/icons/file-text";
 import GitCompare from "lucide-solid/icons/git-compare";
@@ -20,11 +18,11 @@ import { For, Show, createSignal } from "solid-js";
 import { findCommand, runCommand } from "../../commands";
 import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
+import { syncWatch } from "../../syncWatch";
 import { SyncChip } from "../cloud/SyncButton";
-import { changeCount, unsavedChanges } from "../panels/changes";
 import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, SegmentedControl } from "../primitives";
 import { AccountButton } from "./AccountButton";
-import { NetworkChip, SaveButton, uploadBlocker } from "./StatusChips";
+import { NetworkChip, SaveButton } from "./StatusChips";
 
 function BarButton(props: {
   readonly label: string;
@@ -95,16 +93,16 @@ function CommandItem(props: {
   readonly label: string;
   readonly icon: JSX.Element;
   readonly testId: string;
+  /** Why the row is greyed out, as its tooltip, when the command is not available. */
+  readonly disabledHint?: string;
   readonly children?: JSX.Element;
-  /** Why the row is greyed out though its command could run (Upload before a review). */
-  readonly blocked?: string;
 }) {
   return (
     <MenuItem
       class={MENU_ROW}
       data-testid={props.testId}
-      title={props.blocked}
-      disabled={!can(props.id) || props.blocked !== undefined}
+      disabled={!can(props.id)}
+      title={can(props.id) ? undefined : props.disabledHint}
       icon={props.icon}
       onSelect={() => runCommand(props.id)}
     >
@@ -134,13 +132,6 @@ function MainMenu() {
   const navigate = useNavigate();
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "appBarMenuOpen" });
-  // Changes since the last version, one per verse as Review shows them; plain words, not a badge.
-  const reviewLabel = (): string => {
-    const count = unsavedChanges(shell).reduce((sum, book) => sum + changeCount(book), 0);
-    return count === 0
-      ? m.review_review_changes()
-      : m.menu_review_changes_count({ count: String(count) });
-  };
   const attention = () => shell.findingCounts().errors + shell.findingCounts().warnings;
   const go = (to: "/project/$slug/review"): void =>
     void navigate({ to, params: { slug: shell.slug() }, search: {} });
@@ -171,26 +162,19 @@ function MainMenu() {
         icon={<HistoryIcon />}
       />
       <MenuSeparator />
-      <CommandItem
-        id="book.review"
-        testId="menu-review"
-        label={reviewLabel()}
-        icon={<ClipboardCheck />}
-      />
+      {/* One item for keeping and sending work (autosave writes the files): Review, then
+      publish. Checking for updates is the cloud pill's, which fetches on its own. */}
       <CommandItem
         id="remote.push"
-        testId="menu-upload"
-        label={m.app_bar_upload()}
+        testId="menu-publish"
+        label={m.menu_review_and_publish()}
+        disabledHint={
+          syncWatch.sync(shell.project()?.root)?.reading.signedIn === true
+            ? m.cloud_everything_is_on_wacs()
+            : m.menu_nothing_new_since_last_version()
+        }
         icon={<CloudUpload />}
-        blocked={uploadBlocker(shell)}
       />
-      <CommandItem
-        id="remote.pull"
-        testId="menu-check"
-        label={m.menu_check_for_updates()}
-        icon={<CloudDownload />}
-      />
-      <MenuSeparator />
       <CommandItem
         id="project.copyLink"
         testId="menu-share"

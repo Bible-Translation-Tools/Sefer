@@ -187,7 +187,19 @@ const tonesOf = (
   return out;
 };
 
-const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
+const sameRow = (was: FindingsRow, now: FindingsRow): boolean =>
+  was.excerpt === now.excerpt &&
+  was.sectionKey === now.sectionKey &&
+  was.bookName === now.bookName &&
+  was.front === now.front &&
+  was.findings.length === now.findings.length &&
+  was.findings.every((finding, at) => finding === now.findings[at]);
+
+/** `before` is the last pass's rows: a row that did not change is handed back, so its card stays drawn. */
+const sectionsOf = (
+  buckets: ReturnType<typeof bucketed>,
+  before: ReadonlyMap<string, FindingsRow>,
+) => {
   const groups: BookExcerpts[] = [];
   const outline: OutlineRow[] = [];
   const rows: FindingsRow[] = [];
@@ -198,7 +210,7 @@ const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
     for (const excerpt of bucket.excerpts) {
       const findings = inPlace(bucket.findings.get(excerpt.sid) ?? []);
       count += findings.length;
-      const row: FindingsRow = {
+      const fresh: FindingsRow = {
         key: `${bucket.key}${SEP}${excerpt.sid}`,
         sectionKey: bucket.key,
         excerpt,
@@ -206,6 +218,8 @@ const sectionsOf = (buckets: ReturnType<typeof bucketed>) => {
         bookName: bucket.bookName,
         front: bucket.front,
       };
+      const was = before.get(fresh.key);
+      const row = was !== undefined && sameRow(was, fresh) ? was : fresh;
       rows.push(row);
       byKey.set(row.key, row);
     }
@@ -230,13 +244,16 @@ export const createFindingsFeed = (options: FindingsFeedOptions): FindingsFeed =
 
   const tones = createMemo(() => tonesOf(options.findings()), { name: "findingTones" });
 
+  let before: ReadonlyMap<string, FindingsRow> = new Map();
   const model = createMemo(
     () => {
       const buckets =
         options.view() === "book"
           ? byBook(excerpts.groups(), m.findings_front_matter())
           : bucketed(excerpts.groups(), options.view(), m.findings_every_finding());
-      return sectionsOf(buckets);
+      const built = sectionsOf(buckets, before);
+      before = built.byKey;
+      return built;
     },
     { name: "findingsSections" },
   );

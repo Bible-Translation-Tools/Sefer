@@ -594,9 +594,9 @@ export function YourProjects(props: {
   const sorted = (): readonly ProjectSummary[] => sortProjects(rows() ?? [], props.downloads);
   // First run tells "search for a project" from "open the one you have" by this count.
   createEffect(
-    () => sorted().length,
+    () => (rows() === undefined ? undefined : sorted().length),
     (count) => {
-      onboarding.setLoaded(count);
+      if (count !== undefined) onboarding.setLoaded(count);
     },
   );
 

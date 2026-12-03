@@ -146,6 +146,14 @@
   --surface-success: var(--success-95);
   --on-surface-success: var(--success-40);
 
+  /* The change the reader is on, in Review's inline text: its arriving words,
+     its leaving words, and the band behind its verse, each a brand wash. Set
+     here only, never overridden in the dark blocks: the wash is the same
+     strength over light and dark paper, as it was drawn. */
+  --surface-change-active: color-mix(in oklch, var(--brand-50) 26%, transparent);
+  --surface-change-active-removed: color-mix(in oklch, var(--brand-50) 14%, transparent);
+  --surface-change-active-verse: color-mix(in oklch, var(--brand-50) 9%, transparent);
+
   /* The sidebar is a white panel, not a dark rail
      (documentation/architecture/design-direction.md). The sidebar names stay
      so nothing downstream re-decides the theme; they point at the ordinary

@@ -6,7 +6,7 @@ import BookOpen from "lucide-solid/icons/book-open";
 import { m } from "#app/paraglide/messages";
 import type { Analysis } from "#core/galley";
 
-import { DiffCard, type Controls, type Hunk, type Replaced } from "../../diff";
+import { DiffCard, type Controls, type Hunk, type Origin, type Replaced } from "../../diff";
 import type { CardAction } from "../../multibuffer/CardAction";
 import { CardList } from "../../multibuffer/CardList";
 import type { ContextStep } from "../../multibuffer/cardState";
@@ -27,10 +27,7 @@ interface ChangeCardsProps {
   readonly usfm: boolean;
   readonly controls: (bookId: BookId) => Controls | undefined;
   readonly isCurrent: (key: string) => boolean;
-  readonly originOf?: (
-    bookId: BookId,
-    units: Hunk["units"],
-  ) => "there" | "here" | "both" | undefined;
+  readonly originOf?: (bookId: BookId, units: Hunk["units"]) => Origin | undefined;
   readonly currentLabel: string | ((bookId: BookId) => string);
   readonly baselineLabel: string | ((bookId: BookId) => string);
   readonly currentFirst: boolean;

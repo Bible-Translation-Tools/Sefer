@@ -28,33 +28,16 @@ interface ReviewBodyProps {
   readonly form: SaveForm;
   readonly writes: Writes;
   readonly settled: boolean;
-  readonly cardEditing: boolean;
   readonly emptySide: string | undefined;
   readonly bookLabel: (book: BookComparison) => string;
   readonly usfm: boolean;
   readonly onUsfm: (on: boolean) => void;
-  readonly onEditing: (editing: boolean) => void;
 }
 
 function ReviewNotices(props: { readonly body: ReviewBodyProps }) {
   return (
     <>
       <Show when={props.body.route.pull()}>{(number) => <SuggestionLine number={number()} />}</Show>
-      <Show when={props.body.route.pull() !== undefined && props.body.units.mineOnlyCount() > 0}>
-        <p
-          class="flex flex-wrap items-center gap-2 text-smallest text-on-surface-secondary"
-          data-review-mine-only={props.body.units.mineOnlyCount()}
-        >
-          {m.review_your_editor_also_has_count({ count: props.body.units.mineOnlyCount() })}
-          <Button
-            size="sm"
-            variant="tertiary"
-            onClick={() => props.body.units.setShowMine((on) => !on)}
-          >
-            {props.body.units.showMine() ? m.review_hide_them() : m.review_show_them()}
-          </Button>
-        </p>
-      </Show>
     </>
   );
 }
@@ -148,6 +131,7 @@ function ReaderRegion(props: { readonly body: ReviewBodyProps }) {
       data-review-units={props.body.units.totals().total}
     >
       <ReviewReader
+        scope="changes"
         books={props.body.units.readerBooks()}
         originOf={props.body.units.originOf}
         decision={props.body.units.effectiveFor}
@@ -168,7 +152,6 @@ function ReaderRegion(props: { readonly body: ReviewBodyProps }) {
         onSelect={props.body.compare.setSelected}
         seat={props.body.writes.seatBook}
         onEdited={(bookId) => props.body.shell.changed({ kind: "book.apply", books: [bookId] })}
-        onEditing={props.body.onEditing}
       />
     </div>
   );
@@ -193,7 +176,7 @@ export function ReviewBody(props: ReviewBodyProps) {
         }
       >
         <Show
-          when={props.compare.changed().length > 0 || props.cardEditing}
+          when={props.compare.changed().length > 0}
           fallback={
             <Show
               when={props.route.pull() !== undefined}
@@ -209,14 +192,7 @@ export function ReviewBody(props: ReviewBodyProps) {
             </Show>
           }
         >
-          <Show
-            when={
-              props.route.pull() !== undefined &&
-              !props.units.showMine() &&
-              props.units.offeredCount() === 0 &&
-              !props.cardEditing
-            }
-          >
+          <Show when={props.route.pull() !== undefined && props.units.offeredCount() === 0}>
             <SuggestionHere />
           </Show>
           <Show when={props.units.oneSided().length > 0}>

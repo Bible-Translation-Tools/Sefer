@@ -75,7 +75,7 @@ download tracker is the common shape.
 **Does it reuse the foundations?** [Building blocks](../building-blocks/SKILL.md) is the list: for each new helper, find its row and ask whether the file it names already does this. Beyond that, `src/app/ui/primitives/` exists so screens
 do not rebuild Button, Dialog, Popover, Select, Table, Tooltip, VirtualList.
 A hand-rolled `<div role="button">`, a custom popover, or a raw
-`@corvu/*` import outside `primitives/` is a finding. If a primitive is
+`@ui-sdk/*` import outside `primitives/` is a finding (`pnpm lint` fails on it). If a primitive is
 genuinely missing something, the fix is to grow the primitive, not to fork
 it in a screen.
 
@@ -84,7 +84,7 @@ signals, DOM measurement where CSS would do, deep prop drilling past
 `useComposition()`/`useShell()`, 700-line components that are three
 components. Read [Solid](../../../documentation/architecture/solid.md) and the
 [shell](../../../documentation/architecture/shell.md)'s single Solid/Book
-subscription rule; Solid 2 RC, not React — React habits (`useEffect`-shaped
+subscription rule; Solid 2, not React — React habits (`useEffect`-shaped
 code, destructured props) are the usual source.
 
 **Is it instrumented?** User actions and anything that can fail go through our

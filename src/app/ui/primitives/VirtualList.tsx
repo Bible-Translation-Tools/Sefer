@@ -40,6 +40,8 @@ interface Entry<T> {
 
 const OVERSCAN = 8;
 
+type Align = "start" | "auto";
+
 export interface VirtualListProps<T> {
   readonly sections: readonly VirtualSection<T>[];
   readonly row: (item: Accessor<T>, key: string) => JSX.Element;
@@ -48,7 +50,11 @@ export interface VirtualListProps<T> {
   readonly class?: string;
   readonly role?: "rowgroup" | "list";
   readonly empty?: JSX.Element;
-  readonly ref?: (scrollTo: (key: string) => void) => void;
+  /**
+   * `scrollTo(key)` puts the row at the top; `scrollTo(key, "auto")` moves only as far as
+   * brings it into view, and not at all when it already is.
+   */
+  readonly ref?: (scrollTo: (key: string, align?: Align) => void) => void;
 }
 
 export function VirtualList<T>(props: VirtualListProps<T>) {
@@ -212,16 +218,16 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
   };
   onCleanup(stopAiming);
 
-  const aim = (index: number): void => {
+  const aim = (index: number, align: Align): void => {
     stopAiming();
-    virtualizer.scrollToIndex(index, { align: "start" });
+    virtualizer.scrollToIndex(index, { align });
     let state: Aim = AIMING;
     const frame = (): void => {
       const element = untrack(scroller);
       const step = aimStep(
         state,
         element?.scrollTop ?? 0,
-        element === undefined ? undefined : virtualizer.getOffsetForIndex(index, "start")?.[0],
+        element === undefined ? undefined : virtualizer.getOffsetForIndex(index, align)?.[0],
       );
       state = step.aim;
       if (step.scrollTo !== undefined) virtualizer.scrollToOffset(step.scrollTo);
@@ -231,10 +237,10 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
     aiming = requestAnimationFrame(frame);
   };
 
-  const goTo = (key: string): void => {
+  const goTo = (key: string, align: Align = "start"): void => {
     const held = untrack(flat);
     const at = held.startOfSection.get(key) ?? held.indexOfKey.get(key);
-    if (at !== undefined) aim(at);
+    if (at !== undefined) aim(at, align);
   };
 
   createEffect(
@@ -301,6 +307,10 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
                 },
               );
 
+              // The row's item, changing only when the item does: `flat` is rebuilt whenever any
+              // row comes or goes, and read straight through it every mounted row redrew.
+              const item = createMemo(() => entry()?.row.item, { name: "virtualItem" });
+
               return (
                 <Show when={entry()}>
                   {(row) => (
@@ -309,7 +319,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
                       class="absolute inset-x-0 top-0"
                       style={{ transform: `translateY(${start()}px)` }}
                     >
-                      {props.row(() => row().row.item, key)}
+                      {props.row(() => item() ?? row().row.item, key)}
                     </div>
                   )}
                 </Show>

@@ -107,6 +107,18 @@ export const SOUS_SETTING_WORDS: Readonly<
   },
   rarity: { label: m.sous_setting_rarity, description: m.sous_setting_rarity_description },
   casing: { label: m.sous_setting_casing, description: m.sous_setting_casing_description },
+  casing_ignore_upper: {
+    label: m.sous_setting_casing_ignore_upper,
+    description: m.sous_setting_casing_ignore_upper_description,
+  },
+  casing_slip_max: {
+    label: m.sous_setting_casing_slip_max,
+    description: m.sous_setting_casing_slip_max_description,
+  },
+  casing_slip_usual_min: {
+    label: m.sous_setting_casing_slip_usual_min,
+    description: m.sous_setting_casing_slip_usual_min_description,
+  },
   terminal_upper_share_bp: {
     label: m.sous_setting_terminal_upper_share_bp,
     description: m.sous_setting_terminal_upper_share_bp_description,
@@ -130,6 +142,10 @@ export const SOUS_SETTING_WORDS: Readonly<
   word_length_sigma: {
     label: m.sous_setting_word_length_sigma,
     description: m.sous_setting_word_length_sigma_description,
+  },
+  word_length_max_uses: {
+    label: m.sous_setting_word_length_max_uses,
+    description: m.sous_setting_word_length_max_uses_description,
   },
   doubled: { label: m.sous_setting_doubled, description: m.sous_setting_doubled_description },
   doubled_bare: {

@@ -1,10 +1,11 @@
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import CircleHelp from "lucide-solid/icons/circle-help";
 import Save from "lucide-solid/icons/save";
-import { Match, Show, Switch, createSignal, onCleanup } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 
+import { dated } from "../../panels/format";
 import { Badge, Button, Popover, Tooltip } from "../../primitives";
 import { useBackToEditor } from "../../workspace/BackToEditor";
 import { bookCount, changeCount } from "../reader/helpers";
@@ -25,9 +26,9 @@ interface ReviewHeaderProps {
   readonly reason: ReviewReason;
   readonly changes: number;
   readonly books: number;
-  /** The inline screen draws the title and the actions apart, above its cards. */
+  /** The inline layout draws the title and the actions apart, above its cards. */
   readonly part?: "title" | "actions";
-  /** False keeps Save greyed out until every change is decided. */
+  /** False keeps Save greyed out, as the inline layout does until every change is decided. */
   readonly saveReady?: boolean;
 }
 
@@ -64,17 +65,68 @@ function SidePicker(props: { readonly sides: Sides; readonly side: "left" | "rig
         props.side === "left" ? props.sides.leftId() : props.sides.rightId(),
       )}
       choices={props.sides.choices()}
+      status={props.sides.status}
       onPick={props.sides.pick}
     />
   );
 }
 
+/**
+ * What this Review answers, said as a sentence a translator reads without
+ * knowing git: "Your changes since you last saved · Dec 3, 11:40". The way in
+ * (the menu, the cloud pill, a suggestion) already chose the two sides, so the
+ * pickers wait behind "Compare something else…". Undefined for a pairing picked
+ * by hand, which keeps the two sides' names.
+ */
+function basis(sides: Sides, reason: ReviewReason): string | undefined {
+  const left = sides.leftId();
+  const right = sides.rightId();
+  if (left !== "project" && right !== "project") return undefined;
+  const other = left === "project" ? right : left;
+  if (reason === "suggestion") return m.review_basis_suggestion();
+  // "disk" is each book's last recorded text, the default Review's other side: the same version.
+  if (other === "recorded" || other === "disk") {
+    const version = sides.version.recorded();
+    if (!version.read) return undefined;
+    if (version.head === undefined) return m.review_basis_nothing_saved();
+    const made = version.made;
+    if (made === undefined) return undefined;
+    return made.mine
+      ? m.review_basis_since_you_saved({ when: dated(made.at) })
+      : m.review_basis_since_version_by({ name: made.by, when: dated(made.at) });
+  }
+  if (other === "shared") {
+    if (reason === "copy") return m.review_basis_your_copy();
+    const made = sides.shared.recorded().made;
+    return made === undefined
+      ? undefined
+      : m.review_basis_new_in_shared({ name: made.by, when: dated(made.at) });
+  }
+  return undefined;
+}
+
 /** What is compared, and the door to change it: another version from history, a zip, the shared project. */
-function SourcesPopover(props: { readonly sides: Sides }) {
+function SourcesPopover(props: { readonly sides: Sides; readonly reason: ReviewReason }) {
+  const said = (): string | undefined => basis(props.sides, props.reason);
   const label = (): string =>
     props.sides.editorFirst()
       ? `${props.sides.leftLabel()} → ${props.sides.rightLabel()}`
       : `${props.sides.rightLabel()} → ${props.sides.leftLabel()}`;
+  return (
+    <>
+      <Show when={said()}>
+        {(sentence) => (
+          <span class="min-w-0 text-smallest text-on-surface-secondary" data-review-basis>
+            {sentence()}
+          </span>
+        )}
+      </Show>
+      <SourcesDoor sides={props.sides} label={said() === undefined ? label() : undefined} />
+    </>
+  );
+}
+
+function SourcesDoor(props: { readonly sides: Sides; readonly label: string | undefined }) {
   return (
     <Popover
       label={m.review_what_is_compared()}
@@ -87,8 +139,23 @@ function SourcesPopover(props: { readonly sides: Sides }) {
           title={m.review_change_what_is_compared()}
           class="-mx-1.5 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-start text-smallest text-on-surface-secondary transition-colors hover:bg-button-tertiary-surface-hover"
         >
-          <span class="min-w-0 truncate">{label()}</span>
-          <ChevronDown size={14} aria-hidden="true" class="shrink-0 text-on-surface-tertiary" />
+          <Show
+            when={props.label}
+            fallback={
+              <span class="underline underline-offset-2">{m.review_compare_something_else()}</span>
+            }
+          >
+            {(text) => (
+              <>
+                <span class="min-w-0 truncate">{text()}</span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  class="shrink-0 text-on-surface-tertiary"
+                />
+              </>
+            )}
+          </Show>
         </button>
       }
     >
@@ -103,24 +170,15 @@ function SourcesPopover(props: { readonly sides: Sides }) {
             {m.review_pick_two_different_sides_a()}
           </p>
         </Show>
-        <p class="text-smallest text-on-surface-tertiary">
-          {m.review_a_decision_per_difference_one()}
-        </p>
       </div>
     </Popover>
   );
 }
 
-function HeaderNotices(props: {
-  readonly header: ReviewHeaderProps;
-  /** The inline layout leaves out what is compared: its cards say whose change each is. */
-  readonly sources?: boolean;
-}) {
+function HeaderNotices(props: { readonly header: ReviewHeaderProps }) {
   return (
     <>
-      <Show when={props.sources !== false}>
-        <SourcesPopover sides={props.header.sides} />
-      </Show>
+      <SourcesPopover sides={props.header.sides} reason={props.header.reason} />
       <Show
         when={
           props.header.sides.target() === undefined && props.header.compare.result() !== undefined
@@ -153,12 +211,38 @@ function HeaderNotices(props: {
   );
 }
 
+function SaveButton(props: { readonly header: ReviewHeaderProps }) {
+  const ready = (): boolean => props.header.saveReady !== false;
+  // Every decision taken can still leave each book as its last version (Reject, Reject): nothing to keep.
+  const nothing = (): boolean =>
+    props.header.form.unsaved().length === 0 &&
+    !props.header.form.namesQueued() &&
+    !props.header.sides.againstShared();
+  const title = (): string | undefined => {
+    if (nothing()) return m.review_nothing_to_save_as_last_version();
+    return ready() ? m.review_write_and_keep_a_version() : undefined;
+  };
+  return (
+    <Button
+      size="md"
+      variant="primary"
+      icon={<Save />}
+      data-review-record
+      // Disabled in look but focusable, so its tooltip can say why.
+      aria-disabled={ready() && !nothing() ? undefined : "true"}
+      class="aria-disabled:border-surface-border aria-disabled:bg-surface-secondary"
+      title={title()}
+      onClick={() => {
+        if (ready() && !nothing()) props.header.form.openRecord();
+      }}
+    >
+      {m.common_save()}
+    </Button>
+  );
+}
+
 function HeaderActions(props: { readonly header: ReviewHeaderProps }) {
   const back = useBackToEditor();
-  // The "finish first" note, shown for a moment on a click.
-  const [whyNot, setWhyNot] = createSignal(false, { name: "reviewSaveWhyNot" });
-  let hide: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(hide));
   return (
     <div class="ms-auto flex items-center gap-2">
       <Show when={props.header.decisions.receipt() !== ""}>
@@ -167,43 +251,15 @@ function HeaderActions(props: { readonly header: ReviewHeaderProps }) {
         </span>
       </Show>
       <Show when={props.header.sides.target() !== undefined}>
-        <span class="relative inline-flex">
-          <Button
-            size="md"
-            variant="primary"
-            icon={<Save />}
-            data-review-record
-            // Not yet ready reads as disabled but still takes the click, to say why.
-            aria-disabled={props.header.saveReady === false ? "true" : undefined}
-            class="aria-disabled:border-surface-border aria-disabled:bg-surface-secondary"
-            disabled={
-              props.header.form.unsaved().length === 0 &&
-              !props.header.form.namesQueued() &&
-              !props.header.sides.againstShared()
-            }
-            title={m.review_write_and_keep_a_version()}
-            onClick={() => {
-              if (props.header.saveReady !== false) {
-                props.header.form.openRecord();
-                return;
-              }
-              setWhyNot(true);
-              clearTimeout(hide);
-              hide = setTimeout(() => setWhyNot(false), 3000);
-            }}
-          >
-            {m.review_save_and_upload()}
-          </Button>
-          <Show when={whyNot()}>
-            <span
-              role="status"
-              class="absolute top-full left-0 z-20 mt-2 w-60 rounded-md bg-on-surface-primary px-3 py-2 text-smallest text-surface-primary shadow-medium"
-              data-review-save-why
-            >
-              {m.review_finish_every_change_before_save()}
-            </span>
-          </Show>
-        </span>
+        {/* The inline layout keeps Save back until every change is decided. */}
+        <Show
+          when={props.header.saveReady === false}
+          fallback={<SaveButton header={props.header} />}
+        >
+          <Tooltip label={m.review_finish_every_change_before_save()} side="bottom">
+            <SaveButton header={props.header} />
+          </Tooltip>
+        </Show>
       </Show>
       <Show when={back()}>
         {(door) => (
@@ -266,7 +322,7 @@ export function ReviewHeader(props: ReviewHeaderProps) {
             </Tooltip>
           </div>
           <div class="flex min-w-0 flex-wrap items-center gap-2 empty:hidden">
-            <HeaderNotices header={props} sources={false} />
+            <HeaderNotices header={props} />
           </div>
         </div>
       </Match>

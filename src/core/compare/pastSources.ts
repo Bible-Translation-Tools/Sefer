@@ -40,26 +40,6 @@ export interface RecordedTexts {
   readonly texts: ReadonlyMap<BookId, SavedText>;
 }
 
-export const recordedSource = (
-  recorded: RecordedTexts,
-  label = "The last recorded version",
-): CompareSource => ({
-  id: `recorded:${recorded.head ?? "none"}`,
-  label: recorded.head === undefined ? `${label} (nothing recorded yet)` : label,
-  kind: "recorded",
-  canApply: false,
-
-  books: () => Effect.sync(() => [...recorded.texts.keys()]),
-
-  read: (bookId) =>
-    Effect.suspend(() => {
-      const held = recorded.texts.get(bookId);
-      return held === undefined
-        ? failCompare("Absent", `${bookId} is not in the last recorded version`)
-        : Effect.succeed({ text: held.text, stamp: held.stamp });
-    }),
-});
-
 export const sharedSource = (
   shared: RecordedTexts,
   label = "The shared project",

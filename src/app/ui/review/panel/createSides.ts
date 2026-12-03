@@ -7,6 +7,7 @@ import { describe } from "../../../describe";
 import type { Navigate, Shell } from "../../../ProjectContext";
 import type { Services } from "../../../services";
 import { COPY_REVIEW, fetchCopy } from "../../../suggestions";
+import { syncWatch } from "../../../syncWatch";
 import { createRecordedVersion } from "../../panels/recorded";
 import { sourceChoices, type SourceChoice } from "../sources";
 import type { Decisions } from "./createDecisions";
@@ -61,15 +62,11 @@ type SideState = ReturnType<typeof createSideState>;
 function createSourceChoices(inputs: SidesInputs, state: SideState) {
   const { shell, services, route } = inputs;
   const { pull, fromCopy } = route;
-  const { version, shared } = state;
+  const { shared } = state;
 
   const sharedLabelWords = (): string | undefined => {
     if (pull() !== undefined) return m.review_the_suggested_changes();
     return fromCopy() ? m.review_your_copy() : undefined;
-  };
-  const sharedExplainerWords = (): string | undefined => {
-    if (pull() !== undefined) return m.review_what_the_suggestion_offers_its();
-    return fromCopy() ? m.review_your_copy_as_another_of() : undefined;
   };
 
   const choices = (): readonly SourceChoice[] =>
@@ -77,10 +74,8 @@ function createSourceChoices(inputs: SidesInputs, state: SideState) {
       services,
       project: shell.project(),
       baselineOf: (book) => services.save.baseline(book),
-      recorded: version.recorded(),
       shared: shared.recorded(),
       sharedLabel: sharedLabelWords(),
-      sharedExplainer: sharedExplainerWords(),
       writer: writerSide(shell),
     });
 
@@ -103,8 +98,8 @@ function createChoices(inputs: SidesInputs, state: SideState) {
   const right = (): CompareSource | undefined => sourceFor(rightId(), rightPicked());
 
   // Against a suggestion the editor stands for the shared project the
-  // suggestion would change: the reader hides this device's own changes, so
-  // what it shows on this side is the latest shared text.
+  // suggestion would change: it opens from the latest version, and what this
+  // device adds to it is labelled on its passages as its own, not published yet.
   const editorAsShared = (): boolean => inputs.route.pull() !== undefined && leftId() === "project";
   // What comes from outside reads as what this device has, then what is arriving: against a
   // suggestion or the shared project the editor is drawn first, the incoming side second.
@@ -112,12 +107,12 @@ function createChoices(inputs: SidesInputs, state: SideState) {
     leftId() === "project" && (inputs.route.pull() !== undefined || rightId() === "shared");
   const leftShort = (): string =>
     editorAsShared()
-      ? m.review_the_shared_project_2()
+      ? m.review_your_latest_version_short()
       : (choiceOf(leftId())?.shortLabel ?? m.review_this_side());
   const rightShort = (): string => choiceOf(rightId())?.shortLabel ?? m.review_the_other_side();
   const leftLabel = (): string =>
     editorAsShared()
-      ? m.review_the_shared_project_latest()
+      ? m.review_your_latest_version()
       : (left()?.label ?? choiceOf(leftId())?.label ?? "");
   const rightLabel = (): string => right()?.label ?? choiceOf(rightId())?.label ?? "";
 
@@ -127,6 +122,23 @@ function createChoices(inputs: SidesInputs, state: SideState) {
   };
 
   const live = (): boolean => LIVE.has(leftId()) || LIVE.has(rightId());
+
+  /**
+   * Whether there is any reason to compare with the shared project, beside its
+   * row: what this device has to send and what is new there, or up to date.
+   */
+  const status = (id: string): string | undefined => {
+    if (id !== "shared" || inputs.route.pull() !== undefined) return undefined;
+    const reading = syncWatch.sync(inputs.shell.project()?.root)?.reading;
+    if (reading?.origin === undefined) return undefined;
+    const ahead = reading.ahead.length;
+    const behind = reading.behind.length;
+    if (ahead === 0 && behind === 0) return m.review_up_to_date();
+    const parts: string[] = [];
+    if (ahead > 0) parts.push(m.review_count_to_send({ count: ahead }));
+    if (behind > 0) parts.push(m.review_count_new_there({ count: behind }));
+    return parts.join(" · ");
+  };
 
   const waitingFor = (): string | undefined => {
     for (const id of [leftId(), rightId()]) {
@@ -151,6 +163,7 @@ function createChoices(inputs: SidesInputs, state: SideState) {
     target,
     live,
     waitingFor,
+    status,
   };
 }
 
@@ -175,13 +188,19 @@ function createPicking(
       inputs.decisions.startOver();
       return;
     }
-    if (side === "left") {
-      setLeftId(id);
-      setLeftPicked(undefined);
-    } else {
-      setRightId(id);
-      setRightPicked(undefined);
-    }
+    // A zip or a folder is chosen in the host's own dialog; Cancel there (or a
+    // failure) puts this side back as it was, not on an empty "zip" with nothing read.
+    const wasId = side === "left" ? leftId() : state.rightId();
+    const wasPicked = side === "left" ? leftPicked() : state.rightPicked();
+    const setId = side === "left" ? setLeftId : setRightId;
+    const setPicked = side === "left" ? setLeftPicked : setRightPicked;
+    const putBack = (): void => {
+      setId(wasId);
+      setPicked(wasPicked);
+      inputs.decisions.startOver();
+    };
+    setId(id);
+    setPicked(undefined);
     inputs.decisions.startOver();
     if (choice?.pick === undefined) return;
     setBusy(m.common_reading());
@@ -189,12 +208,12 @@ function createPicking(
       .pick()
       .then((source) => {
         setBusy("");
-        if (source === undefined) return;
-        if (side === "left") setLeftPicked(source);
-        else setRightPicked(source);
+        if (source === undefined) putBack();
+        else setPicked(source);
       })
       .catch((cause: unknown) => {
         setBusy("");
+        putBack();
         setNote(describe(cause));
       });
   };

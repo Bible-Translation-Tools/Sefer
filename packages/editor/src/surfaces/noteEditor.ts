@@ -76,6 +76,27 @@ const flashRow = (view: EditorView, at: number, tries = 12): void => {
   setTimeout(() => row.classList.remove("usfm-note-found"), FLASH_MS);
 };
 
+/**
+ * The caller a note row went back to: drawn as a widget, so found by position,
+ * and given the arrival tint a found note gets, or the reader lands on a
+ * paragraph with no idea which superscript it was.
+ */
+const flashCaller = (view: EditorView, at: number, tries = 12): void => {
+  const caller = [...view.dom.querySelectorAll<HTMLElement>(".usfm-caller")].find((element) => {
+    try {
+      return Math.abs(view.posAtDOM(element) - at) <= 1;
+    } catch {
+      return false;
+    }
+  });
+  if (caller === undefined) {
+    if (tries > 0) requestAnimationFrame(() => flashCaller(view, at, tries - 1));
+    return;
+  }
+  caller.classList.add("usfm-flash");
+  setTimeout(() => caller.classList.remove("usfm-flash"), FLASH_MS);
+};
+
 const spanOf = (view: EditorView, at: number): { from: number; to: number } | null => {
   const note = structureAt(view.state).notes.find((row) => row.from === at);
   if (note === undefined) return null;
@@ -236,6 +257,7 @@ setNoteToggler((view: EditorView, at: number, how: NoteGesture) => {
     view.dispatch({
       effects: [setEditing.of(null), EditorView.scrollIntoView(at, { y: "center" })],
     });
+    requestAnimationFrame(() => flashCaller(view, at));
     return;
   }
   const block = apparatusAt(view, at);

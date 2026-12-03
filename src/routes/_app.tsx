@@ -9,6 +9,7 @@ import { CommandPalette } from "#app/ui/CommandPalette";
 import { ImportDocumentDialog } from "#app/ui/import/ImportDocumentDialog";
 import { PageDoor, Resizable, Toaster, cx } from "#app/ui/primitives";
 import { BookNamesDialog } from "#app/ui/rules/BookNames";
+import { ChapterLabelsDialog } from "#app/ui/rules/ChapterLabels";
 import { AppBar } from "#app/ui/workspace/AppBar";
 import { BackToEditor } from "#app/ui/workspace/BackToEditor";
 import { VersionTabs } from "#app/ui/workspace/ChangesHistorySidebar";
@@ -81,7 +82,7 @@ function Workspace() {
           title: m.shell_keep_dragging_to_close_the(),
           detail: m.shell_release_to_keep_it_open(),
         }}
-        class={showing() ? undefined : rail() ? "shrink-0 [flex-basis:auto]!" : "hidden"}
+        class={showing() ? undefined : rail() ? "shrink-0! [flex-basis:auto]!" : "hidden"}
       >
         <div class={cx("flex h-full flex-col", !showing() && "bg-surface-canvas")}>
           <Show when={rail()}>
@@ -166,6 +167,14 @@ function Chrome() {
         {(ready) => (
           <Show when={ready().bookNamesOpen()}>
             <BookNamesDialog open onOpenChange={ready().setBookNamesOpen} />
+          </Show>
+        )}
+      </Show>
+      {/* Mounted only while open: each opening starts from the books as they are. */}
+      <Show when={shell()}>
+        {(ready) => (
+          <Show when={ready().chapterLabelsOpen()}>
+            <ChapterLabelsDialog open onOpenChange={ready().setChapterLabelsOpen} />
           </Show>
         )}
       </Show>

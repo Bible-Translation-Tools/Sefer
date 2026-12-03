@@ -64,7 +64,6 @@
   --editor-word-hover: var(--surface-secondary);
   --editor-note-hover: var(--surface-secondary);
   --editor-focus-bg: color-mix(in srgb, var(--brand-base) 10%, transparent);
-  --editor-focus-bar: var(--brand-base);
   /* The paired verse or block. Stronger than the arrival focus it started as,
      and its own tokens rather than a reuse: this is read ACROSS two panes at
      once, so it has to be findable at a glance in the one the reader is not
@@ -777,9 +776,10 @@
 .cm-mode-regular .usfm-caller-x {
   color: var(--editor-link-x);
 }
+/* The column's width, not a measure of its own: `--editor-measure` is in
+   `ch`, and in this 13px face 60ch is two thirds of the text above. */
 .cm-mode-regular .usfm-notes {
-  max-width: var(--editor-measure);
-  margin: 1.2em auto 2.2em;
+  margin: 1.2em 0 2.2em;
   padding-top: 0.7em;
   border-top: 1px solid var(--editor-rule);
   font: 400 13px/1.55 var(--font-ui);
@@ -1072,10 +1072,36 @@
   padding: 0.1em 0.2em;
 }
 .cm-mode-regular .usfm-note {
-  cursor: pointer;
+  cursor: text;
 }
 .cm-mode-regular .usfm-note:hover {
   background: var(--editor-note-hover);
+}
+/* The letter and reference go back up to the caller: they read as links. */
+.cm-mode-regular .usfm-note-mark,
+.cm-mode-regular .usfm-note-ref {
+  cursor: pointer;
+}
+.cm-mode-regular .usfm-note-mark:hover,
+.cm-mode-regular .usfm-note-ref:hover {
+  text-decoration: underline;
+}
+/* A pencil at the row's end on hover: the note's text is what a click edits.
+   Its slot is there on every row, empty until hover: a pencil that took
+   its width only on hover re-wrapped a long note under the pointer. */
+.cm-mode-regular .usfm-note:not(.usfm-note-editing)::after {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  margin-inline-start: auto;
+  background-color: transparent;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.cm-mode-regular .usfm-note:not(.usfm-note-editing):hover::after {
+  background-color: var(--editor-faint);
 }
 
 .cm-mode-regular .cm-gutters {
@@ -1089,7 +1115,6 @@
 
 .cm-mode-regular .usfm-focus {
   background: var(--editor-focus-bg);
-  box-shadow: inset 3px 0 0 var(--editor-focus-bar);
   border-radius: 3px;
 }
 /* A find hit inside the page. The app's highlight token, not the paper
@@ -2042,14 +2067,18 @@
    block. Standard is Zed's and GitHub's red and green; blue-orange is GitHub's
    protanopia-deuteranopia pair, for readers who cannot tell red from green.
    Blue is the brand there too, so a decided bar goes neutral, and a changed
-   bar goes gold so it is not read as a removed one. */
-:root {
+   bar goes gold so it is not read as a removed one. An element carrying the
+   attribute takes that palette whatever the root has: the command palette's
+   row draws both side by side (src/app/ui/primitives/CommandMenu.tsx). */
+:root,
+[data-diff-palette="standard"] {
   --diff-added: #16a34a;
   --diff-removed: #dc2626;
   --diff-modified: #d97706;
   --diff-decided: var(--brand-base);
 }
-:root[data-diff-palette="blue-orange"] {
+:root[data-diff-palette="blue-orange"],
+[data-diff-palette="blue-orange"] {
   --diff-added: #0969da;
   --diff-removed: #e16f24;
   --diff-modified: #bf8700;
@@ -2080,6 +2109,17 @@
    there to compare, but the brighter side is the result. */
 .cm-diff-unchosen {
   opacity: 0.45;
+}
+/* Shown, not a decision (against a suggestion, text published after it was
+   made): no tint, its words underlined quietly, as a settled change inline. */
+.cm-diff-quiet-word {
+  text-decoration-line: underline;
+  text-decoration-color: var(--on-surface-tertiary);
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+.cm-diff-control[data-quiet="true"] {
+  cursor: help;
 }
 /* Kept words are settled. Under a TAKE they stay marked: in
    an editable review, what differs there now is the reader's own fix. */
@@ -2349,7 +2389,9 @@
   text-decoration: wavy underline;
 }
 
-/* A row between lines that is not text: a chapter the book lacks. */
+/* A row between lines that is not text: a chapter the book lacks, or (as a
+   button, `cm-diff-fold`) chapters folded away, which open on a click. One
+   look for both, so the two read alike in the same text. */
 .cm-diff-note {
   margin-block: 1.5em;
   padding: 0.75em 1em;
@@ -2360,6 +2402,93 @@
   font-size: 0.8em;
   text-align: center;
   user-select: none;
+}
+.cm-diff-fold {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+}
+.cm-diff-fold:hover {
+  color: var(--on-surface-primary);
+}
+.cm-diff-fold:focus-visible {
+  outline: 2px solid var(--brand-base);
+  outline-offset: 2px;
+}
+.cm-diff-fold-show {
+  color: var(--brand-base);
+}
+
+/* Review's inline text (`BookDiff` with `inlineRemoved`, which puts
+   `cm-diff-inline` on its root): one text with the changes tracked where they
+   stand. Arriving words in the brand, underlined dotted; leaving words grey and
+   struck through; no washes, no bars beside the text, no outline round it (the
+   card it sits in is the edge); and Refine's page padding, not the diff's
+   12px 16px. The change the reader is on (`cm-diff-active`) is tinted, so the
+   eye finds it coming back from its card, and its underline goes solid. The
+   panes' classes put these above the diff's own colours and the
+   `data-diff-removed` setting. Two switches on an ancestor:
+   `data-diff-final` reads the text as it would end up (leaving words drop out,
+   arriving ones read as plain text), and `data-diff-band` washes every line of
+   the active change's verse. */
+.cm-diff-inline .cm-diff-pane {
+  border: 0;
+}
+.cm-diff-inline .cm-diff .cm-content {
+  padding: 3.5rem 3rem 30vh;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-bars {
+  display: none;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-added {
+  background-color: transparent;
+  color: var(--brand-base);
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-removed {
+  background-color: transparent;
+  color: var(--on-surface-tertiary);
+  text-decoration-line: line-through;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-added.cm-diff-active {
+  background-color: var(--surface-change-active);
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-removed.cm-diff-active {
+  background-color: var(--surface-change-active-removed);
+}
+.cm-diff-inline .cm-diff-pane .cm-diff-letters {
+  margin-inline-end: 0;
+}
+/* Weightless (`:where`), so any wash the line or the word already has wins:
+   the band, the settled underline and the ghost's gap only fill in. */
+:where([data-diff-band] .cm-diff-inline .cm-line:has(.cm-diff-active-verse)) {
+  background-color: var(--surface-change-active-verse);
+}
+:where(.cm-diff-inline .cm-diff-settled) {
+  text-decoration-line: underline;
+  text-decoration-color: var(--on-surface-tertiary);
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+:where(.cm-diff-inline .cm-diff-ghost) {
+  margin-inline-end: 0.25rem;
+  user-select: none;
+}
+[data-diff-final] .cm-diff-inline .cm-diff-pane .cm-diff-removed {
+  display: none;
+}
+[data-diff-final] .cm-diff-inline .cm-diff-pane .cm-diff-added {
+  color: inherit;
+  text-decoration-line: none;
+}
+[data-diff-final] .cm-diff-inline .cm-diff-pane .cm-diff-settled {
+  text-decoration-line: none;
 }
 
 /* The floating Find box: every match outlined in yellow, the one the reader

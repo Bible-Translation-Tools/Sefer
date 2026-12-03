@@ -264,11 +264,19 @@ export const editorBook = (plain: Book, options: EditorBookOptions): SeatedBook 
     });
   };
 
+  /**
+   * A write that is one Undo of its own, never merged with the edit before or
+   * after it: a project command, and a Review decision (`compare`), so two
+   * decisions made within the history's join window still undo one at a time.
+   */
+  const ownStep = (origin: Origin): boolean =>
+    origin.startsWith("project.") || origin === "compare";
+
   const specFor = (changes: readonly Change[], origin: Origin, trust: Trust, event?: string) => {
     const annotations = [
       originAnnotation.of(origin),
       ...(trust.trusted ? [trusted.of(trust.by), fromHost.of(true)] : []),
-      ...(origin.startsWith("project.") ? [isolateHistory.of("full" as const)] : []),
+      ...(ownStep(origin) ? [isolateHistory.of("full" as const)] : []),
     ];
     return {
       changes: changes.map((change) => ({

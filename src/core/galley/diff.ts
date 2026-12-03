@@ -223,9 +223,6 @@ const readText = (
   return baseline.length === 0 && current.length === 0 ? undefined : { baseline, current };
 };
 
-export const readingRuns = (runs: readonly TextRun[]): readonly TextRun[] =>
-  runs.filter((run) => run.what !== "markup");
-
 const readUnit = (
   value: unknown,
   baselineText: string,

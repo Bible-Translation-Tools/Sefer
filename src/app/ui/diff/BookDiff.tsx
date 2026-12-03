@@ -4,6 +4,7 @@ import {
   editorPolicy,
   mountCard,
   mountDiffView,
+  type DiffFold,
   type DiffPaint,
   type EditorBook,
   type EditorHandle,
@@ -27,6 +28,8 @@ export interface BookDiffApi {
   readonly middle: () => number | undefined;
   /** The unit under a screen point, in the current text: what a click landed in. */
   readonly unitAt: (point: { readonly x: number; readonly y: number }) => DecisionUnit | undefined;
+  /** Every changed word of the unit sits inside the current text's visible area: no need to show it. */
+  readonly shows: (unit: DecisionUnit) => boolean;
 }
 
 const spanOn = (side: Side, unit: DecisionUnit) =>
@@ -45,6 +48,18 @@ const unitAt = (
     found = unit;
   }
   return found;
+};
+
+/** Where a unit's changed words are in the current text, or the unit itself when none are marked there. */
+const changedSpan = (unit: DecisionUnit): { from: number; to: number } | undefined => {
+  let from = Number.POSITIVE_INFINITY;
+  let to = Number.NEGATIVE_INFINITY;
+  for (const run of unit.text?.current ?? []) {
+    if (run.kind === "unchanged") continue;
+    from = Math.min(from, run.from);
+    to = Math.max(to, run.to);
+  }
+  return from <= to ? { from, to } : unit.current;
 };
 
 export interface BookDiffProps {
@@ -80,10 +95,11 @@ export interface BookDiffProps {
   readonly incoming?: (unit: DecisionUnit) => boolean;
   /** Rows of their own between lines of the one text, e.g. chapters the book lacks. */
   readonly notes?: (text: string) => readonly { readonly at: number; readonly text: string }[];
-  /** Marks of the caller's own over the one text, beside the diff's: "copies differ here". */
-  readonly marks?: (
-    text: string,
-  ) => readonly { readonly from: number; readonly to: number; readonly class: string }[];
+  /**
+   * Stretches of the one text folded to a row each (chapters with no changes). Read
+   * reactively: what it reads (a setting, a fold opened) repaints the text.
+   */
+  readonly folds?: (text: string) => readonly DiffFold[];
 }
 
 interface Pane {
@@ -117,9 +133,7 @@ interface MountArgs {
   readonly settled: (unit: DecisionUnit) => boolean;
   readonly incoming: (unit: DecisionUnit) => boolean;
   readonly notes: (text: string) => readonly { readonly at: number; readonly text: string }[];
-  readonly marks: (
-    text: string,
-  ) => readonly { readonly from: number; readonly to: number; readonly class: string }[];
+  readonly folds: (text: string) => readonly DiffFold[];
 }
 
 const mountPanes = (args: MountArgs): { held: Mounted[]; release: () => void } => {
@@ -208,9 +222,10 @@ const mountPanes = (args: MountArgs): { held: Mounted[]; release: () => void } =
       }),
     );
   } else {
-    const current = add("unified", rightHost, sides.currentText, () => {
-      const text = live?.book.source().text ?? now().sides.currentText;
-      const paint = hunkPaint(
+    const current = add("unified", rightHost, sides.currentText, () => ({
+      notes: args.notes(live?.book.source().text ?? now().sides.currentText),
+      folds: args.folds(live?.book.source().text ?? now().sides.currentText),
+      ...hunkPaint(
         now().units,
         markup,
         controls(),
@@ -220,9 +235,8 @@ const mountPanes = (args: MountArgs): { held: Mounted[]; release: () => void } =
         args.active(),
         args.settled,
         args.incoming,
-      );
-      return { notes: args.notes(text), ...paint, marks: [...paint.marks, ...args.marks(text)] };
-    });
+      ),
+    }));
     follow("current", current);
   }
   painted();
@@ -279,10 +293,21 @@ export function BookDiff(props: BookDiffProps) {
           at,
         );
   };
+  const shows = (unit: DecisionUnit): boolean => {
+    const entry = mounts.find((held) => held.side !== "baseline");
+    const pane = untrack(right);
+    const span = changedSpan(unit);
+    if (entry === undefined || pane === undefined || span === undefined) return false;
+    const box = pane.getBoundingClientRect();
+    if (box.height === 0) return false;
+    const top = entry.mount.editor.offsetAt({ x: box.left + 1, y: box.top + 1 });
+    const bottom = entry.mount.editor.offsetAt({ x: box.right - 1, y: box.bottom - 1 });
+    return top !== undefined && bottom !== undefined && top <= span.from && span.to <= bottom;
+  };
   createEffect(
     () => props.ref,
     (give) => {
-      give?.({ showUnit, middle, unitAt: unitAtPoint });
+      give?.({ showUnit, middle, unitAt: unitAtPoint, shows });
     },
   );
 
@@ -335,7 +360,7 @@ export function BookDiff(props: BookDiffProps) {
         settled: (unit) => untrack(() => props.settled?.(unit) === true),
         incoming: (unit) => untrack(() => props.incoming?.(unit) === true),
         notes: (text) => untrack(() => props.notes?.(text) ?? []),
-        marks: (text) => untrack(() => props.marks?.(text) ?? []),
+        folds: (text) => untrack(() => props.folds?.(text) ?? []),
       });
       mounts = held;
       const first = untrack(() => props.initial);
@@ -355,9 +380,7 @@ export function BookDiff(props: BookDiffProps) {
       decided: props.units.map((unit) => props.controls?.decision(unit) ?? "-").join(","),
       active: props.activeUnit,
       settled: props.units.map((unit) => (props.settled?.(unit) === true ? "s" : "-")).join(""),
-      marks: (props.marks?.(props.sides.currentText) ?? [])
-        .map((mark) => `${mark.from}-${mark.to} ${mark.class}`)
-        .join(","),
+      folded: (props.folds?.(props.sides.currentText) ?? []).map((fold) => fold.key).join(","),
     }),
     ({ text }) => {
       for (const entry of mounts) {
@@ -374,6 +397,8 @@ export function BookDiff(props: BookDiffProps) {
     <div
       class={cx(
         props.split ? "grid min-h-0 grid-cols-2 gap-3" : "grid min-h-0 grid-cols-1",
+        // Inline's own look (editor.css, beside `.cm-diff-note`).
+        props.inlineRemoved === true && "cm-diff-inline",
         props.class,
       )}
       data-diff-book={props.sides.bookId}

@@ -22,7 +22,6 @@ import { editorWords } from "../editorWords";
 import { reportEdits } from "../editReports";
 import { textDirection } from "../language";
 import { useShell } from "../ProjectContext";
-import { queueBookNames } from "../recordVersion";
 import { shellKeys } from "../settings";
 import { allow, checkLabel, fineHere, flaggedText, turnOff } from "../suppressAnswers";
 import { FindBox } from "./find/FindBox";
@@ -30,7 +29,7 @@ import { findBox } from "./find/findState";
 import { LineMenu, type LineMenuAt } from "./LineMenu";
 import { sousSentenceNode } from "./panels/SousSentence";
 import { toasts } from "./primitives";
-import { ChapterLabelsDialog } from "./rules/ChapterLabels";
+import { takeOwnNames } from "./rules/BookNames";
 import { findingMessage } from "./rules/labelMessages";
 import { useAlignedGroup } from "./workspace/aligned";
 import { nameBlock } from "./workspace/blockNames";
@@ -94,10 +93,7 @@ function nameAnswers(shell: Shell, finding: Finding): CorpusAction[] {
       ? [
           {
             name: m.book_names_use_own({ short }),
-            run: () => {
-              queueBookNames(project.root, [finding.bookId]);
-              shell.report(m.book_names_queued({ count: 1 }));
-            },
+            run: () => takeOwnNames(shell, [finding.bookId]),
           },
         ]
       : []),
@@ -150,7 +146,10 @@ function watchCorpus(
           message: findingMessage(finding),
           actions: labelAnswers(shell, finding, openLabels),
         });
-    for (const finding of shell.services.projectAnalysis.bookNamesIn(book.id))
+    // The lines a book-names mark points at are shown only in USFM mode; elsewhere
+    // the mark would sit beside nothing (Will, 2026-12-02: hide it there).
+    const usfm = untrack(() => shell.mode()) === "usfm";
+    for (const finding of usfm ? shell.services.projectAnalysis.bookNamesIn(book.id) : [])
       if (!stale(finding, book))
         list.push({
           ...finding,
@@ -169,7 +168,7 @@ function watchCorpus(
     Stream.runForEach(shell.services.projectAnalysis.watch(), () => Effect.sync(corpus)),
   );
   const unsuppressing = shell.services.projectAnalysis.onSuppressions(corpus);
-  return { watching, unsuppressing };
+  return { watching, unsuppressing, refresh: corpus };
 }
 
 function watchSettings(shell: Shell, editor: BookEditorMount) {
@@ -227,10 +226,11 @@ export function BookEditor(props: BookEditorProps) {
   const [lineMenu, setLineMenu] = createSignal<LineMenuAt | undefined>(undefined, {
     name: "lineMenu",
   });
-  const [labelsOpen, setLabelsOpen] = createSignal(false, { name: "chapterLabelsOpen" });
   const [host, setHost] = createSignal<HTMLDivElement | undefined>(undefined, {
     name: "editorHost",
   });
+  /** Puts the corpus marks again; the mode decides whether book-names marks show. */
+  let refreshCorpus: (() => void) | undefined;
 
   createEffect(
     () => host(),
@@ -271,9 +271,10 @@ export function BookEditor(props: BookEditorProps) {
         shell.changed({ kind: "book.apply", books: [book.id] });
       });
 
-      const { watching, unsuppressing } = watchCorpus(shell, editor, book, () =>
-        setLabelsOpen(true),
+      const { watching, unsuppressing, refresh } = watchCorpus(shell, editor, book, () =>
+        shell.setChapterLabelsOpen(true),
       );
+      refreshCorpus = refresh;
 
       const { ghosting, pairing, shortcuts, indenting } = watchSettings(shell, editor);
 
@@ -293,7 +294,7 @@ export function BookEditor(props: BookEditorProps) {
       if (remembered !== undefined) editor.resume(remembered);
 
       // A chapter's title opens its labels, project-wide (ui/rules/ChapterLabels.tsx).
-      const untitle = editor.onChapterTitle(() => setLabelsOpen(true));
+      const untitle = editor.onChapterTitle(() => shell.setChapterLabelsOpen(true));
 
       setBound(editor);
 
@@ -302,6 +303,7 @@ export function BookEditor(props: BookEditorProps) {
       // Returned, not onCleanup: a Solid 2 effect's callback has no owner (NO_OWNER_CLEANUP).
       return () => {
         leave?.();
+        refreshCorpus = undefined;
         untitle();
         untyped();
         unwatch();
@@ -333,6 +335,7 @@ export function BookEditor(props: BookEditorProps) {
       else if (lines) editor.setPolicy(editorPolicy("regular", "line-by-line"));
       else editor.setPolicy(editorPolicy("regular"));
       editor.setChapter(chapter);
+      refreshCorpus?.();
     },
   );
 
@@ -394,10 +397,6 @@ export function BookEditor(props: BookEditorProps) {
       </Show>
       <Show when={bound() !== undefined && host() !== undefined && findBox.open()}>
         <FindBox editor={bound()!} book={props.book} host={host()!} />
-      </Show>
-      {/* Mounted only while open: each opening starts from the books as they are. */}
-      <Show when={labelsOpen()}>
-        <ChapterLabelsDialog open onOpenChange={setLabelsOpen} />
       </Show>
     </div>
   );

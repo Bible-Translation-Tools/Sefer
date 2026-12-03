@@ -169,13 +169,42 @@ export function ExcerptCard(props: ExcerptCardProps) {
     { name: "excerptMarks" },
   );
 
+  // The source side reads only the source book and where this card stands in
+  // it, so a keystroke in the translation (a new excerpt object, the same
+  // place) reuses it: resolving each card's verses in the source through the
+  // engine was a third of every keystroke in Findings (2026-12-02).
+  type PairedView = { readonly excerpt: Excerpt; readonly marks: readonly MarkedRange[] };
+  let pairedHeld:
+    | {
+        readonly key: string;
+        readonly book: BookText;
+        readonly hits: readonly Occurrence[];
+        readonly view: PairedView | undefined;
+      }
+    | undefined;
+  const sameHits = (a: readonly Occurrence[], b: readonly Occurrence[]): boolean =>
+    a === b || (a.length === 0 && b.length === 0);
   const pairedView = createMemo(
-    () => {
+    (): PairedView | undefined => {
       const paired = props.paired;
       if (paired?.kind !== "text") return undefined;
-      const excerpt = pairedExcerpt(paired.book, props.excerpt, paired.hits, false);
-      if (excerpt === undefined) return undefined;
-      return { excerpt, marks: marksOf(excerpt, paired.hits, undefined, undefined) };
+      const target = props.excerpt;
+      const key = JSON.stringify([target.address, target.shown, target.extent.chapter === true]);
+      const held = pairedHeld;
+      if (
+        held !== undefined &&
+        held.key === key &&
+        held.book === paired.book &&
+        sameHits(held.hits, paired.hits)
+      )
+        return held.view;
+      const excerpt = pairedExcerpt(paired.book, target, paired.hits, false);
+      const view =
+        excerpt === undefined
+          ? undefined
+          : { excerpt, marks: marksOf(excerpt, paired.hits, undefined, undefined) };
+      pairedHeld = { key, book: paired.book, hits: paired.hits, view };
+      return view;
     },
     { name: "excerptPaired" },
   );
@@ -408,7 +437,10 @@ export function ExcerptCard(props: ExcerptCardProps) {
       usfmSwitch.offer(props.excerpt, props.rowKey)
     );
   };
-  const notes = () => spec().notes?.(props.excerpt, props.rowKey, props.view);
+  // Once per card, not per read: it is read twice below, and each read built every line again.
+  const notes = createMemo(() => spec().notes?.(props.excerpt, props.rowKey), {
+    name: "excerptNotes",
+  });
 
   const usfmAction = (): CardAction[] =>
     offerUsfm()

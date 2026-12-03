@@ -11,17 +11,24 @@
 // embedded), full.vtt and chapters.vtt go to .verify/<runId>/, since they
 // are rebuilt from the clips at any time.
 //
+// A clip marked `server: "wacs"` runs on a second dev server built the way
+// `pnpm dev:wacs` builds it, against the local WACS (`pnpm wacs:up`), which
+// must already be running; the other clips never start it. Both kinds start
+// on the same page.
+//
 // --captions draws each caption on the page as well, for a copy to review or
 // send round. Those clips stay in .verify/<runId>/ and never replace the kept
 // ones, whose words must stay out of the picture to be translatable.
 
 import { execFileSync } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
 import { chromium } from "playwright";
 
+import { LOCAL_WACS, WEB_TRANSPORT_SPEC } from "../../src/core/remote/channels.ts";
 import { freePort, newRun, spawnVite, waitForReady } from "../verify/devServer.ts";
 import { clips } from "./clips.ts";
 import { type Cue, makeKit } from "./kit.ts";
@@ -60,6 +67,7 @@ const ffmpeg = (args: readonly string[]): void => {
 interface Kept {
   readonly name: string;
   readonly title: string;
+  readonly tryAt?: string;
   readonly commit: string;
   readonly recorded: string;
   readonly captions: readonly Cue[];
@@ -109,14 +117,40 @@ const main = async (): Promise<void> => {
   const kept = readManifest(manifestFile);
   const at = commit();
 
-  const port = await freePort();
-  const base = `http://localhost:${String(port)}`;
-  const server = spawnVite(root, port);
+  // One dev server per kind, started the first time a clip asks for it.
+  const servers = new Map<"fixture" | "wacs", { base: string; child: ChildProcess }>();
+  const serverFor = async (kind: "fixture" | "wacs"): Promise<string> => {
+    const running = servers.get(kind);
+    if (running !== undefined) return running.base;
+    if (kind === "wacs") {
+      const up = await fetch(`${LOCAL_WACS.contentHost}/api/v1/version`).catch(() => undefined);
+      if (up?.ok !== true)
+        throw new Error(`no local WACS at ${LOCAL_WACS.contentHost}; run pnpm wacs:up first`);
+    }
+    const port = await freePort();
+    const base = `http://localhost:${String(port)}`;
+    const child = spawnVite(
+      root,
+      port,
+      kind === "wacs"
+        ? {
+            ...process.env,
+            VITE_SEFER_CONTENT_HOST: LOCAL_WACS.contentHost,
+            VITE_SEFER_CATALOGUE_URL: LOCAL_WACS.catalogueUrl,
+            VITE_SEFER_WEB_TRANSPORT: WEB_TRANSPORT_SPEC,
+          }
+        : process.env,
+    );
+    servers.set(kind, { base, child });
+    await waitForReady(`${base}/dev/fixture`, child);
+    return base;
+  };
   const browser = await chromium.launch();
+  const failed: string[] = [];
 
   try {
-    await waitForReady(`${base}/dev/fixture`, server);
     for (const clip of chosen) {
+      const base = await serverFor(clip.server ?? "fixture");
       process.stderr.write(`recording ${clip.name}\n`);
       const context = await browser.newContext({
         viewport: VIEWPORT,
@@ -135,17 +169,26 @@ const main = async (): Promise<void> => {
       });
       const began = Date.now();
       const page = await context.newPage();
-      await page.goto(`${base}/projects?fixture=1`);
-      await page.getByRole("button", { name: "Open project" }).first().waitFor();
-      await clip.setup?.(page);
-      await page.waitForTimeout(SETTLE_MS);
-      const ready = Date.now();
+      let ready = began;
       const cues: Cue[] = [];
-      const { kit, finish } = makeKit(page, () => (Date.now() - ready) / 1000, cues, burn);
+      // A clip that fails keeps its last good recording; the rest go on, and
+      // the run exits non-zero naming it, with a screenshot of where it stopped.
       try {
+        await page.goto(`${base}/projects?fixture=1`);
+        await page.getByRole("button", { name: "Open project" }).first().waitFor();
+        await clip.setup?.(page);
+        await page.waitForTimeout(SETTLE_MS);
+        ready = Date.now();
+        const { kit, finish } = makeKit(page, () => (Date.now() - ready) / 1000, cues, burn);
         await clip.run(kit);
         await page.waitForTimeout(TAIL_MS);
         finish();
+      } catch (error) {
+        const shot = path.join(runDir, `${clip.name}-failed.png`);
+        await page.screenshot({ path: shot }).catch(() => undefined);
+        process.stderr.write(`FAILED ${clip.name}: ${String(error)}\n  ${shot}\n`);
+        failed.push(clip.name);
+        continue;
       } finally {
         await context.close();
       }
@@ -166,8 +209,10 @@ const main = async (): Promise<void> => {
         "yuv420p",
         "-r",
         "25",
+        // Fragmented, so /tutorial can join the clips into one video in the
+        // browser (Media Source Extensions take only fragmented MP4).
         "-movflags",
-        "+faststart",
+        "+frag_keyframe+empty_moov+default_base_moof",
         "-an",
         path.join(outDir, `${clip.name}.mp4`),
       ]);
@@ -182,14 +227,16 @@ const main = async (): Promise<void> => {
     }
   } finally {
     await browser.close();
-    if (server.exitCode === null) server.kill("SIGTERM");
+    for (const { child } of servers.values()) if (child.exitCode === null) child.kill("SIGTERM");
   }
 
   // The manifest keeps clips.ts's order and drops clips no longer listed.
   const present = clips.flatMap((clip) => {
     const entry = kept.get(clip.name);
     const file = path.join(outDir, `${clip.name}.mp4`);
-    return entry !== undefined && existsSync(file) ? [{ ...entry, title: clip.title, file }] : [];
+    return entry !== undefined && existsSync(file)
+      ? [{ ...entry, title: clip.title, tryAt: clip.tryAt, file }]
+      : [];
   });
   writeFileSync(
     manifestFile,
@@ -252,8 +299,9 @@ const main = async (): Promise<void> => {
     ),
   );
   process.stdout.write(
-    `${JSON.stringify({ runId, clipsDir: outDir, full, recorded: chosen.map((c) => c.name), stitched: chapters.map((c) => c.name) })}\n`,
+    `${JSON.stringify({ runId, clipsDir: outDir, full, recorded: chosen.map((c) => c.name).filter((name) => !failed.includes(name)), failed, stitched: chapters.map((c) => c.name) })}\n`,
   );
+  if (failed.length > 0) process.exitCode = 1;
 };
 
 if (import.meta.main) await main();

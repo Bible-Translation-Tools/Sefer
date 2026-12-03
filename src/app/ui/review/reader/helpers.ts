@@ -31,8 +31,8 @@ export const filterLabel = (filter: Filter): string => {
 export const labelOf = (label: string | ((bookId: BookId) => string), bookId: BookId): string =>
   typeof label === "string" ? label : label(bookId);
 
-export const toLayout = (value: string): Layout =>
-  value === "split" || value === "unified" ? value : "auto";
+/** A stored "split" (the forced side by side, gone) reads as side by side when there is room. */
+export const toLayout = (value: string): Layout => (value === "unified" ? "unified" : "auto");
 
 export const chapterOf = (unit: DecisionUnit): number => {
   const addr = unit.currentAddr ?? unit.baselineAddr;

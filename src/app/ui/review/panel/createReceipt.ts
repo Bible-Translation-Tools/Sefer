@@ -9,9 +9,10 @@ import type { Navigate, Shell } from "../../../ProjectContext";
 import type { Services } from "../../../services";
 import { reviewNeeded, suggestMyChanges } from "../../../suggestions";
 import { sendNow, type SendOutcome } from "../../../syncActions";
+import { askForSyncPopover } from "../../../syncPopover";
 import { syncWatch } from "../../../syncWatch";
 import { offerRefusalCopy, sendOutcomeCopy } from "../../cloud/copy";
-import { putOnline, suggestedName } from "../../cloud/PublishSection";
+import { suggestedName } from "../../cloud/PublishSection";
 import type { SaveForm } from "./createSaveForm";
 import type { Sides } from "./createSides";
 import { sendAction, type ReceiptAction, type ReceiptLine } from "./helpers";
@@ -62,33 +63,6 @@ function onlyHere(project: NonNullable<ReturnType<Shell["project"]>>): ReceiptLi
         detail: m.review_sign_in_to_wacs_to_keep(),
         action: "open",
       };
-}
-
-function publishHere(
-  services: Services,
-  project: NonNullable<ReturnType<Shell["project"]>>,
-  setSendLine: SetSendLine,
-): void {
-  const name = suggestedName(project);
-  setSendLine("sending");
-  void putOnline(services, project, name)
-    .then(() =>
-      setSendLine({
-        tone: "success",
-        title: m.review_online_as_name({ name }),
-        detail: m.review_it_is_in_your_wacs(),
-      }),
-    )
-    .catch((cause: unknown) =>
-      setSendLine({
-        tone: "error",
-        title: m.review_could_not_put_it_online(),
-        detail: m.cloud_your_work_is_safe_on({
-          description: describe(cause),
-        }),
-        action: "publish",
-      }),
-    );
 }
 
 function offerChanges(
@@ -158,8 +132,10 @@ function createReceiptAction(
       case "offer":
         offerChanges(services, project, setSendLine);
         return;
+      // The popover puts it online: its name can be changed there, and a taken name offers the link.
       case "publish":
-        publishHere(services, project, setSendLine);
+        closeRecord();
+        askForSyncPopover();
         return;
     }
   };

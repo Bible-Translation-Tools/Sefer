@@ -44,6 +44,11 @@ export function BookScope(props: BookScopeProps) {
     props.books.some((row) => testamentOf(row.id) === "ot") &&
     props.books.some((row) => testamentOf(row.id) === "nt");
   const off = (): boolean => props.disabled === true;
+  // With counts (Findings), most first, like every other pick-list there; without, in canon order.
+  const rows = (): readonly BookScopeRow[] =>
+    props.books.some((row) => row.count !== undefined)
+      ? [...props.books].sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+      : props.books;
 
   return (
     <div class="flex flex-wrap items-center gap-2">
@@ -71,10 +76,12 @@ export function BookScope(props: BookScopeProps) {
           summary={
             props.custom.length === 0
               ? m.common_none()
-              : m.common_kept_of_total({ kept: props.custom.length, total: props.books.length })
+              : props.custom.length >= props.books.length
+                ? m.findings_all()
+                : m.common_kept_of_total({ kept: props.custom.length, total: props.books.length })
           }
           narrowed={props.custom.length > 0}
-          items={props.books}
+          items={rows()}
           key={(row: BookScopeRow) => row.id}
           match={(row, query) =>
             `${row.id} ${row.name}`.toLowerCase().includes(query.toLowerCase())
@@ -88,7 +95,7 @@ export function BookScope(props: BookScopeProps) {
                 : ids().filter((id) => id === row.id || held.includes(id)),
             );
           }}
-          clear={{ label: m.common_no_books(), onClear: () => props.onCustom([]) }}
+          onSelectMany={(chosen) => props.onCustom(chosen.map((row) => row.id))}
         >
           {(row) => (
             <>

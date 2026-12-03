@@ -1,0 +1,115 @@
+---
+id: 0e9c7e36-faea-4b9c-af7b-c0fb853d4ffd
+title: "Inline review becomes the review, and it runs at Publish"
+kind: plan
+status: in-progress
+created: 2026-12-02
+updated: 2026-12-02
+tags: [review, save, sync]
+related: [98ec1e8b-5511-4907-ac74-d2d3b22a36ca, e439ac09-4946-4a8c-8607-4ebbf4a896a2]
+---
+
+Ruled by Will on a call on 2026-12-02, after he and the designer went through PR 20 (SEFER-78)
+that morning. The inline, in-the-buffer layout on `design/review-sefer-78` graduates out of
+`src/dev/review/InlineReview.tsx` and replaces the chapter-based whole-book review.
+
+## The lifecycle
+
+Three steps, two of them a person can see:
+
+| Step     | What a person sees | What happens                                                          |
+| -------- | ------------------ | --------------------------------------------------------------------- |
+| Autosave | "Saved"            | The file on disk holds the latest text (the 2026-11-18 plan).         |
+| Publish  | one action         | Review, then a commit ("publish locally"), then a push if it can.     |
+| Push     | part of Publish    | "Publish remote". Offline is fine: the commit stays, nothing is lost. |
+
+"Commit" stays git's word under the hood; Publish is the word a person sees. Review runs at
+Publish, because Publish is the step after which the text can leave the device. That holds even
+for a push to your own fork. A commit made while offline is pushed by the next Publish, and the
+next review covers only what changed since the last one.
+
+<Tradeoff
+  id="when"
+  chose="Review at Publish, which records the commit first"
+  cost="A commit can exist that has not left the device yet"
+>
+  Reviewing only at push was the alternative, with commits kept cheap. It lost because Sefer never
+  showed commit and push as two separate actions, and a setting can push automatically after a
+  commit, so the commit is the moment the text is likely to leave. Reviewing at Publish also makes
+  the commit intentional: no stream of autosave commits nobody reads that makes every clone heavier
+  (what BTT Writer consolidation would otherwise bring in).
+</Tradeoff>
+
+## The surface
+
+- One to one only. The pool of drafts is deferred (see the related item); its UI comes out of the
+  branch. It lives in commits `8895d410` to `202e792b` on `design/review-sefer-78`.
+- Decided cards stay where they are, in a static list you scroll. The fly-away into Completed
+  is removed; it was the `review.decided = fly` tweak in `InlineReview.tsx` (before this plan's
+  commits) if it is ever wanted back.
+- Clicking a card tints the active change; the active-verse wash is a setting, on by default.
+- Accept, reject and a custom edit stay as they are. The text you see is snapshotted when review
+  opens, which is how a custom edit is told apart.
+- A suggestion or a pull request opens in this same buffer, with no modal, as on the playground.
+- A side-by-side layout stays as an option; inline is the default.
+- Chapters with no changes fold to one locked line ("No changes in chapter 2") so the context
+  stays visible. Folding by chapter is enough; arbitrary verse ranges are not needed. Whether
+  they fold is a setting, so someone who wants to read the whole book through can.
+- The side-by-side's notices (your editor's other changes, an empty side, "Reading…") are left
+  out on purpose: the designer is paring the screen back. A suggestion still needs its author
+  and Decline somewhere, because declining is an action, not a notice.
+- A Next book button at the end of a book; moving on automatically can come later.
+
+## The work
+
+1. Developer review of the branch against the building blocks (primitives on ui-sdk, copy,
+   observability, the editor's folding and highlighting, Solid), fixes as their own commits.
+2. Take out the pool and the fly-away.
+3. Move the inline review out of `src/dev` into `src/app/ui/review`, make it the `/review`
+   default, and remove the chapter-based review it replaces. **Done 2026-12-02**: it is
+   `src/app/ui/review/InlineReview.tsx` and `inline/`, in every build; side by side is a setting
+   (`review.view`), the whole book only, its book picker the location strip's Book menu (a
+   stand-in for the designer to shape); the band is a setting (`review.band`). History and the
+   Writer migration keep the per-change cards. Follow-up: name the shared project's changes by
+   their commit authors, not "the shared project".
+4. Publish: review, then commit, then push; offline keeps the commit.
+5. Suggestions and pull requests open in it. **Done 2026-12-02**: `/review?pull=<n>` follows
+   `review.view` like every review, so it opens inline; Decline… sits beside Save and Cancel, and the
+   cards name the author. Found on the local WACS: the cards could not tell Bob's change from
+   Alice's (both read as "You", her own change not left out), in both layouts; that points at the
+   merge base with the suggestion's head not being read there. Not traced yet.
+6. Fold unchanged chapters; Next book. **Done 2026-12-02**: chapters with no changes fold to one
+   locked row per run ("Psalms 3 · No changes · Show chapter 3"), a setting (`review.fold`, on by
+   default); Next book was already there (a book done offers it at the end of its cards). The
+   playground's Psalms has a change in each of its three chapters, so it shows no fold as it stands.
+
+## A suggestion against a project that has moved on
+
+Ruled by Will on 2026-12-02, after asking what "mine" means when a suggestion was made against an
+older version. The comparison stays three-way (merge base, the editor's text, the suggestion's
+head); what changes is that the editor sees every difference, labelled by where it came from, and
+reaches the suggestion only from the latest version, in stages that say what they are:
+
+1. **Bring in the server's latest.** Opening a suggestion checks the shared project first (today
+   `fetchSuggestion` fetches only the suggestion's head and its base, so a device that is behind
+   shows the newer published text as differences). Nothing unpublished: fast-forward silently.
+   Otherwise the incoming review (latest save against the shared head) comes first, labelled as
+   the step before the suggestion, not as a separate errand.
+2. **Record your own unpublished work** as its own commit; its review is the Publish review. Git
+   will not merge over uncommitted changes either, and each commit then means one thing.
+3. **Review the suggestion** against that. Its changes are cards; a verse both sides changed asks;
+   text published after the suggestion was made is quiet, not a decision ("Published after this
+   suggestion was made", a tooltip saying the suggestion's author never saw it). Naming who
+   published it waits for the commit-authors follow-up.
+4. **Save** is the second commit: the merge, with the suggestion's head as a parent, then a push.
+
+Asking the suggestion's author to update their copy first is not required: the quiet label gives
+the editor the same safety without sending anyone back. Most of the time steps 1 and 2 show
+nothing and the review is one to one.
+
+The silent fast-forward is right because the editor had no text of their own to protect: what
+landed on master was reviewed by whoever published it, and where it disagrees with the suggestion
+it surfaces as a card. A future maybe (Will, 2026-12-02): suggestions could live on admin-maintained
+branches in the shared repository (`sefer/<user>`) instead of forks, which would only change where
+the suggestion's head is fetched from and that it is not closed; keep the review reading "a head and
+its base", not anything fork-specific.

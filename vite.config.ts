@@ -128,7 +128,18 @@ export default defineConfig(({ mode }) => {
       // `observe`: production builds run Solid's observe runtime, which keeps
       // component owner names and the diagnostics channels, so a `client.error`
       // from a release says which component threw. About 6 KB gzipped.
-      solid({ start: true, diagnostics: true, observe: true }),
+      //
+      // `performanceTracks` off unless asked for: under `pnpm dev` the plugin's
+      // default paints every recompute into the Chrome Performance panel with a
+      // `performance.measure` each, which was half of every keystroke in a
+      // findings excerpt (measured 2026-12-02). `SEFER_SOLID_TRACKS=1 pnpm dev`
+      // turns them back on for a Performance-panel session. Builds never have them.
+      solid({
+        start: true,
+        diagnostics: true,
+        observe: true,
+        performanceTracks: process.env.SEFER_SOLID_TRACKS === "1",
+      }),
     ],
     define: {
       __SEFER_BUILD__: JSON.stringify(buildIdentity(mode)),
@@ -169,6 +180,10 @@ export default defineConfig(({ mode }) => {
         // Imported only when the import dialog is given a file.
         "@wycliffeassociates/scripture-kitchen/docx",
       ],
+      // Pre-bundling @ui-sdk/core would give the app's own core imports one
+      // copy and @ui-sdk/solid's components another, and the components throw
+      // in development. Left out, both load the one core.
+      exclude: ["@ui-sdk/core"],
     },
     test: {
       projects: [

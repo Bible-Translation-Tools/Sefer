@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/solid-router";
+import Info from "lucide-solid/icons/info";
 import { Show, createEffect, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -79,7 +80,8 @@ function DeclineForm(props: {
   );
 }
 
-export function SuggestionLine(props: { readonly number: number }) {
+/** A suggestion's details, and Decline with its note: one for both layouts. */
+function createSuggestion(number: () => number) {
   const shell = useShell();
   const navigate = useNavigate();
   const [declining, setDeclining] = createSignal(false, { name: "reviewDeclining" });
@@ -93,7 +95,7 @@ export function SuggestionLine(props: { readonly number: number }) {
   createEffect(
     () => ({
       project: shell.project(),
-      number: props.number,
+      number: number(),
       standIn: __SEFER_DESIGN__ ? designStandIn().suggestion : undefined,
     }),
     ({ project, number }) => {
@@ -101,6 +103,21 @@ export function SuggestionLine(props: { readonly number: number }) {
       void suggestionDetails(shell.services, project, number).then(setDetails);
     },
   );
+  const form = (held: SuggestionDetails) => (
+    <DeclineForm
+      held={held}
+      note={note}
+      setNote={setNote}
+      busy={busy}
+      onSubmit={(event) => decline(held, event)}
+      onCancel={() => setDeclining(false)}
+    />
+  );
+  return { details, declining, setDeclining, form };
+}
+
+export function SuggestionLine(props: { readonly number: number }) {
+  const { details, declining, setDeclining, form } = createSuggestion(() => props.number);
   return (
     <Show when={details()}>
       {(held) => (
@@ -120,18 +137,75 @@ export function SuggestionLine(props: { readonly number: number }) {
               </Button>
             </Show>
           </div>
-          <Show when={declining()}>
-            <DeclineForm
-              held={held()}
-              note={note}
-              setNote={setNote}
-              busy={busy}
-              onSubmit={(event) => decline(held(), event)}
-              onCancel={() => setDeclining(false)}
-            />
-          </Show>
+          <Show when={declining()}>{form(held())}</Show>
         </div>
       )}
     </Show>
+  );
+}
+
+/**
+ * The inline layout's Decline, beside Save and Cancel: no line of its own,
+ * since the cards already name the suggestion's author. Pressed, its note box
+ * takes the toolbar's next row.
+ */
+export function SuggestionDecline(props: { readonly number: number }) {
+  const { details, declining, setDeclining, form } = createSuggestion(() => props.number);
+  return (
+    <Show when={details()?.suggestion.state === "open" ? details() : undefined}>
+      {(held) => (
+        <Show
+          when={declining()}
+          fallback={
+            <Button
+              size="md"
+              variant="tertiary"
+              data-review-decline={props.number}
+              onClick={() => setDeclining(true)}
+            >
+              {m.review_decline()}
+            </Button>
+          }
+        >
+          <div class="w-full" data-review-decline-form={props.number}>
+            {form(held())}
+          </div>
+        </Show>
+      )}
+    </Show>
+  );
+}
+
+/**
+ * The incoming review that comes before a suggestion (`?before=<n>`): says why it is here and
+ * where Save goes next, naming the suggestion's author once it is read.
+ */
+export function BeforeSuggestion(props: { readonly number: number }) {
+  const shell = useShell();
+  const [author, setAuthor] = createSignal<string | undefined>(undefined, {
+    name: "reviewBeforeAuthor",
+  });
+  createEffect(
+    () => ({ project: shell.project(), number: props.number }),
+    ({ project, number }) => {
+      if (project === undefined) return;
+      void suggestionDetails(shell.services, project, number).then((held) =>
+        setAuthor(held?.suggestion.author),
+      );
+    },
+  );
+  return (
+    <div
+      class="flex items-start gap-3 rounded-xl border border-brand bg-brand-light px-4 py-3 text-small text-on-surface-primary"
+      role="note"
+      data-review-before-suggestion
+    >
+      <Info size={20} aria-hidden="true" class="mt-0.5 shrink-0 text-brand" />
+      <p>
+        {author() === undefined
+          ? m.review_before_the_suggested_changes()
+          : m.review_before_author_suggested({ author: author() ?? "" })}
+      </p>
+    </div>
   );
 }

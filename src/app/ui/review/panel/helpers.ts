@@ -11,6 +11,7 @@ import type { Services } from "../../../services";
 import type { SendOutcome, settleWithShared } from "../../../syncActions";
 import { writerWatch } from "../../../writerWatch";
 import { combineRefusal, combineTrouble, receiveRefusal } from "../../cloud/copy";
+import type { Origin } from "../../diff";
 import type { ReviewBook } from "../ReviewReader";
 
 export const TYPING_PAUSE_MS = 400;
@@ -62,23 +63,38 @@ export const sendAction = (
 export interface ChangedSides {
   readonly here: ReadonlySet<string>;
   readonly there: ReadonlySet<string>;
+  /**
+   * Against a suggestion: what the editor holds that its last recorded version does not, its own
+   * unpublished work. What `here` holds beyond it was published after the suggestion was made.
+   */
+  readonly yours?: ReadonlySet<string>;
 }
 
+/**
+ * Where a passage's difference came from, against the common version. Against a suggestion,
+ * "here" is told apart: the editor's own unpublished work (`yours`), or text published after the
+ * suggestion was made (`published`), which its author never saw and is not a decision.
+ */
 export const originAmong = (
   sides: ChangedSides | undefined,
   units: readonly DecisionUnit[],
-): "there" | "here" | "both" | undefined => {
+): Origin | undefined => {
   if (sides === undefined) return undefined;
   let here = false;
   let there = false;
+  let yours = false;
   for (const unit of units)
     for (const sid of [unit.currentAddr?.sid, unit.baselineAddr?.sid]) {
       if (sid === undefined) continue;
+      if (sides.yours?.has(sid) === true) yours = true;
       if (sides.here.has(sid)) here = true;
       if (sides.there.has(sid)) there = true;
     }
-  if (here && there) return "both";
-  if (here) return "here";
+  if ((here || yours) && there) return "both";
+  if (sides.yours === undefined) {
+    if (here) return "here";
+  } else if (yours) return "yours";
+  else if (here) return "published";
   if (there) return "there";
   return undefined;
 };
@@ -88,6 +104,8 @@ export const changedSinceOf = (
   baseTexts: ReadonlyMap<BookId, { readonly text: string }>,
   editorOnLeft: boolean,
   books: readonly ReviewBook[],
+  /** Against a suggestion: the last recorded version's texts, to tell the editor's own work apart. */
+  headTexts?: ReadonlyMap<BookId, { readonly text: string }>,
 ): ReadonlyMap<BookId, ChangedSides> => {
   const out = new Map<BookId, ChangedSides>();
   const diff: Diff = (before, after) => {
@@ -97,17 +115,35 @@ export const changedSinceOf = (
   for (const book of books) {
     const ancestor = baseTexts.get(book.bookId)?.text;
     if (ancestor === undefined) continue;
+    const editor = editorOnLeft ? book.currentText : book.baselineText;
     const facts = bookFacts(
       {
         bookId: book.bookId,
         path: "",
         base: ancestor,
-        mine: editorOnLeft ? book.currentText : book.baselineText,
+        mine: editor,
         theirs: editorOnLeft ? book.baselineText : book.currentText,
       },
       diff,
     );
-    out.set(book.bookId, { here: new Set(facts.mine.refs), there: new Set(facts.theirs.refs) });
+    const here = new Set(facts.mine.refs);
+    const there = new Set(facts.theirs.refs);
+    if (headTexts === undefined) {
+      out.set(book.bookId, { here, there });
+      continue;
+    }
+    const head = headTexts.get(book.bookId)?.text;
+    // A book the last version lacks is the editor's own, all of it.
+    const yours =
+      head === undefined
+        ? here
+        : new Set(
+            bookFacts(
+              { bookId: book.bookId, path: "", base: head, mine: editor, theirs: head },
+              diff,
+            ).mine.refs,
+          );
+    out.set(book.bookId, { here, there, yours });
   }
   return out;
 };

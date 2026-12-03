@@ -4,16 +4,16 @@ import CircleAlert from "lucide-solid/icons/circle-alert";
 import Save from "lucide-solid/icons/save";
 import Wifi from "lucide-solid/icons/wifi";
 import WifiOff from "lucide-solid/icons/wifi-off";
-import { createEffect, createSignal, onCleanup } from "solid-js";
+import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 
 import type { ExternalChange } from "#core/project/project";
 
-import { findCommand, runCommand } from "../../commands";
+import { runCommand } from "../../commands";
 import { chooseWorkOffline } from "../../network";
 import { m } from "../../paraglide/messages";
 import { useShell, type Shell } from "../../ProjectContext";
+import { syncPopoverAsked } from "../../syncPopover";
 import { syncStatus } from "../../syncStatus";
-import { syncWatch } from "../../syncWatch";
 import { Button, Popover, SegmentedControl, Tooltip, cx, toasts } from "../primitives";
 import { bookName } from "./books";
 
@@ -47,7 +47,7 @@ const offerConflict = (shell: Shell, change: ExternalChange): void => {
  * The app bar's Save changes button, in the save model's own terms: "Saving
  * changes…" while autosave has an edit waiting, "Save" (with a warning) when a
  * write failed. Pressing it writes what autosave is holding, as Mod-S, and
- * opens nothing: Review and Upload are buttons of their own beside it.
+ * opens nothing: Review and publish is in the ☰ menu.
  */
 export function SaveButton() {
   const shell = useShell();
@@ -73,7 +73,7 @@ export function SaveButton() {
   };
   const label = (): string => {
     if (failed()) return m.status_save();
-    return saving() || pressed() ? m.status_saving() : m.menu_save_changes();
+    return saving() || pressed() ? m.status_saving() : m.app_bar_save_changes();
   };
   const explained = (): string => {
     if (failed()) return m.status_backup_failed_body();
@@ -119,21 +119,6 @@ export function SaveButton() {
   );
 }
 
-/**
- * Why Upload is greyed out in the ☰ menu, or undefined when it can run: it
- * waits until every change is kept as a version (nothing edited since) and
- * there is a version WACS lacks.
- */
-export const uploadBlocker = (shell: Shell): string | undefined => {
-  const held = syncWatch.sync(shell.project()?.root)?.reading;
-  if (held === undefined || findCommand("remote.push")?.available() !== true)
-    return m.app_bar_upload_sign_in();
-  if (held.uncommitted > 0) return m.app_bar_upload_review_first();
-  if (held.localHead === undefined || (held.origin !== undefined && held.ahead.length === 0))
-    return m.app_bar_upload_nothing();
-  return undefined;
-};
-
 type Connection = "online" | "offline";
 
 /**
@@ -150,6 +135,19 @@ export function NetworkChip(props: {
 }) {
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "networkOpen" });
+  // The menu's Review and publish, when the popover holds the next step (put the
+  // project online, see what came in). Only a request made after this pill
+  // mounted: an old one must not reopen it on every route that remounts the bar.
+  const askedBefore = untrack(syncPopoverAsked);
+  createEffect(syncPopoverAsked, (count) => {
+    if (count === askedBefore) return;
+    // After the menu has closed and put focus back on its button, which would
+    // otherwise count as a press outside the popover and close it again.
+    setTimeout(() => {
+      setOpen(true);
+      props.onOpenChange(true);
+    }, 0);
+  });
 
   const connected = (): boolean => syncStatus.online();
   const warned = (): boolean => props.warning !== undefined && !syncStatus.workOffline();

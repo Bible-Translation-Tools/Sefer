@@ -138,23 +138,34 @@ function createStep(options: CursorOptions, refs: CursorRefs, signals: CursorSig
     done();
   };
 
+  registerChangeSteps(step);
+  return step;
+}
+
+/**
+ * Next and previous change, `Alt-F5` / `Alt-Shift-F5` (VS Code's own), for
+ * whichever review layout is mounted: each says what a step is. Released with
+ * the owner.
+ */
+export function registerChangeSteps(step: (delta: 1 | -1) => void): void {
   const releaseNext = registerCommand({
     id: "review.change.next",
     title: m.review_next_change,
     keys: "Alt-F5",
+    palette: false,
     run: () => step(1),
   });
   const releasePrevious = registerCommand({
     id: "review.change.previous",
     title: m.review_previous_change,
     keys: "Alt-Shift-F5",
+    palette: false,
     run: () => step(-1),
   });
   onCleanup(() => {
     releaseNext();
     releasePrevious();
   });
-  return step;
 }
 
 function createPlacing(options: CursorOptions, refs: CursorRefs, signals: CursorSignals) {

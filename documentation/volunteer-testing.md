@@ -235,7 +235,7 @@ Check each of these shows as formatted text, with no backslash markers in the no
 - [ ] Search the source text, and see the matching verse beside yours
 - [ ] Expect…: give the word your text should use where the source has another; Sefer lists the verses with it and without it
 - [ ] Type a replacement: each result card offers Replace, which changes one match per click (a verse with two matches needs two clicks); nothing changes until you click it
-  - [ ] Undo after a Replace
+  - [ ] Undo on the "Replaced one match" message puts the old words back
 
 ## Source texts and Translation Notes (REQ-09, REQ-26)
 
@@ -308,7 +308,7 @@ Make each of these mistakes in a copy of a project and check that Sefer points i
 - [ ] Desktop: with no network at all, everything except fetching from the internet works: start Sefer, open, edit, save, record a version, search, proofread, key terms, import from a zip or folder, export
 - [ ] A project that is only on this device says "Saved on this device only" (REQ-22)
 - [ ] Publish a project that is only on this device to WACS
-- [ ] Review and upload sends your recorded versions to WACS (REQ-20)
+- [ ] Menu → Review and publish sends your recorded versions to WACS (REQ-20)
   - [ ] The repository on WACS has the change
 - [ ] The cloud shows whether your latest work is on this device only, on WACS, or both (REQ-22)
 - [ ] Check for changes picks up a change a teammate uploaded; Receive updates brings it in

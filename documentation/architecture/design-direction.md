@@ -5,7 +5,7 @@ Working notes for the Tailwind rebuild. Source of truth for look is the designer
 ## Stack decisions
 
 - Tailwind v4 via `@tailwindcss/vite`. The semantic tokens in `src/app/ui/tokens.css` become the `@theme` source (`--color-surface-primary` → `bg-surface-primary`). Components use semantic utilities only, never ramps. Dark stays a token swap under `[data-theme="dark"]` and `prefers-color-scheme`.
-- Solid 2 RC. Component library: **corvu-next** (`@corvu-next/resizable`, `@corvu-next/dialog`, `@corvu-next/popover`, `@corvu-next/tooltip`) but ONLY behind our own wrappers in `src/app/ui/primitives/`. Nothing outside `primitives/` imports corvu. The library is thin and will likely be swapped; the wrappers are the seam.
+- Solid 2 RC. Component library: **ui-sdk** (`@ui-sdk/solid`; corvu-next until 2026-12) but ONLY behind our own wrappers in `src/app/ui/primitives/`. Nothing outside `primitives/` imports it; the wrappers are the seam.
 - Icons: `lucide-solid`.
 - Reusable primitives, co-located utility classes, a tiny variant helper (`cx`/`variants` in `primitives/cx.ts`). No CSS-in-JS. `packages/editor/src/editor.css` stays a hand-written CodeMirror theme but consumes the same tokens.
 - Light-first. Both themes must read.
@@ -15,7 +15,7 @@ Working notes for the Tailwind rebuild. Source of truth for look is the designer
 
 Page ground is a cool light gray (`surface-secondary`). Content sits in white cards with 12–16px radii and a very soft shadow.
 
-Left: a **project sidebar**, white, resizable (corvu Resizable), collapsible to an **icon rail**.
+Left: a **project sidebar**, white, resizable (our `Resizable`), collapsible to an **icon rail**.
 
 - Header card: project name in bold ("Shila"), language id beneath in muted ("bem-x-shila"), chevron → opens the project switcher / Find Project.
 - Search field "Search 'Luke 1'…" (navigation dropdown mockup) that jumps to a book/chapter.

@@ -6,10 +6,10 @@ import { m } from "#app/paraglide/messages";
 import { collaboration } from "../../../collaboration";
 import { describe } from "../../../describe";
 import type { Navigate, Shell } from "../../../ProjectContext";
-import { recordVersion } from "../../../recordVersion";
+import { recordOwnWork, recordVersion } from "../../../recordVersion";
 import type { Services } from "../../../services";
 import { acceptSuggestion, declineSuggestion } from "../../../suggestions";
-import { sendAfterSave, sendNow, settleWithShared } from "../../../syncActions";
+import { keepAfterSave, sendNow, settleWithShared } from "../../../syncActions";
 import { setAuthorName } from "../../../syncSettings";
 import { forgetWriterWork, takeWriterWork, writerWatch } from "../../../writerWatch";
 import { combineTrouble } from "../../cloud/copy";
@@ -78,9 +78,13 @@ function declineFromDialog(inputs: RecordActionInputs, declineNote: () => string
 function settleOptions(
   inputs: RecordActionInputs,
   copyReview: boolean,
-): { theirs?: ReturnType<RecordActionInputs["route"]["theirsRef"]>; sendTo?: "origin" } {
+): {
+  theirs?: ReturnType<RecordActionInputs["route"]["theirsRef"]>;
+  sendTo?: "origin";
+  merge?: true;
+} {
   const { pull, theirsRef } = inputs.route;
-  if (pull() !== undefined) return { theirs: theirsRef(), sendTo: "origin" };
+  if (pull() !== undefined) return { theirs: theirsRef(), sendTo: "origin", merge: true };
   return copyReview ? { theirs: theirsRef() } : {};
 }
 
@@ -205,6 +209,46 @@ function reportSettled(
   }
 }
 
+/**
+ * Against a suggestion, Save's first commit: the editor's unpublished work as its own version,
+ * before the merge (review.md, "Two commits, each meaning one thing"). Answers whether the merge
+ * may go on.
+ */
+async function ownWorkFirst(inputs: RecordActionInputs, settling: Settling): Promise<boolean> {
+  const theirs = inputs.route.theirsRef();
+  if (inputs.route.pull() === undefined || theirs === undefined) return true;
+  const outcome = await recordOwnWork(
+    inputs.services,
+    settling.project,
+    theirs,
+    m.review_my_work_before_the_suggestion(),
+    settling.by,
+  );
+  switch (outcome.kind) {
+    case "nothing":
+      return true;
+    case "recorded":
+      inputs.shell.noteWritten(outcome.books, true);
+      inputs.sides.version.refresh();
+      return true;
+    case "not-written":
+      inputs.receipt.setRecordedLine({
+        tone: "error",
+        title: m.review_could_not_write_to_disk(),
+        detail: describe(outcome.error),
+      });
+      return false;
+    case "not-recorded":
+      inputs.shell.noteWritten(outcome.books, false);
+      inputs.receipt.setRecordedLine({
+        tone: "error",
+        title: m.review_could_not_record_this_version(),
+        detail: describe(outcome.error),
+      });
+      return false;
+  }
+}
+
 async function recordAgainstShared(inputs: RecordActionInputs, settling: Settling): Promise<void> {
   const { services } = inputs;
   const { reviewBooks, preset } = inputs.units;
@@ -218,6 +262,7 @@ async function recordAgainstShared(inputs: RecordActionInputs, settling: Settlin
     );
     if (taking.length > 0) inputs.writes.writeNow(book.bookId, taking, "baseline");
   }
+  if (!(await ownWorkFirst(inputs, settling))) return;
   const settled = new Set(reviewBooks().map((book) => book.bookId));
   const outcome = await settleWithShared(
     services,
@@ -229,7 +274,15 @@ async function recordAgainstShared(inputs: RecordActionInputs, settling: Settlin
   );
   const accepted = untrack(inputs.form.closeOnSave) ? inputs.route.pull() : undefined;
   reportSettled(inputs, settling, outcome, markTakenFor(inputs, settling, accepted));
+  // The step before a suggestion, saved: Done goes on to the suggestion itself.
+  if (inputs.route.before() !== undefined && caughtUpBy(outcome)) inputs.form.setCaughtUp(true);
 }
+
+/** The settle brought the shared project's latest version in: the next step can start from it. */
+const caughtUpBy = (outcome: SettleOutcome): boolean =>
+  outcome.kind === "combined" ||
+  (outcome.kind === "received" &&
+    (outcome.recorded.kind === "recorded" || outcome.recorded.kind === "nothing"));
 
 function reportRecorded(
   inputs: RecordActionInputs,
@@ -267,10 +320,9 @@ function reportRecorded(
       });
       inputs.form.setMessage("");
       inputs.sides.version.refresh();
+      // The dialog's switch decides, not the route: it starts from "Send my changes on save".
       follow(
-        inputs.route.upload()
-          ? sendNow(services, project, "save")
-          : sendAfterSave(services, project),
+        inputs.form.sends() ? sendNow(services, project, "save") : keepAfterSave(services, project),
       );
       break;
   }

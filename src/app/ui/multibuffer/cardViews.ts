@@ -21,6 +21,24 @@ export const createCardViews = <Drawn>(name: string): CardViews<Drawn> => {
     name: `${name}Views`,
   });
 
+  // One signal per card, so a card reads only its own view: with the one map above as the read,
+  // a "Why?" on one card re-ran every mounted card's header and rebuilt its finding lines.
+  interface Cell {
+    readonly get: () => CardView;
+    readonly set: (next: CardView) => void;
+  }
+  const cells = new Map<string, Cell>();
+  const cell = (key: string): Cell => {
+    const held = cells.get(key);
+    if (held !== undefined) return held;
+    const [read, write] = createSignal<CardView>(untrack(views).get(key) ?? CARD_VIEW, {
+      name: `${name}View`,
+    });
+    const made: Cell = { get: () => read(), set: (next) => write(() => next) };
+    cells.set(key, made);
+    return made;
+  };
+
   const extents = createMemo<ReadonlyMap<string, Extent>>(
     () => {
       const out = new Map<string, Extent>();
@@ -37,13 +55,12 @@ export const createCardViews = <Drawn>(name: string): CardViews<Drawn> => {
   let held: { readonly key: string; readonly drawn: Drawn } | undefined;
 
   return {
-    view: (key) => views().get(key) ?? CARD_VIEW,
-    send: (key, event) =>
-      setViews((was) => {
-        const next = new Map(was);
-        next.set(key, reduce(was.get(key) ?? CARD_VIEW, event));
-        return next;
-      }),
+    view: (key) => cell(key).get(),
+    send: (key, event) => {
+      const next = reduce(untrack(views).get(key) ?? CARD_VIEW, event);
+      cell(key).set(next);
+      setViews((was) => new Map(was).set(key, next));
+    },
     extents,
     extentOf: (key) => untrack(extents).get(key),
     drawn: {

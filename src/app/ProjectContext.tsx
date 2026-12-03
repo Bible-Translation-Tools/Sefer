@@ -49,6 +49,7 @@ import { createUpdateCheck } from "./shell/updateCheck";
 import type { ShellEvent } from "./shellEvent";
 import { makeShellStores, type BackupStatus, type SaveState } from "./shellStores";
 import { makeSuppressionStore } from "./suppressions";
+import { createAccount } from "./ui/cloud/account";
 
 export type { SaveState } from "./shellStores";
 
@@ -138,6 +139,9 @@ export interface Shell {
   readonly setImportOpen: (open: boolean) => void;
   readonly bookNamesOpen: Accessor<boolean>;
   readonly setBookNamesOpen: (open: boolean) => void;
+  /** The chapter labels dialog (ui/rules/ChapterLabels.tsx): a chapter's title and the palette open it. */
+  readonly chapterLabelsOpen: Accessor<boolean>;
+  readonly setChapterLabelsOpen: (open: boolean) => void;
 
   readonly findingCounts: Accessor<{ readonly errors: number; readonly warnings: number }>;
 
@@ -162,6 +166,9 @@ export interface Shell {
   /** The projects page: the loaded projects' share of the row, beside the WACS table. */
   readonly projectsWidth: Accessor<number>;
   readonly setProjectsWidth: (fraction: number) => void;
+  /** Review's change cards' share of the row; see `reviewCardsWidth` in settings. */
+  readonly reviewCardsWidth: Accessor<number>;
+  readonly setReviewCardsWidth: (fraction: number) => void;
   /** Refine's language panels split in two, or joined; see `referenceSplit` in settings. */
   readonly referenceSplit: Accessor<boolean>;
   readonly setReferenceSplit: (split: boolean) => void;
@@ -246,6 +253,9 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
   const [paletteOpen, setPaletteOpen] = createSignal(false, { name: "paletteOpen" });
   const [importOpen, setImportOpen] = createSignal(false, { name: "importOpen" });
   const [bookNamesOpen, setBookNamesOpen] = createSignal(false, { name: "bookNamesOpen" });
+  const [chapterLabelsOpen, setChapterLabelsOpen] = createSignal(false, {
+    name: "chapterLabelsOpen",
+  });
   const [cursor, setCursor] = createSignal(0, { name: "findingCursor" });
   const [reveal, setReveal] = createSignal<Reveal | undefined>(undefined, { name: "reveal" });
 
@@ -419,6 +429,10 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setBookNamesOpen: (open) => {
       setBookNamesOpen(open);
     },
+    chapterLabelsOpen,
+    setChapterLabelsOpen: (open) => {
+      setChapterLabelsOpen(open);
+    },
     findingCounts,
     summaryOf,
     bookCensus,
@@ -445,6 +459,8 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setReferenceWidth: layout.setReferenceWidth,
     projectsWidth: layout.projectsWidth,
     setProjectsWidth: layout.setProjectsWidth,
+    reviewCardsWidth: layout.reviewCardsWidth,
+    setReviewCardsWidth: layout.setReviewCardsWidth,
   };
 
   const bridge: ShellBridge = {
@@ -465,6 +481,12 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setPaletteOpen: shell.setPaletteOpen,
     setImportOpen: shell.setImportOpen,
     setBookNamesOpen: shell.setBookNamesOpen,
+    setChapterLabelsOpen: shell.setChapterLabelsOpen,
+    // After the palette has closed, so its dismissal does not close the popover too.
+    openAccount: () => {
+      setTimeout(() => createAccount(shell).setPanelOpen(true));
+    },
+    setChapterScope: shell.setChapterScope,
     sidebarOpen: shell.sidebarOpen,
     setSidebarOpen: shell.setSidebarOpen,
     aim,

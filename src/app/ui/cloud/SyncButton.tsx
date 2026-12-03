@@ -75,6 +75,16 @@ const createSyncPopover = (shell: Shell, quick: QuickSync, account: Account) => 
     },
   );
 
+  const openChanged = (next: boolean): void => {
+    setOpen(next);
+    const project = shell.project();
+    if (next && project !== undefined) {
+      void syncWatch.refresh(services, project).catch(() => undefined);
+      if (collaboration.facts(project.root) === undefined)
+        void collaboration.refresh(services, project);
+    }
+  };
+
   return {
     open,
     setOpen,
@@ -85,15 +95,7 @@ const createSyncPopover = (shell: Shell, quick: QuickSync, account: Account) => 
       const root = shell.project()?.root;
       return root === undefined ? undefined : syncWatch.fetchedAt(root);
     },
-    openChanged: (next: boolean): void => {
-      setOpen(next);
-      const project = shell.project();
-      if (next && project !== undefined) {
-        void syncWatch.refresh(services, project).catch(() => undefined);
-        if (collaboration.facts(project.root) === undefined)
-          void collaboration.refresh(services, project);
-      }
-    },
+    openChanged,
     run: (action: QuickAction): void => {
       if (
         action === "see" ||
@@ -629,7 +631,7 @@ const WacsBody = (props: {
                 disabled={name().trim() === ""}
                 data-testid="wacs-put-online"
               >
-                {m.menu_upload_to_wacs()}
+                {m.cloud_publish_to_wacs()}
               </Button>
             }
           >
@@ -728,7 +730,7 @@ const WacsBody = (props: {
                 ? m.wacs_retry_upload()
                 : noWrite()
                   ? m.wacs_submit_changes()
-                  : m.menu_upload_to_wacs()}
+                  : m.menu_review_and_publish()}
             </Button>
           }
         >

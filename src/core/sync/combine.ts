@@ -63,6 +63,7 @@ interface CombineSurvey {
   readonly cloudChanged: readonly ChangedPath[];
   readonly unrecorded: readonly string[];
   readonly review: readonly string[];
+  readonly alwaysMerge: boolean;
 }
 
 interface CombineReplay {
@@ -105,7 +106,7 @@ const planCombine = (survey: CombineSurvey): CombineDecision => {
   if (survey.base === undefined) {
     return no("no-shared-version", "the two histories have no commit in common");
   }
-  if (survey.ahead === 0 || survey.behind === 0) {
+  if (survey.behind === 0 || (survey.ahead === 0 && !survey.alwaysMerge)) {
     return no("not-diverged", `not a divergence: ${survey.ahead} ahead, ${survey.behind} behind`);
   }
   if (survey.review.length > 0) {
@@ -185,6 +186,12 @@ export interface CombineOptions {
   readonly theirs?: string;
   readonly sendTo?: string;
   readonly message?: string;
+  /**
+   * Bring `theirs` in as a merge even when this device has nothing since the version both share,
+   * where a fast-forward would also do: a suggestion is taken as one merge commit with its head
+   * as a parent, whatever the reviewer kept or typed (review.md, "Two commits").
+   */
+  readonly alwaysMerge?: boolean;
 }
 
 interface Gathered {
@@ -199,6 +206,7 @@ const gather = (
   overlap: Overlap,
   settled: ReadonlySet<BookId> = new Set(),
   theirs?: string,
+  alwaysMerge = false,
 ): Effect.Effect<Gathered, CombineError, Git | FileSystem.FileSystem | Galley> =>
   Effect.gen(function* () {
     const git = yield* Git;
@@ -266,6 +274,7 @@ const gather = (
           .map((entry) => entry.path)
           .filter((path) => !decided.includes(path)),
         review,
+        alwaysMerge,
       }),
       classified,
     };
@@ -315,6 +324,7 @@ const program = (options: CombineOptions) =>
       options.overlap ?? DEFAULT_OVERLAP,
       options.settled,
       options.theirs,
+      options.alwaysMerge,
     );
     const decision = gathered.decision;
     if (!decision.ok) {

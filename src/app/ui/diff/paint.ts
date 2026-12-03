@@ -1,5 +1,6 @@
 import type { DiffHunk, DiffPaint } from "@wycliffeassociates/sefer-editor";
 
+import { m } from "#app/paraglide/messages";
 import { readingEnd } from "#core/excerpts/excerpts";
 import type { Analysis } from "#core/galley";
 import { unitReference, type DecisionUnit, type MergeSide } from "#core/galley/diff";
@@ -37,9 +38,18 @@ const hunkKind = (unit: DecisionUnit): "decided" | "added" | "modified" => {
   return unit.status === "added" ? "added" : "modified";
 };
 
-const hunkVerb = (unit: DecisionUnit): string => {
-  if (!changed(unit)) return "Decided";
-  return unit.status === "added" ? "Added" : "Changed";
+type BarChange = "added" | "removed" | "decided" | "changed";
+
+const barChange = (unit: DecisionUnit): BarChange => {
+  if (unit.current === undefined) return "removed";
+  if (!changed(unit)) return "decided";
+  return unit.status === "added" ? "added" : "changed";
+};
+
+/** The bar's tooltip, closed and open: "Changed 3:5 — click to show the other side's wording". */
+const barTitle = (unit: DecisionUnit): DiffHunk["title"] => {
+  const values = { change: barChange(unit), ref: unitReference(unit) };
+  return { show: m.diff_bar_show(values), hide: m.diff_bar_hide(values) };
 };
 
 const decidedTint = (
@@ -75,6 +85,13 @@ export interface Controls {
   readonly live?: boolean;
   readonly gutter?: boolean;
   readonly dimUnchosen?: boolean;
+  /**
+   * Shown, not a decision: against a suggestion, text published after it was made. No Take or
+   * Keep, its words underlined quietly rather than tinted.
+   */
+  readonly quiet?: (unit: DecisionUnit) => boolean;
+  /** What the gutter says of a unit on hover: where its difference came from. */
+  readonly note?: (unit: DecisionUnit) => string | undefined;
 }
 
 const chevron = (points: "left" | "right"): SVGSVGElement => {
@@ -118,6 +135,13 @@ const controlFor =
     const ref = document.createElement("span");
     ref.className = "cm-diff-control-ref";
     ref.textContent = reference.slice(reference.indexOf(":") + 1);
+    const note = controls.note?.(unit);
+    if (note !== undefined) box.title = note;
+    if (controls.quiet?.(unit) === true) {
+      box.dataset["quiet"] = "true";
+      box.append(ref);
+      return box;
+    }
     const take = button(unit, controls, "baseline", controls.takeTitle, currentFirst);
     const keep = button(unit, controls, "current", controls.keepTitle, currentFirst);
     if (currentFirst) box.append(keep, ref, take);
@@ -146,9 +170,12 @@ export const sidePaint = (
         controls?.dimUnchosen === true &&
         decision !== undefined &&
         (controls.live === true ? side === "baseline" : decision !== side);
-      const line = unchosen
-        ? "cm-diff-unchosen"
-        : tint(unit, decision, controls?.live === true, marksWords(unit, usfm), currentFirst);
+      const quiet = controls?.quiet?.(unit) === true;
+      const line = quiet
+        ? "cm-diff-quiet"
+        : unchosen
+          ? "cm-diff-unchosen"
+          : tint(unit, decision, controls?.live === true, marksWords(unit, usfm), currentFirst);
       if (line !== "")
         lines.push({ from: span.from, to: Math.max(span.from + 1, end), class: line });
       const runs = modifiedRuns(unit, side);
@@ -157,7 +184,11 @@ export const sidePaint = (
           marks.push({
             from: run.from,
             to: run.to,
-            class: side === nowSide(currentFirst) ? "cm-diff-added" : "cm-diff-removed",
+            class: quiet
+              ? "cm-diff-quiet-word"
+              : side === nowSide(currentFirst)
+                ? "cm-diff-added"
+                : "cm-diff-removed",
           });
     }
     if (controls !== undefined && controls.gutter !== false && side === "current")
@@ -427,7 +458,7 @@ export const hunkPaint = (
         tint: "",
         marks: [],
         old: () => was(unit),
-        label: `Removed ${unitReference(unit)}`,
+        title: barTitle(unit),
         ghosts:
           gone === ""
             ? undefined
@@ -484,7 +515,7 @@ export const hunkPaint = (
             : [],
         ),
       old: unit.baseline === undefined || !changed(unit) ? undefined : () => was(unit),
-      label: `${hunkVerb(unit)} ${unitReference(unit)}`,
+      title: barTitle(unit),
       ghosts:
         inlineRemoved && unit.status === "modified" && !quiet
           ? lettersInGhosts(ghostsOf(unit, usfm), lettersOf(unit, usfm)).map((ghost) => ({

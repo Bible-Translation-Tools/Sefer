@@ -1,24 +1,22 @@
 import type { JSX } from "@solidjs/web";
-import ChevronLeft from "lucide-solid/icons/chevron-left";
 import {
-  For,
-  Show,
-  createContext,
-  createEffect,
-  createSignal,
-  untrack,
-  useContext,
-} from "solid-js";
+  Resizable as UiResizable,
+  ResizableHandle,
+  ResizablePanel,
+  createResizableController,
+  type ResizableSize,
+} from "@ui-sdk/solid/resizable";
+import ChevronLeft from "lucide-solid/icons/chevron-left";
+import { For, Show, createContext, createSignal, onCleanup, untrack, useContext } from "solid-js";
 
 import { cx, type ClassValue } from "./cx";
 
 interface PanelSpec {
-  readonly initialSize?: number;
   readonly minSize: number;
   readonly maxSize: number;
   /** A floor in pixels, read at each drag: a panel whose content has a measure of its own. */
-  readonly minPixels?: () => number;
-  readonly maxPixels?: () => number;
+  readonly minPixels: () => number;
+  readonly maxPixels: () => number;
   readonly onCollapse?: () => void;
 }
 
@@ -26,12 +24,10 @@ interface SplitContext {
   readonly orientation: "horizontal" | "vertical";
   readonly addPanel: (spec: PanelSpec) => number;
   readonly addHandle: () => number;
-  readonly sizeOf: (index: number) => number;
-  readonly setRoot: (element: HTMLDivElement) => void;
-  readonly drag: (before: number, pixels: number) => void;
-  readonly end: () => void;
+  /** The panel's bounds as ui-sdk sizes: the tighter of the fraction and the pixels. */
+  readonly bound: (index: number, side: "min" | "max") => ResizableSize;
   readonly pullOf: (index: number) => number | undefined;
-  readonly begin: () => void;
+  readonly press: (before: number, event: PointerEvent) => void;
 }
 
 const SplitContextValue = createContext<SplitContext>();
@@ -44,17 +40,6 @@ const useSplit = (): SplitContext => {
   return held;
 };
 
-const normalise = (specs: readonly PanelSpec[]): readonly number[] => {
-  const named = specs.map((spec) => spec.initialSize);
-  const claimed = named.reduce<number>((total, size) => total + (size ?? 0), 0);
-  const free = named.filter((size) => size === undefined).length;
-  const each = free === 0 ? 0 : Math.max(0, 1 - claimed) / free;
-  return named.map((size) => size ?? each);
-};
-
-const clamp = (value: number, low: number, high: number): number =>
-  Math.min(high, Math.max(low, value));
-
 interface ResizableRootProps {
   readonly orientation?: "horizontal" | "vertical";
   readonly onSizesChange?: (sizes: readonly number[]) => void;
@@ -62,105 +47,115 @@ interface ResizableRootProps {
   readonly children: JSX.Element;
 }
 
+/**
+ * A split on ui-sdk's resizable: the drag, the keys (arrows, Home/End, Enter
+ * to close a panel that can close), the separator's values and the cursor are
+ * ui-sdk's. Kept ours, on top of it:
+ *
+ * - Bounds in fractions AND pixels, the pixels read again at each press: a
+ *   panel's bound is the tighter of the two, handed to ui-sdk in pixels once
+ *   the split has a width.
+ * - Closing is the caller's. ui-sdk would shrink the panel to nothing; here
+ *   the close is refused (`details.cancel()`), the sizes go back to where the
+ *   drag began, and `onCollapse` asks the caller, who hides the panel so its
+ *   width comes back with it.
+ * - The collapse hint: how far past the minimum the pointer has pulled, which
+ *   ui-sdk does not report (it holds the panel at its minimum), measured from
+ *   the pointer itself.
+ */
 function Root(props: ResizableRootProps) {
   const staticOrientation = untrack(() => props.orientation ?? "horizontal");
-
+  const vertical = staticOrientation === "vertical";
+  const controller = createResizableController();
   const specs: PanelSpec[] = [];
-  const [sizes, setSizes] = createSignal<readonly number[]>([], { name: "splitSizes" });
-  const [root, setRoot] = createSignal<HTMLDivElement | undefined>(undefined, {
-    name: "splitRoot",
-  });
-  let started: readonly number[] = [];
-  let collapsed = false;
+  const [width, setWidth] = createSignal(0, { name: "splitWidth", ownedWrite: true });
+  // Bumped at each press, so a pixel bound that moved (a font, a measure) is read again.
+  const [tick, setTick] = createSignal(0, { name: "splitTick", ownedWrite: true });
   const [pull, setPull] = createSignal<
     { readonly index: number; readonly amount: number } | undefined
-  >(undefined, { name: "splitPull" });
+  >(undefined, { name: "splitPull", ownedWrite: true });
+  let started: readonly number[] = [];
+  let closed = false;
 
-  createEffect(
-    () => root(),
-    (element) => {
-      if (element !== undefined) setSizes(normalise(specs));
-    },
-  );
-
-  const axisSize = (): number => {
-    const element = root();
-    if (element === undefined) return 0;
-    return staticOrientation === "horizontal" ? element.offsetWidth : element.offsetHeight;
-  };
+  const watch = new ResizeObserver(([entry]) => {
+    if (entry !== undefined)
+      setWidth(vertical ? entry.contentRect.height : entry.contentRect.width);
+  });
+  onCleanup(() => watch.disconnect());
 
   const context: SplitContext = {
     orientation: staticOrientation,
     addPanel: (spec) => specs.push(spec) - 1,
     addHandle: () => specs.length - 1,
-    sizeOf: (index) => sizes()[index] ?? 0,
-    setRoot,
-    begin: () => {
-      started = sizes();
-      collapsed = false;
+    bound: (index, side) => {
+      tick();
+      const spec = specs[index];
+      const total = width();
+      if (spec === undefined) return side === "min" ? 0 : 100;
+      if (total === 0) return (side === "min" ? spec.minSize : spec.maxSize) * 100;
+      return side === "min"
+        ? `${Math.max(spec.minSize * total, spec.minPixels())}px`
+        : `${Math.min(spec.maxSize * total, spec.maxPixels())}px`;
     },
-    end: () => setPull(undefined),
     pullOf: (index) => {
       const held = pull();
       return held !== undefined && held.index === index ? held.amount : undefined;
     },
-    drag: (before, pixels) => {
-      const total = axisSize();
-      const first = specs[before];
-      const second = specs[before + 1];
-      const from = started[before];
-      const to = started[before + 1];
-      if (total === 0) return;
-      if (first === undefined || second === undefined || from === undefined || to === undefined) {
-        return;
-      }
-      if (collapsed) return;
-      const wanted = from + pixels / total;
-      if (first.onCollapse !== undefined && wanted < first.minSize && first.minSize > 0)
-        setPull({
-          index: before,
-          amount: Math.min(1, (first.minSize - wanted) / (first.minSize / 2)),
-        });
-      else setPull(undefined);
-      if (first.onCollapse !== undefined && wanted < first.minSize / 2) {
-        collapsed = true;
+    press: (before, event) => {
+      setTick((at) => at + 1);
+      started = controller.getLayout();
+      closed = false;
+      const spec = specs[before];
+      const handle = event.currentTarget;
+      const panel = handle instanceof HTMLElement ? handle.previousElementSibling : null;
+      if (spec?.onCollapse === undefined || !(panel instanceof HTMLElement)) return;
+      const origin = vertical ? event.clientY : event.clientX;
+      const from = vertical ? panel.offsetHeight : panel.offsetWidth;
+      const move = (moving: PointerEvent): void => {
+        const floor = Math.max(spec.minSize * width(), spec.minPixels());
+        const wanted = from + (vertical ? moving.clientY : moving.clientX) - origin;
+        setPull(
+          !closed && wanted < floor && floor > 0
+            ? { index: before, amount: Math.min(1, (floor - wanted) / (floor / 2)) }
+            : undefined,
+        );
+      };
+      const stop = (): void => {
         setPull(undefined);
-        setSizes(started);
-        props.onSizesChange?.(started);
-        first.onCollapse();
-        return;
-      }
-      const room = from + to;
-      const next = clamp(
-        clamp(
-          from + pixels / total,
-          Math.max(first.minSize, (first.minPixels?.() ?? 0) / total),
-          first.maxSize,
-        ),
-        room - Math.min(second.maxSize, (second.maxPixels?.() ?? Number.POSITIVE_INFINITY) / total),
-        room - Math.max(second.minSize, (second.minPixels?.() ?? 0) / total),
-      );
-      const moved = [...started];
-      moved[before] = next;
-      moved[before + 1] = room - next;
-      setSizes(moved);
-      props.onSizesChange?.(moved);
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", stop);
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", stop);
     },
   };
 
   return (
     <SplitContextValue value={context}>
-      <div
-        ref={context.setRoot}
-        data-orientation={staticOrientation}
-        class={cx(
-          "flex size-full",
-          staticOrientation === "vertical" ? "flex-col" : "flex-row",
-          props.class,
-        )}
+      <UiResizable
+        ref={(element: HTMLElement) => watch.observe(element)}
+        orientation={staticOrientation}
+        controller={controller}
+        onLayoutChange={(layout, details) => {
+          const shut = layout.findIndex(
+            (size, index) => specs[index]?.onCollapse !== undefined && size < 0.5,
+          );
+          if (shut !== -1) {
+            // The caller closes the panel, by hiding it; the sizes stay where the drag began.
+            details.cancel();
+            if (closed) return;
+            closed = true;
+            setPull(undefined);
+            if (started.length > 0) props.onSizesChange?.(started.map((size) => size / 100));
+            specs[shut]?.onCollapse?.();
+            return;
+          }
+          props.onSizesChange?.(layout.map((size) => size / 100));
+        }}
+        class={cx("size-full", props.class)}
       >
         {props.children}
-      </div>
+      </UiResizable>
     </SplitContextValue>
   );
 }
@@ -188,7 +183,6 @@ function Panel(props: ResizablePanelProps) {
   const split = useSplit();
   const index = untrack(() =>
     split.addPanel({
-      initialSize: props.initialSize,
       minSize: props.minSize ?? 0,
       maxSize: props.maxSize ?? 1,
       minPixels: () => props.minPixels?.() ?? 0,
@@ -196,18 +190,16 @@ function Panel(props: ResizablePanelProps) {
       onCollapse: props.onCollapse,
     }),
   );
+  const initial = untrack(() => props.initialSize);
 
   return (
-    <div
+    <ResizablePanel
       data-resizable-panel={index}
-      style={{
-        "flex-basis": `${split.sizeOf(index) * 100}%`,
-        [split.orientation === "horizontal" ? "min-width" : "min-height"]:
-          props.minPixels === undefined ? undefined : `${props.minPixels()}px`,
-        [split.orientation === "horizontal" ? "max-width" : "max-height"]:
-          props.maxPixels === undefined ? undefined : `${props.maxPixels()}px`,
-      }}
-      class={cx("relative min-h-0 min-w-0 shrink grow-0 overflow-hidden", props.class)}
+      {...(initial === undefined ? {} : { defaultSize: initial * 100 })}
+      minSize={split.bound(index, "min")}
+      maxSize={split.bound(index, "max")}
+      collapsible={props.onCollapse !== undefined}
+      class={cx("relative min-h-0 min-w-0 overflow-hidden", props.class)}
     >
       {props.children}
       <Show when={props.collapseHint !== undefined && split.pullOf(index)}>
@@ -241,7 +233,7 @@ function Panel(props: ResizablePanelProps) {
           </div>
         )}
       </Show>
-    </div>
+    </ResizablePanel>
   );
 }
 
@@ -270,63 +262,24 @@ const handleLine = (edge: boolean, quiet: boolean, vertical: boolean): string =>
   );
 };
 
-const trackDrag = (
-  split: SplitContext,
-  before: number,
-  vertical: boolean,
-  event: PointerEvent,
-  setDragging: (dragging: boolean) => void,
-): void => {
-  event.preventDefault();
-  const origin = vertical ? event.clientY : event.clientX;
-  split.begin();
-  setDragging(true);
-  const move = (moving: PointerEvent): void => {
-    split.drag(before, (vertical ? moving.clientY : moving.clientX) - origin);
-  };
-  const stop = (): void => {
-    setDragging(false);
-    split.end();
-    document.removeEventListener("pointermove", move);
-    document.removeEventListener("pointerup", stop);
-  };
-  document.addEventListener("pointermove", move);
-  document.addEventListener("pointerup", stop);
-};
+const LIT = "group-hover:bg-brand group-focus-visible:bg-brand group-data-dragging:bg-brand";
 
 function Handle(props: ResizableHandleProps) {
   const split = useSplit();
   const before = split.addHandle();
   const vertical = split.orientation === "vertical";
-  const [dragging, setDragging] = createSignal(false, { name: "splitDragging" });
-
-  const nudge = (pixels: number): void => {
-    split.begin();
-    split.drag(before, pixels);
-    split.end();
-  };
 
   return (
-    <div
-      role="separator"
-      tabindex={0}
+    <ResizableHandle
       aria-label={props.label}
-      aria-orientation={vertical ? "horizontal" : "vertical"}
-      data-dragging={dragging() ? "" : undefined}
       class={cx(
-        "group relative flex shrink-0 items-stretch justify-center",
+        "group relative flex items-stretch justify-center outline-none",
         vertical ? "cursor-row-resize flex-col" : "cursor-col-resize",
         props.edge === true ? "z-10" : gutter(vertical),
         props.edge === true && (vertical ? "h-0" : "w-0"),
         props.class,
       )}
-      onPointerDown={(event) => trackDrag(split, before, vertical, event, setDragging)}
-      onKeyDown={(event) => {
-        if (event.key === (vertical ? "ArrowUp" : "ArrowLeft")) nudge(-24);
-        else if (event.key === (vertical ? "ArrowDown" : "ArrowRight")) nudge(24);
-        else return;
-        event.preventDefault();
-      }}
+      onPointerDown={(event: PointerEvent) => split.press(before, event)}
     >
       {props.edge === true && (
         <span
@@ -339,7 +292,7 @@ function Handle(props: ResizableHandleProps) {
         class={cx(
           "rounded-full transition-colors",
           handleLine(props.edge === true, props.quiet === true, vertical),
-          "group-hover:bg-brand group-focus-visible:bg-brand group-data-dragging:bg-brand",
+          LIT,
         )}
       />
       {props.quiet === true && (
@@ -354,7 +307,7 @@ function Handle(props: ResizableHandleProps) {
           )}
         />
       )}
-    </div>
+    </ResizableHandle>
   );
 }
 

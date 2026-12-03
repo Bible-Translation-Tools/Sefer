@@ -147,6 +147,61 @@ const checkShared = async (
   }
 };
 
+/**
+ * Where a device stands once it has tried to come up to the shared project's latest version:
+ * already there (or only ahead), brought there now, needing the incoming review first, or not
+ * able to ask.
+ */
+export type CatchUp = "current" | "received" | "review" | "unreachable";
+
+/** Refusals that mean this device holds work the latest version would have to be reviewed against. */
+const NEEDS_REVIEW: ReadonlySet<ReceiveRefusal> = new Set([
+  "diverged",
+  "unrecorded",
+  "review",
+  "moved",
+]);
+
+/**
+ * Before a suggestion opens, the device comes up to the shared project's latest version, so the
+ * review starts from it rather than showing newer published text as differences (review.md,
+ * "From the latest version, in stages"). A plain receive: it fast-forwards when nothing here is
+ * in the way, and refuses over unpublished work to a file it changes, or over commits of this
+ * device's own; then the incoming review comes first. A settle in the sync machine, so no check
+ * or send overlaps it.
+ */
+export const catchUpWithShared = async (services: Services, project: Project): Promise<CatchUp> => {
+  const operation = services.composition.observability.operation("suggestion.catchUp");
+  if (!syncStatus.interfaceUp()) {
+    operation.end("declined", { "suggestion.catchUp": "offline" });
+    return "unreachable";
+  }
+  const root = project.root;
+  while (syncPhase.now(root).kind !== "idle") await syncPhase.whenIdle(root);
+  syncPhase.send(root, { kind: "settle" });
+  let outcome: CatchUp;
+  let refusal: ReceiveRefusal | undefined;
+  try {
+    const received = await services.run(Effect.result(receive({ project })));
+    if (received._tag === "Success") {
+      outcome = received.success.paths.length > 0 ? "received" : "current";
+      if (outcome === "received") await rereadManifest(services, project);
+    } else {
+      refusal = received.failure.refusal;
+      if (refusal === undefined) outcome = "unreachable";
+      else outcome = NEEDS_REVIEW.has(refusal) ? "review" : "current";
+    }
+  } finally {
+    syncPhase.send(root, { kind: "settled" });
+  }
+  await syncWatch.refresh(services, project).catch(() => undefined);
+  operation.end(outcome === "unreachable" ? "failed" : "passed", {
+    "suggestion.catchUp": outcome,
+    ...(refusal === undefined ? {} : { "sync.refusal": refusal }),
+  });
+  return outcome;
+};
+
 export type SendOutcome =
   | { readonly kind: "sent"; readonly toCopy?: true; readonly ownCopy?: string }
   | { readonly kind: "detached" }
@@ -347,13 +402,17 @@ const attemptSend = async (
   }
 };
 
-export const sendAfterSave = async (services: Services, project: Project): Promise<SendOutcome> => {
-  if (!syncPreferences(services.settings, project.root).sendOnSave) {
-    await syncWatch.refresh(services, project).catch(() => undefined);
-    return { kind: "held" };
-  }
-  return sendNow(services, project, "save");
+/** A save that does not send: held for later, or, not on WACS at all, detached (the receipt offers putting it online). */
+export const keepAfterSave = async (services: Services, project: Project): Promise<SendOutcome> => {
+  await syncWatch.refresh(services, project).catch(() => undefined);
+  if (syncWatch.sync(project.root)?.reading.origin === undefined) return { kind: "detached" };
+  return { kind: "held" };
 };
+
+export const sendAfterSave = async (services: Services, project: Project): Promise<SendOutcome> =>
+  syncPreferences(services.settings, project.root).sendOnSave
+    ? sendNow(services, project, "save")
+    : keepAfterSave(services, project);
 
 const optionalTheirs = (theirs: string | undefined) => (theirs === undefined ? {} : { theirs });
 
@@ -393,13 +452,23 @@ const sendAfterRecording = (
   return undefined;
 };
 
+interface Overrides {
+  readonly theirs?: string;
+  readonly sendTo?: string;
+  /**
+   * A suggestion: its head comes in as a merge whatever this device holds, and the editor's own
+   * work was already recorded as its own version, so nothing else is recorded before it.
+   */
+  readonly merge?: true;
+}
+
 export const settleWithShared = async (
   services: Services,
   project: Project,
   author: Author,
   message: string,
   settled: ReadonlySet<BookId>,
-  overrides: { readonly theirs?: string; readonly sendTo?: string } = {},
+  overrides: Overrides = {},
 ): Promise<SettleOutcome> => {
   const root = project.root;
   // A settle follows whatever is running: it is the person's Save, so it is never dropped.
@@ -419,7 +488,7 @@ const settle = async (
   author: Author,
   message: string,
   settled: ReadonlySet<BookId>,
-  overrides: { readonly theirs?: string; readonly sendTo?: string },
+  overrides: Overrides,
 ): Promise<SettleOutcome> => {
   // An upload was refused because the shared project had moved, and this review is what it
   // was waiting for: it goes once the review is saved, whatever send-on-save says.
@@ -427,10 +496,13 @@ const settle = async (
   const receiving = () =>
     services.run(Effect.result(receive({ project, settled, ...optionalTheirs(overrides.theirs) })));
   let received = await receiving();
+  const merge = overrides.merge === true;
   // Autosave keeps the person's edits in the files: an arriving book they changed refuses as
   // "unrecorded". This review is the moment to keep them, so they become a version first and
-  // the transfer goes again, now as both sides having moved (combine).
-  if (received._tag === "Failure" && received.failure.refusal === "unrecorded") {
+  // the transfer goes again, now as both sides having moved (combine). A suggestion's own-work
+  // version is already recorded: what is unrecorded now is the review's decisions, which the
+  // merge itself records.
+  if (!merge && received._tag === "Failure" && received.failure.refusal === "unrecorded") {
     const mine = project.books.filter((book) => services.save.dirty(book));
     const kept = await recordVersion(services, project, mine, message, author);
     if (kept.kind === "recorded") received = await receiving();
@@ -449,7 +521,9 @@ const settle = async (
     if (sending === undefined) void syncWatch.refresh(services, project).catch(() => undefined);
     return { kind: "received", recorded, sending };
   }
-  if (received.failure.refusal !== "diverged")
+  const combines =
+    received.failure.refusal === "diverged" || (merge && received.failure.refusal === "unrecorded");
+  if (!combines)
     return {
       kind: "refused",
       receive: received.failure.refusal,
@@ -466,12 +540,16 @@ const settle = async (
         sendTo,
         message,
         ...optionalTheirs(overrides.theirs),
+        ...(merge ? { alwaysMerge: true } : {}),
       }),
     ),
   );
   void syncWatch.refresh(services, project).catch(() => undefined);
-  if (combined._tag === "Success" || combined.failure.state === "recorded")
+  if (combined._tag === "Success" || combined.failure.state === "recorded") {
+    // The merge holds the decided books as their files now read: that is their last version.
+    for (const book of project.books) if (settled.has(book.id)) services.save.recorded(book);
     await rereadManifest(services, project);
+  }
   if (combined._tag === "Success")
     return { kind: "combined", commit: combined.success.commit, sent: true, to: sendTo };
   if (combined.failure.state === "recorded")

@@ -14,6 +14,7 @@ import {
   fetchSuggestion,
   openSuggestions,
 } from "../../suggestions";
+import { catchUpWithShared } from "../../syncActions";
 import { ago } from "../panels/format";
 import { Button, Input, toasts } from "../primitives";
 import { QuietSection } from "./QuietSection";
@@ -136,12 +137,19 @@ const createSuggestionActions = (
 
   const review = (suggestion: Suggestion): void => {
     setBusy(true);
-    fetchSuggestion(services, props.project, suggestion)
-      .then(() =>
+    const project = props.project;
+    // From the latest version, in stages: this device first comes up to the shared project, and
+    // when its own unpublished work is in the way, the incoming review comes before the suggestion.
+    fetchSuggestion(services, project, suggestion)
+      .then(() => catchUpWithShared(services, project))
+      .then((caught) =>
         navigate({
           to: "/project/$slug/review",
           params: { slug: shell.slug() },
-          search: { against: "shared", pull: suggestion.number },
+          search:
+            caught === "review"
+              ? { against: "shared", before: suggestion.number }
+              : { against: "shared", pull: suggestion.number },
         }),
       )
       .catch((cause: unknown) =>
