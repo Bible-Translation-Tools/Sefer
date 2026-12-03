@@ -1002,6 +1002,9 @@
   "review_finish_every_change_before_save": "Terminez l’examen de chaque modification avant d’enregistrer.",
   "review_accept": "Accepter",
   "review_reject": "Rejeter",
+  "review_accept_all": "Tout accepter",
+  "review_reject_all": "Tout refuser",
+  "review_more_actions": "Autres actions de révision",
   "review_outcome_accepted": "Acceptée",
   "review_outcome_rejected": "Rejetée",
   "review_outcome_custom": "Personnalisée",
@@ -1688,5 +1691,10 @@
   "review_resize_columns": "Redimensionner le texte et les modifications",
   "review_every_change_is_decided_as_last_version": "Toutes les modifications sont décidées, et les livres sont comme dans votre dernière version. Il n’y a rien de nouveau à enregistrer.",
   "review_nothing_to_save_as_last_version": "Rien à enregistrer : vos décisions laissent chaque livre comme dans votre dernière version.",
-  "common_something_went_wrong": "Une erreur s’est produite"
+  "common_something_went_wrong": "Une erreur s’est produite",
+  "review_versions_waiting_title": "{count, plural, one {Vous avez # version sur cet appareil qui n’est pas encore dans le projet partagé} other {Vous avez # versions sur cet appareil qui ne sont pas encore dans le projet partagé}}",
+  "review_versions_waiting_detail": "{count, plural, one {Elle a été relue quand vous l’avez enregistrée. Téléversez-la pour que votre équipe l’ait.} other {Elles ont été relues quand vous les avez enregistrées. Téléversez-les pour que votre équipe les ait.}}",
+  "review_versions_upload": "Téléverser",
+  "review_versions_uploading": "Téléversement…",
+  "cloud_everything_is_on_wacs": "Tout est sur WACS"
 }

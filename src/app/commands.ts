@@ -28,11 +28,10 @@ import type { Domain, Services } from "./services";
 import { shellKeys } from "./settings";
 import { copyPlaceLink } from "./shareLinks";
 import type { ShellEvent } from "./shellEvent";
-import { sendAfterSave, sendNow } from "./syncActions";
+import { sendAfterSave } from "./syncActions";
 import { askForSyncPopover } from "./syncPopover";
 import { syncPreferences } from "./syncSettings";
 import { syncWatch } from "./syncWatch";
-import { sendOutcomeCopy } from "./ui/cloud/copy";
 import { openFind } from "./ui/find/findState";
 import type { RowState } from "./ui/primitives";
 import { bookName } from "./ui/workspace/books";
@@ -247,27 +246,39 @@ const seeIncoming = (bridge: ShellBridge): void => {
 };
 
 /**
- * The menu's Review and upload does what the sync popover's own button does: a
- * project not on WACS yet opens the popover (name it, put it online); work no
- * version holds goes through Review, whose save uploads; anything else sends.
+ * The menu's Review and upload never sends unseen. A project not on WACS yet, or
+ * one WACS moved ahead of, opens the popover (put it online; see what came in);
+ * otherwise Review says what will go: cards to decide, whose Save uploads, or
+ * the versions waiting, with Upload.
  */
 const sendMine = (bridge: ShellBridge): void => {
-  const { services } = bridge;
   const project = bridge.project();
   if (project === undefined) return;
-  if (syncWatch.sync(project.root)?.reading.origin === undefined) {
+  const reading = syncWatch.sync(project.root)?.reading;
+  // Not on WACS yet, or WACS moved ahead: the popover holds that step (put it online; see what came in).
+  if (reading === undefined || reading.origin === undefined || reading.behind.length > 0) {
     askForSyncPopover();
     return;
   }
-  if (project.books.some((book) => services.save.dirty(book))) {
-    void bridge.navigate({
-      to: "/project/$slug/review",
-      params: { slug: bridge.slug() },
-      search: { upload: 1 },
-    });
-    return;
-  }
-  void sendNow(services, project).then((outcome) => bridge.report(sendOutcomeCopy(outcome).title));
+  // Work to decide, or versions waiting: Review says what will go, and its Save or Upload sends it.
+  void bridge.navigate({
+    to: "/project/$slug/review",
+    params: { slug: bridge.slug() },
+    search: { upload: 1 },
+  });
+};
+
+/** Whether Review and upload has anything to do: no origin yet, work, versions waiting, or WACS ahead. */
+const somethingToSend = (bridge: ShellBridge): boolean => {
+  const project = bridge.project();
+  if (project === undefined) return false;
+  const reading = syncWatch.sync(project.root)?.reading;
+  if (reading === undefined || reading.origin === undefined) return true;
+  return (
+    reading.ahead.length > 0 ||
+    reading.behind.length > 0 ||
+    project.books.some((book) => bridge.services.save.dirty(book))
+  );
 };
 
 const saveWithoutReview = async (bridge: ShellBridge, project: Project): Promise<void> => {
@@ -685,7 +696,10 @@ const syncCommands = (bridge: ShellBridge, h: Helpers) => {
       // Sending goes through the full screen (the sync popover's Send); not in the palette.
       palette: false,
       // An upload without a WACS sign-in always fails, so it is not offered.
-      when: () => hasProject() && syncWatch.sync(bridge.project()?.root)?.reading.signedIn === true,
+      when: () =>
+        hasProject() &&
+        syncWatch.sync(bridge.project()?.root)?.reading.signedIn === true &&
+        somethingToSend(bridge),
       run: () => {
         sendMine(bridge);
       },

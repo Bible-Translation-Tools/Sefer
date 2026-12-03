@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
+import Ellipsis from "lucide-solid/icons/ellipsis";
 import Eye from "lucide-solid/icons/eye";
 import EyeOff from "lucide-solid/icons/eye-off";
 import { Show, createMemo, createSignal, onCleanup, untrack } from "solid-js";
@@ -8,10 +9,14 @@ import { m } from "#app/paraglide/messages";
 import type { DecisionUnit, MergeSide } from "#core/galley";
 
 import { REVIEW_CARDS_WIDTH, shellKeys } from "../../settings";
+import { syncWatch } from "../../syncWatch";
 import { changed } from "../diff";
 import {
   Button,
   EmptyState,
+  IconButton,
+  Menu,
+  MenuItem,
   Resizable,
   VirtualList,
   type PopoverAnchor,
@@ -26,6 +31,7 @@ import { createWritten } from "./inline/createWritten";
 import { whatOf } from "./inline/describeChange";
 import { InlineText } from "./inline/InlineText";
 import { SuggestionHere } from "./panel/SuggestionHere";
+import { VersionsWaiting } from "./panel/VersionsWaiting";
 import type { PanelModel } from "./panelModel";
 import { registerChangeSteps } from "./reader/createCursor";
 import type { ReviewBook } from "./reader/types";
@@ -118,6 +124,19 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   );
   // Plain value: Resizable.Panel reads its sizes once, at registration; the split owns the width after.
   const cardsWidth = untrack(() => panel.shell.reviewCardsWidth());
+  /**
+   * Versions waiting, from "Review and upload": once shown, the screen stays
+   * until the person leaves, so Upload's outcome is read rather than replaced
+   * by "No differences" the moment nothing is waiting any more.
+   */
+  let waitingSeen = false;
+  const showWaiting = createMemo(
+    (): boolean =>
+      (waitingSeen ||=
+        panel.route.upload() &&
+        (syncWatch.sync(panel.shell.project()?.root)?.reading.ahead.length ?? 0) > 0),
+    { name: "inlineShowWaiting" },
+  );
   /** Decided cards leave the list while this is on. */
   const [hideDecided, setHideDecided] = createSignal(false, { name: "inlineHideDecided" });
   const listed = (): readonly Item[] => (hideDecided() ? pending() : items());
@@ -227,6 +246,15 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     setActiveKey(item.key);
   };
 
+  /**
+   * Every card still waiting, decided one way at once. Design builds only (the
+   * dev server and the `dev` channel): a translator decides verse by verse.
+   */
+  const decideAll = (outcome: "accepted" | "rejected"): void => {
+    for (const item of untrack(pending))
+      write(item, outcome === "accepted" ? item.accept : other(item.accept));
+  };
+
   const [popup, setPopup] = createSignal<
     { readonly at: PopoverAnchor; readonly key: string; readonly settled?: boolean } | undefined
   >(undefined, { name: "inlinePopup" });
@@ -283,7 +311,15 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
         fallback={
           <Show
             when={panel.route.pull() !== undefined}
-            fallback={<EmptyState title={m.review_no_differences()} />}
+            fallback={
+              // From "Review and upload" with versions waiting: what will go, and Upload.
+              <Show
+                when={showWaiting()}
+                fallback={<EmptyState title={m.review_no_differences()} />}
+              >
+                <VersionsWaiting />
+              </Show>
+            }
           >
             {/* Everything the suggestion offers is here already: Save is what brings it in and closes it. */}
             <div class="flex flex-col items-center gap-3 [&>div]:ms-0" data-inline-suggestion-here>
@@ -393,6 +429,36 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                         {done().length} / {items().length}
                       </span>
                     </Button>
+                    <Show when={__SEFER_DESIGN__}>
+                      <Menu
+                        label={m.review_more_actions()}
+                        side="bottom"
+                        align="end"
+                        trigger={
+                          <IconButton
+                            label={m.review_more_actions()}
+                            size="sm"
+                            icon={<Ellipsis />}
+                            data-inline-more
+                          />
+                        }
+                      >
+                        <MenuItem
+                          disabled={pending().length === 0}
+                          onSelect={() => decideAll("accepted")}
+                          data-testid="inline-accept-all"
+                        >
+                          {m.review_accept_all()}
+                        </MenuItem>
+                        <MenuItem
+                          disabled={pending().length === 0}
+                          onSelect={() => decideAll("rejected")}
+                          data-testid="inline-reject-all"
+                        >
+                          {m.review_reject_all()}
+                        </MenuItem>
+                      </Menu>
+                    </Show>
                   </div>
                 </div>
                 {/* The scroller clips what overflows it, the cards' shadows too: 8px of room each side.

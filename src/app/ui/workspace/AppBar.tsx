@@ -20,6 +20,7 @@ import { For, Show, createSignal } from "solid-js";
 import { findCommand, runCommand } from "../../commands";
 import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
+import { syncWatch } from "../../syncWatch";
 import { SyncChip } from "../cloud/SyncButton";
 import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, SegmentedControl } from "../primitives";
 import { AccountButton } from "./AccountButton";
@@ -94,6 +95,8 @@ function CommandItem(props: {
   readonly label: string;
   readonly icon: JSX.Element;
   readonly testId: string;
+  /** Why the row is greyed out, as its tooltip, when the command is not available. */
+  readonly disabledHint?: string;
   readonly children?: JSX.Element;
 }) {
   return (
@@ -101,6 +104,7 @@ function CommandItem(props: {
       class={MENU_ROW}
       data-testid={props.testId}
       disabled={!can(props.id)}
+      title={can(props.id) ? undefined : props.disabledHint}
       icon={props.icon}
       onSelect={() => runCommand(props.id)}
     >
@@ -164,6 +168,11 @@ function MainMenu() {
         id="remote.push"
         testId="menu-upload"
         label={m.menu_upload_to_wacs()}
+        disabledHint={
+          syncWatch.sync(shell.project()?.root)?.reading.signedIn === true
+            ? m.cloud_everything_is_on_wacs()
+            : undefined
+        }
         icon={<CloudUpload />}
       />
       <CommandItem

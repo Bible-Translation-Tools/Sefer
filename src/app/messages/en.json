@@ -1087,6 +1087,9 @@
   "review_finish_every_change_before_save": "Finish reviewing every change before you save.",
   "review_accept": "Accept",
   "review_reject": "Reject",
+  "review_accept_all": "Accept all",
+  "review_reject_all": "Reject all",
+  "review_more_actions": "More review actions",
   "review_outcome_accepted": "Accepted",
   "review_outcome_rejected": "Rejected",
   "review_outcome_custom": "Custom",
@@ -1883,5 +1886,10 @@
   "review_resize_columns": "Resize the text and the changes",
   "review_every_change_is_decided_as_last_version": "Every change is decided, and the books are as your last version. There is nothing new to save.",
   "review_nothing_to_save_as_last_version": "Nothing to save: your decisions leave every book as your last version.",
-  "common_something_went_wrong": "Something went wrong"
+  "common_something_went_wrong": "Something went wrong",
+  "review_versions_waiting_title": "{count, plural, one {You have # version on this device that is not on the shared project yet} other {You have # versions on this device that are not on the shared project yet}}",
+  "review_versions_waiting_detail": "{count, plural, one {It was reviewed when you saved it. Upload it so your team has it.} other {They were reviewed when you saved them. Upload them so your team has them.}}",
+  "review_versions_upload": "Upload",
+  "review_versions_uploading": "Uploading…",
+  "cloud_everything_is_on_wacs": "Everything is on WACS"
 }
