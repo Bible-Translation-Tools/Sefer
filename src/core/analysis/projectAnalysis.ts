@@ -286,6 +286,8 @@ const make = (
       const done = into?.span("corpus.publish");
       try {
         snapshot = galley.publish();
+        for (const { id, reason } of galley.skippedBooks())
+          into?.note("corpus.publish", "refused", reason, { "book.id": id });
       } catch (cause) {
         into?.note("corpus.publish", "failed", String(cause));
       }

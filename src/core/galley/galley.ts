@@ -282,6 +282,9 @@ export interface GalleyService {
 
   readonly wordlessReferences: () => number;
 
+  /** The books the last publish left out because their text is not analyzable (a chapter repeated by a merge), each with why. */
+  readonly skippedBooks: () => readonly { readonly id: string; readonly reason: string }[];
+
   readonly dispose: () => void;
 }
 
@@ -561,6 +564,10 @@ const makeService = (
       return changed === undefined ? undefined : changed.length > 0;
     },
     wordlessReferences: () => handle.lastWordlessReferences(),
+    skippedBooks: () => {
+      const reasons = handle.lastSkippedReasons();
+      return handle.lastSkippedBooks().map((id, index) => ({ id, reason: reasons[index] ?? "" }));
+    },
     settings: () => fromSettings(handle),
     setSettings: (values) => toSettings(handle, values),
     residentBytes: () => handle.residentBytes(),
