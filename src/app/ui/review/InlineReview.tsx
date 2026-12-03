@@ -326,8 +326,10 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
         />
       }
     >
+      {/* Nothing to review still keeps the screen: the header, its controls and "Compare
+      something else…" stay, so the base can be changed; the list says there is nothing. */}
       <Show
-        when={items().length > 0}
+        when={items().length > 0 || (panel.route.pull() === undefined && !showWaiting())}
         fallback={
           <Show
             when={panel.route.pull() !== undefined}
@@ -359,54 +361,56 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             }}
           >
             <Resizable.Panel class="flex min-h-0 justify-center pe-2">
-              <InlineText
-                panel={panel}
-                book={book()}
-                active={active()}
-                reveal={reveal()}
-                final={final()}
-                band={band()}
-                fold={fold()}
-                items={itemsHere()}
-                onClickUnit={fromText}
-                onScroll={() => setPopup(undefined)}
-                analysisOf={analysisOf}
-                onLeaveSettled={() => {
-                  if (popup()?.settled === true) closeSoon();
-                  if (published() !== undefined) closePublishedSoon();
-                }}
-                onHoverSettled={(bookId, unit, at) => {
-                  if (book()?.quiet?.has(unit.id) === true) {
-                    clearTimeout(closingPublished);
-                    if (published()?.unit !== unit.id) setPublished({ at, unit: unit.id });
-                    return;
-                  }
-                  const found = itemOf(itemKey(bookId, unit.id));
-                  if (found === undefined || outcomeOf(found) === undefined) return;
-                  clearTimeout(closing);
-                  if (popup()?.key === found.key) return;
-                  setPopup({ at, key: found.key, settled: true });
-                }}
-              >
-                <ChangePopup
-                  item={popupItem()}
-                  at={popup()?.at}
-                  settled={popup()?.settled === true}
-                  outcomeOf={outcomeOf}
-                  onDecide={decide}
-                  onClose={() => setPopup(undefined)}
-                  onEnter={() => clearTimeout(closing)}
-                  onLeave={() => {
+              <Show when={items().length > 0}>
+                <InlineText
+                  panel={panel}
+                  book={book()}
+                  active={active()}
+                  reveal={reveal()}
+                  final={final()}
+                  band={band()}
+                  fold={fold()}
+                  items={itemsHere()}
+                  onClickUnit={fromText}
+                  onScroll={() => setPopup(undefined)}
+                  analysisOf={analysisOf}
+                  onLeaveSettled={() => {
                     if (popup()?.settled === true) closeSoon();
+                    if (published() !== undefined) closePublishedSoon();
                   }}
-                />
-                <PublishedNote
-                  at={published()?.at}
-                  onClose={() => setPublished(undefined)}
-                  onEnter={() => clearTimeout(closingPublished)}
-                  onLeave={closePublishedSoon}
-                />
-              </InlineText>
+                  onHoverSettled={(bookId, unit, at) => {
+                    if (book()?.quiet?.has(unit.id) === true) {
+                      clearTimeout(closingPublished);
+                      if (published()?.unit !== unit.id) setPublished({ at, unit: unit.id });
+                      return;
+                    }
+                    const found = itemOf(itemKey(bookId, unit.id));
+                    if (found === undefined || outcomeOf(found) === undefined) return;
+                    clearTimeout(closing);
+                    if (popup()?.key === found.key) return;
+                    setPopup({ at, key: found.key, settled: true });
+                  }}
+                >
+                  <ChangePopup
+                    item={popupItem()}
+                    at={popup()?.at}
+                    settled={popup()?.settled === true}
+                    outcomeOf={outcomeOf}
+                    onDecide={decide}
+                    onClose={() => setPopup(undefined)}
+                    onEnter={() => clearTimeout(closing)}
+                    onLeave={() => {
+                      if (popup()?.settled === true) closeSoon();
+                    }}
+                  />
+                  <PublishedNote
+                    at={published()?.at}
+                    onClose={() => setPublished(undefined)}
+                    onEnter={() => clearTimeout(closingPublished)}
+                    onLeave={closePublishedSoon}
+                  />
+                </InlineText>
+              </Show>
             </Resizable.Panel>
             <Resizable.Handle label={m.review_resize_columns()} />
             <Resizable.Panel
@@ -540,9 +544,11 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                       </Show>
                     ) : key === ALL_DONE ? (
                       <p class="px-4 pt-9 pb-6 text-center text-small text-on-surface-secondary">
-                        {panel.form.unsaved().length === 0 && !panel.form.namesQueued()
-                          ? m.review_every_change_is_decided_as_last_version()
-                          : m.review_every_change_is_decided_save()}
+                        {items().length === 0
+                          ? m.review_no_differences()
+                          : panel.form.unsaved().length === 0 && !panel.form.namesQueued()
+                            ? m.review_every_change_is_decided_as_last_version()
+                            : m.review_every_change_is_decided_save()}
                       </p>
                     ) : (
                       <Show when={row()}>

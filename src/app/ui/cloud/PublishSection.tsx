@@ -1,9 +1,7 @@
-import { Effect, FileSystem, Option } from "effect";
+import { Effect, Option } from "effect";
 
 import { m } from "#app/paraglide/messages";
-import { joinPath } from "#core/fileSystem/path";
 import { Git } from "#core/git/git";
-import { excludeSeferFolder } from "#core/git/intake";
 import type { Project } from "#core/project/project";
 import { Remote } from "#core/remote/remote";
 
@@ -38,29 +36,18 @@ export const putOnline = async (
   staticName: string,
 ): Promise<void> => {
   try {
-    const { repo, head, everything } = await services.run(
+    const { repo, head } = await services.run(
       Effect.gen(function* () {
         const git = yield* Git;
-        const fileSystem = yield* FileSystem.FileSystem;
         const repo = yield* git.init(project.root);
         // A repository with no commit has no HEAD to resolve: none, not a failure.
         const head = yield* git
           .resolve(repo, "HEAD")
           .pipe(Effect.orElseSucceed(() => Option.none()));
-        if (Option.isSome(head)) return { repo, head, everything: [] };
-        // The first version holds the whole folder, as an import's does: a commit
-        // is built from what is staged, and staging only the books opened here
-        // (all `recordVersion` can stage from a book) made a version of Genesis
-        // alone, which every later Save built on.
-        yield* excludeSeferFolder(fileSystem, project.root);
-        const status = yield* git.status(repo);
-        const everything = status.changed
-          .map((entry) => entry.path)
-          .filter((path) => path !== ".sefer" && !path.startsWith(".sefer/"))
-          .map((path) => joinPath(project.root, path));
-        return { repo, head, everything };
+        return { repo, head };
       }),
     );
+    // recordVersion makes a first version of the whole folder, not only the books opened here.
     if (Option.isNone(head)) {
       const author = Option.getOrElse(await services.run(personAuthor()), () => APP_AUTHOR);
       const first = await recordVersion(
@@ -69,7 +56,6 @@ export const putOnline = async (
         project.books,
         m.cloud_first_version(),
         author,
-        everything,
       );
       if (first.kind !== "recorded") throw new Error(m.cloud_first_version_failed());
     }

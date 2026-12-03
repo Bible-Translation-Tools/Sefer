@@ -4,8 +4,10 @@ import { decode, encode, type SourceStamp } from "@wycliffeassociates/sefer-text
 import { Effect, FileSystem, Option, Result } from "effect";
 
 import { writeFileAtomic } from "#core/fileSystem/atomic";
+import { joinPath } from "#core/fileSystem/path";
 import type { DecisionUnit, GalleyService } from "#core/galley";
 import { repositoryPath, type Author, type CommitId, type Repo } from "#core/git/git";
+import { excludeSeferFolder } from "#core/git/intake";
 import type { Project } from "#core/project/project";
 import { headerOf, namesOf, type Names } from "#core/rules/bookNames";
 import { namesAt, renamed } from "#core/rules/bookNamesRecorded";
@@ -111,6 +113,33 @@ export const useOwnBookNames = (
     }),
   );
 
+/**
+ * A project's first version holds the whole folder, as an import's arrival
+ * commit does. A commit is built from what is staged, and a Save stages only the
+ * books it changed: examples.bsb (a zip import from before arrival commits) had
+ * no version, and its first Save made one of Genesis alone that every later
+ * Save built on, so Review read the other 65 books as added. Nothing to add
+ * once the repository has a HEAD.
+ */
+const everythingIfFirst = (services: Services, project: Project) =>
+  Effect.gen(function* () {
+    const opened = yield* Effect.result(services.git.open(project.root));
+    if (Result.isSuccess(opened)) {
+      const head = yield* Effect.orElseSucceed(services.git.resolve(opened.success, "HEAD"), () =>
+        Option.none<string>(),
+      );
+      if (Option.isSome(head)) return [];
+    }
+    const fileSystem = yield* FileSystem.FileSystem;
+    yield* Effect.ignore(excludeSeferFolder(fileSystem, project.root));
+    const repo = yield* services.git.init(project.root);
+    const status = yield* services.git.status(repo);
+    return status.changed
+      .map((entry) => entry.path)
+      .filter((path) => path !== ".sefer" && !path.startsWith(".sefer/"))
+      .map((path) => joinPath(project.root, path));
+  }).pipe(Effect.orElseSucceed((): readonly string[] => []));
+
 export const recordVersion = async (
   services: Services,
   project: Project,
@@ -131,6 +160,9 @@ export const recordVersion = async (
     receipts.push({ path: baseline.value.path, stamp: baseline.value.stamp });
   }
   for (const path of also) receipts.push({ path, stamp: { revision: 0, length: 0 } });
+  for (const path of await services.run(everythingIfFirst(services, project)))
+    if (!receipts.some((receipt) => receipt.path === path))
+      receipts.push({ path, stamp: { revision: 0, length: 0 } });
   // The project list follows the books' names; a manifest that can't be written leaves the version without it.
   const manifests = await services.run(
     Effect.catch(renameForRecord(services, project, books), (error) =>
