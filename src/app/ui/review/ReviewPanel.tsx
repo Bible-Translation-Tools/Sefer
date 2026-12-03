@@ -229,9 +229,13 @@ export function ReviewPanel() {
   };
 
   watchRoute(route, decisions, sides);
-  /** Inline (the text, a card per change) or side by side (the whole book): Settings, `review.view`. */
+  /**
+   * The whole book with its changes in place (the default), or verse by verse:
+   * a card per change, side by side or unified. Settings, `review.view`; the
+   * old "book" value was the side-by-side choice, so it reads as verse by verse.
+   */
   const view = followSetting(services, shellKeys(services.settings).reviewView, "reviewView");
-  const inline = (): boolean => view() !== "book";
+  const inline = (): boolean => view() === "inline";
   if (__SEFER_DESIGN__) {
     // The design panel's "Review state" switcher; only a design build carries it.
     const owner = getOwner();

@@ -171,7 +171,7 @@ function ImportInto(props: { readonly onClose: () => void }) {
   };
   const [width, setWidth] = createSignal(0, { name: "importWidth" });
   const measure = createMeasure(setWidth);
-  const split = () => layout() === "split" || (layout() === "auto" && width() >= AUTO_SPLIT_PX);
+  const split = () => layout() === "auto" && width() >= AUTO_SPLIT_PX;
   // The book list follows what is typed in the Chapters box, not what a pick wrote there.
   const [typed, setTyped] = createSignal(false, { name: "importTyped" });
   const [off, setOff] = createSignal<ReadonlySet<SwitchKey>>(new Set(), { name: "importOff" });

@@ -249,10 +249,21 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   /**
    * Every card still waiting, decided one way at once. Design builds only (the
    * dev server and the `dev` channel): a translator decides verse by verse.
+   * One write per book and side, as the side-by-side Decide all does, so a
+   * project with thousands of changes is decided in a few edits, not one
+   * re-compare per card; Undo takes each book's back as one step.
    */
   const decideAll = (outcome: "accepted" | "rejected"): void => {
-    for (const item of untrack(pending))
-      write(item, outcome === "accepted" ? item.accept : other(item.accept));
+    const groups = new Map<string, { bookId: BookId; side: MergeSide; units: DecisionUnit[] }>();
+    for (const item of untrack(pending)) {
+      const side = outcome === "accepted" ? item.accept : other(item.accept);
+      const key = `${item.book.bookId}\0${side}`;
+      const group = groups.get(key) ?? { bookId: item.book.bookId, side, units: [] };
+      group.units.push(item.unit);
+      groups.set(key, group);
+    }
+    setPopup(undefined);
+    for (const { bookId, side, units } of groups.values()) replaced.decide(bookId, units, side);
   };
 
   const [popup, setPopup] = createSignal<

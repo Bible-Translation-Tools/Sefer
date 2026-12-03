@@ -85,12 +85,6 @@ export function ViewMenu(props: { readonly toolbar: ViewSettings }) {
           {m.common_side_by_side_when_there()}
         </MenuRadio>
         <MenuRadio
-          checked={props.toolbar.layout === "split"}
-          onSelect={() => props.toolbar.onLayout?.("split")}
-        >
-          {m.common_side_by_side()}
-        </MenuRadio>
-        <MenuRadio
           checked={props.toolbar.layout === "unified"}
           onSelect={() => props.toolbar.onLayout?.("unified")}
         >

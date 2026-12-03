@@ -470,7 +470,8 @@ function SettingsGroup(props: {
         settingShown(descriptor, {
           advanced: props.advancedVisible,
           host: services.hostInfo.kind(),
-        }),
+        }) &&
+        (descriptor.shownWhen?.(props.model.read) ?? true),
     );
   return (
     <Show when={rows().length > 0}>

@@ -19,7 +19,7 @@ export interface ReviewBook {
   readonly quiet?: ReadonlySet<string>;
 }
 
-export type Layout = "auto" | "split" | "unified";
+export type Layout = "auto" | "unified";
 export type Scope = "changes" | "book";
 export type Filter = "all" | "words" | "formatting";
 

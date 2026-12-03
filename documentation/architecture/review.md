@@ -351,16 +351,20 @@ written stay as ordinary edits; every start over bumps `decisions.round`, so
 whatever a layout remembered about the last round's decisions is dropped. Recovered work is the one recovery banner every
 project screen shows, and only when there is some.
 
-**Two layouts, one setting.** `/review` opens **inline** (below, "The inline layout"); Settings ›
-Editor, "How Review shows changes" (`review.view`: `inline` | `book`, also in the palette), switches
-it to **side by side**, the whole book with both texts, and back. It is a person's preference, not a
+**Two layouts, one setting.** `/review` opens **the whole book** (below, "The inline layout"),
+the text with its changes in place and a card per change beside it; Settings › Editor, "Default
+Review UI" (`review.view`: `inline` | `verses`, also in the palette), switches it to **verse by
+verse**, `ReviewReader`'s cards, side by side when there is room or unified (`review.layout`), and
+back. A stored `book` (the old full-chapter side by side, gone from `/review` on 2026-12-03) reads as
+`verses`. "Review layout" shows only for verse by verse, and "Shade the active change's verse" and
+"Fold chapters with no changes" only for the whole book (a setting row's `shownWhen`). It is a person's preference, not a
 design tweak, and both layouts read and write the same decisions (`PanelModel`,
 `src/app/ui/review/panelModel.ts`).
 
-The side-by-side reading's own toolbar is the second row, every
+The verse-by-verse reading's own toolbar is the second row, every
 control one size: the kind filter, a View menu (layout, USFM markup),
-Decide all, and next and previous. On `/review` it is the whole book only (`ReviewReader`'s `scope`
-prop): its per-change cards are the inline layout's now. History and the Writer migration still offer
+Decide all, and next and previous. On `/review` it is the cards only (`ReviewReader`'s `scope`
+prop); the whole book is the inline layout's. History and the Writer migration still offer
 both scopes, Changes / Whole book, remembered in `review.scope`. Whole book adds the editor's location strip
 above its two texts (`LocationStrip`, `Crumbs`): Book · Chapter listing only the
 books and chapters with changes and how many, picking one going to its first
@@ -426,7 +430,7 @@ bullets describe the side-by-side layout, and the cards History and the migratio
 - **The engine** — decision units and word runs, and the decision map above.
   Every view reads and writes the same map, keyed by book and unit, so
   switching view never loses a decision.
-- **Layout** (`review.layout`: `auto` | `split` | `unified`) — side by side,
+- **Layout** (`review.layout`: `auto` | `unified`; a stored `split`, the old forced side by side, reads as `auto`) — side by side,
   each text its own, the other side's words red on ITS side only, and the two
   panes scrolling on their own (next / previous change brings the unit to the
   middle of both: following each other by place was too eager once the

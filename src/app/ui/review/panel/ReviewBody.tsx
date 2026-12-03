@@ -131,7 +131,7 @@ function ReaderRegion(props: { readonly body: ReviewBodyProps }) {
       data-review-units={props.body.units.totals().total}
     >
       <ReviewReader
-        scope="book"
+        scope="changes"
         books={props.body.units.readerBooks()}
         originOf={props.body.units.originOf}
         decision={props.body.units.effectiveFor}

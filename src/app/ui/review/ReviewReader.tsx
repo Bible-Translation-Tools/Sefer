@@ -148,8 +148,7 @@ function createReaderState(
     void services.run(Effect.result(services.settings.set(keys.reviewScope, value)));
   };
 
-  const split = (): boolean =>
-    twoColumns() || layout() === "split" || (layout() === "auto" && width() >= AUTO_SPLIT_PX);
+  const split = (): boolean => twoColumns() || (layout() === "auto" && width() >= AUTO_SPLIT_PX);
   return {
     layout,
     scope,

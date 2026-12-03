@@ -29,6 +29,8 @@ interface Described {
   readonly description?: string;
   readonly group: SettingGroup;
   readonly hosts?: readonly ("web" | "tauri")[];
+  /** Shown only while this holds, read from the other settings: a row that applies to one choice of another. */
+  readonly shownWhen?: (read: <S>(key: SettingKey<S>) => S) => boolean;
 }
 
 export interface BooleanSetting extends Described {
@@ -382,34 +384,24 @@ const editorRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     step: 1,
   },
   {
-    key: keys.reviewLayout,
-    label: m.settings_review_layout(),
-    kind: "choice",
-    group: "editor",
-    options: [
-      { value: "auto", label: m.common_side_by_side_when_there() },
-      { value: "split", label: m.common_side_by_side() },
-      { value: "unified", label: m.settings_unified() },
-    ],
-  },
-  {
-    key: keys.reviewScope,
+    key: keys.reviewView,
     label: m.settings_default_change_ui(),
     kind: "choice",
     group: "editor",
     options: [
-      { value: "changes", label: m.settings_verse_by_verse() },
-      { value: "book", label: m.settings_the_whole_book() },
+      { value: "inline", label: m.settings_the_whole_book() },
+      { value: "verses", label: m.settings_verse_by_verse() },
     ],
   },
   {
-    key: keys.reviewView,
-    label: m.settings_review_view(),
+    key: keys.reviewLayout,
+    label: m.settings_review_layout(),
     kind: "choice",
     group: "editor",
+    shownWhen: (read) => read(keys.reviewView) !== "inline",
     options: [
-      { value: "inline", label: m.settings_review_view_inline() },
-      { value: "book", label: m.common_side_by_side() },
+      { value: "auto", label: m.common_side_by_side_when_there() },
+      { value: "unified", label: m.settings_unified() },
     ],
   },
   {
@@ -418,6 +410,7 @@ const editorRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     description: m.settings_review_band_hint(),
     kind: "boolean",
     group: "editor",
+    shownWhen: (read) => read(keys.reviewView) === "inline",
   },
   {
     key: keys.reviewFold,
@@ -425,6 +418,7 @@ const editorRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     description: m.settings_review_fold_hint(),
     kind: "boolean",
     group: "editor",
+    shownWhen: (read) => read(keys.reviewView) === "inline",
   },
 ];
 
