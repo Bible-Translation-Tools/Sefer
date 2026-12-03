@@ -4,15 +4,16 @@ import CircleAlert from "lucide-solid/icons/circle-alert";
 import Save from "lucide-solid/icons/save";
 import Wifi from "lucide-solid/icons/wifi";
 import WifiOff from "lucide-solid/icons/wifi-off";
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createSignal, onCleanup } from "solid-js";
 
 import type { ExternalChange } from "#core/project/project";
 
-import { runCommand } from "../../commands";
+import { findCommand, runCommand } from "../../commands";
 import { chooseWorkOffline } from "../../network";
 import { m } from "../../paraglide/messages";
 import { useShell, type Shell } from "../../ProjectContext";
 import { syncStatus } from "../../syncStatus";
+import { syncWatch } from "../../syncWatch";
 import { Button, Popover, SegmentedControl, Tooltip, cx, toasts } from "../primitives";
 import { bookName } from "./books";
 
@@ -43,11 +44,10 @@ const offerConflict = (shell: Shell, change: ExternalChange): void => {
 };
 
 /**
- * The app bar's Save button, in the save model's own terms: "Saving changes…"
- * while autosave has an edit waiting, "Saved" once it is in the file, "Save"
- * (with a warning) when a write failed. Pressing it is Save & Review, as Mod-S:
- * where the person records a version, which nothing requires until work comes
- * in or goes out.
+ * The app bar's Save changes button, in the save model's own terms: "Saving
+ * changes…" while autosave has an edit waiting, "Save" (with a warning) when a
+ * write failed. Pressing it writes what autosave is holding, as Mod-S, and
+ * opens nothing: Review and Upload are buttons of their own beside it.
  */
 export function SaveButton() {
   const shell = useShell();
@@ -55,13 +55,29 @@ export function SaveButton() {
     shell.project()?.books.some((book) => shell.unsaved(book)) === true;
   const saving = (): boolean => shell.backup().kind === "saving";
   const failed = (): boolean => shell.backup().kind === "failed";
+  // A press always answers: "Saving changes…" for at least a moment, then, once
+  // the write is done, a note that nothing needs pressing, since autosave
+  // writes every change on its own.
+  const [pressed, setPressed] = createSignal(false, { name: "saveButtonPressed" });
+  const [done, setDone] = createSignal(false, { name: "saveButtonDone" });
+  let release: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(release));
+  const settle = (): void => {
+    if (saving()) {
+      release = setTimeout(settle, 150);
+      return;
+    }
+    setPressed(false);
+    setDone(true);
+    release = setTimeout(() => setDone(false), 1500);
+  };
   const label = (): string => {
     if (failed()) return m.status_save();
-    return saving() ? m.status_saving() : m.status_saved();
+    return saving() || pressed() ? m.status_saving() : m.menu_save_changes();
   };
   const explained = (): string => {
     if (failed()) return m.status_backup_failed_body();
-    return unsaved() ? m.status_unsaved_tooltip() : m.status_saved_tooltip();
+    return unsaved() ? m.app_bar_saved_review_tooltip() : m.status_saved_tooltip();
   };
   createEffect(
     () => shell.backup().kind,
@@ -72,22 +88,51 @@ export function SaveButton() {
   );
 
   return (
-    <Tooltip label={explained()} side="bottom">
+    // Drawn through the tooltip's portal: the app bar clips anything hung below it.
+    <Tooltip
+      label={done() ? m.app_bar_autosaved() : explained()}
+      side="bottom"
+      open={done() ? true : pressed() ? false : undefined}
+    >
       <Button
         variant="accent"
         data-testid="app-bar-save"
         data-backup={shell.backup().kind}
         data-unsaved={unsaved()}
         aria-live="polite"
-        class={cx("shrink-0 disabled:opacity-100!", failed() && "text-on-surface-warning")}
+        class={cx(
+          "shrink-0 border-transparent! disabled:opacity-100!",
+          failed() && "text-on-surface-warning",
+        )}
         icon={<Save aria-hidden="true" />}
-        onClick={() => runCommand("book.review")}
+        onClick={() => {
+          runCommand("book.save");
+          setPressed(true);
+          setDone(false);
+          clearTimeout(release);
+          release = setTimeout(settle, 800);
+        }}
       >
         <span class="whitespace-nowrap">{label()}</span>
       </Button>
     </Tooltip>
   );
 }
+
+/**
+ * Why Upload is greyed out in the ☰ menu, or undefined when it can run: it
+ * waits until every change is kept as a version (nothing edited since) and
+ * there is a version WACS lacks.
+ */
+export const uploadBlocker = (shell: Shell): string | undefined => {
+  const held = syncWatch.sync(shell.project()?.root)?.reading;
+  if (held === undefined || findCommand("remote.push")?.available() !== true)
+    return m.app_bar_upload_sign_in();
+  if (held.uncommitted > 0) return m.app_bar_upload_review_first();
+  if (held.localHead === undefined || (held.origin !== undefined && held.ahead.length === 0))
+    return m.app_bar_upload_nothing();
+  return undefined;
+};
 
 type Connection = "online" | "offline";
 

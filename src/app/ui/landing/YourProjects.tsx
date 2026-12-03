@@ -428,7 +428,10 @@ const ProjectCard = (props: {
   <li data-project={props.row.root} class="shrink-0">
     <Card class="flex flex-col gap-1" title={props.row.name}>
       <div class="flex items-start gap-2">
-        <h3 class="min-w-0 flex-1 truncate text-h4 font-semibold text-on-surface-primary">
+        <h3
+          class="min-w-0 flex-1 truncate text-h4 font-semibold text-on-surface-primary"
+          data-keep-case
+        >
           {props.row.language || props.row.name}
         </h3>
         <Show when={props.row.fixture}>

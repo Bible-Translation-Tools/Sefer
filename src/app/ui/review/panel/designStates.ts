@@ -241,11 +241,7 @@ interface DesignStatesInputs {
   readonly units: Units;
   readonly decisions: Decisions;
   /** The Google Docs-style layout under trial: changes in the text, a card per change beside it. */
-  readonly setLayout: (layout: ReviewLayout) => void;
 }
-
-const LAYOUTS = ["cards", "inline"] as const;
-export type ReviewLayout = (typeof LAYOUTS)[number];
 
 const recorded = (head: string, texts: ReadonlyMap<BookId, Source>): RecordedStandIn => ({
   head,
@@ -405,12 +401,9 @@ export function designReviewStates(inputs: DesignStatesInputs): void {
       namespace: "review",
       tweaks: [
         { key: "state", label: "Review state", kind: "choice", options: STATES },
-        { key: "layout", label: "Layout", kind: "choice", options: LAYOUTS },
         { key: "drafts", label: "Their side", kind: "choice", options: DRAFTS },
       ],
       onChange: (values) => {
-        const layout = values["review.layout"] ?? "cards";
-        inputs.setLayout(LAYOUTS.find((each) => each === layout) ?? "cards");
         const chosen = values["review.state"] ?? "live";
         setState(STATES.find((each) => each === chosen) ?? "live");
         const pooled = values["review.drafts"] ?? "one";

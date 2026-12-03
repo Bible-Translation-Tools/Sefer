@@ -25,9 +25,9 @@ interface ReviewHeaderProps {
   readonly reason: ReviewReason;
   readonly changes: number;
   readonly books: number;
-  /** DESIGN SCAFFOLDING: the inline layout draws the title and the actions apart, in its card list. */
+  /** The inline screen draws the title and the actions apart, above its cards. */
   readonly part?: "title" | "actions";
-  /** DESIGN SCAFFOLDING: false keeps Save greyed out, as the inline layout does until every change is decided. */
+  /** False keeps Save greyed out until every change is decided. */
   readonly saveReady?: boolean;
 }
 
@@ -111,10 +111,16 @@ function SourcesPopover(props: { readonly sides: Sides }) {
   );
 }
 
-function HeaderNotices(props: { readonly header: ReviewHeaderProps }) {
+function HeaderNotices(props: {
+  readonly header: ReviewHeaderProps;
+  /** The inline layout leaves out what is compared: its cards say whose change each is. */
+  readonly sources?: boolean;
+}) {
   return (
     <>
-      <SourcesPopover sides={props.header.sides} />
+      <Show when={props.sources !== false}>
+        <SourcesPopover sides={props.header.sides} />
+      </Show>
       <Show
         when={
           props.header.sides.target() === undefined && props.header.compare.result() !== undefined
@@ -149,7 +155,7 @@ function HeaderNotices(props: { readonly header: ReviewHeaderProps }) {
 
 function HeaderActions(props: { readonly header: ReviewHeaderProps }) {
   const back = useBackToEditor();
-  // DESIGN SCAFFOLDING: the inline layout's "finish first" note, shown for a moment on a click.
+  // The "finish first" note, shown for a moment on a click.
   const [whyNot, setWhyNot] = createSignal(false, { name: "reviewSaveWhyNot" });
   let hide: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(hide));
@@ -186,7 +192,7 @@ function HeaderActions(props: { readonly header: ReviewHeaderProps }) {
               hide = setTimeout(() => setWhyNot(false), 3000);
             }}
           >
-            {m.common_save()}
+            {m.review_save_and_upload()}
           </Button>
           <Show when={whyNot()}>
             <span
@@ -260,7 +266,7 @@ export function ReviewHeader(props: ReviewHeaderProps) {
             </Tooltip>
           </div>
           <div class="flex min-w-0 flex-wrap items-center gap-2 empty:hidden">
-            <HeaderNotices header={props} />
+            <HeaderNotices header={props} sources={false} />
           </div>
         </div>
       </Match>

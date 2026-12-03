@@ -6,18 +6,18 @@ import Braces from "lucide-solid/icons/braces";
 import Check from "lucide-solid/icons/check";
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import Columns3 from "lucide-solid/icons/columns-3";
-import Eye from "lucide-solid/icons/eye";
-import EyeOff from "lucide-solid/icons/eye-off";
 import Pencil from "lucide-solid/icons/pencil";
+import ThumbsDown from "lucide-solid/icons/thumbs-down";
+import ThumbsUp from "lucide-solid/icons/thumbs-up";
 import Undo2 from "lucide-solid/icons/undo-2";
 import Users from "lucide-solid/icons/users";
-import X from "lucide-solid/icons/x";
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 
 import { designStandIn, type PoolSourceStandIn } from "#app/designStandIn";
+import { m } from "#app/paraglide/messages";
 import { BookDiff, changed, replacements, type BookDiffApi } from "#app/ui/diff";
 import { createCardViews } from "#app/ui/multibuffer/cardViews";
-import { Button, Dialog, EmptyState, cx } from "#app/ui/primitives";
+import { Button, Dialog, EmptyState, Tooltip, cx } from "#app/ui/primitives";
 import { keyOf } from "#app/ui/review/panel/helpers";
 import { createPrepared } from "#app/ui/review/reader/createPrepared";
 import { createSeats } from "#app/ui/review/reader/createSeats";
@@ -28,12 +28,11 @@ import { diffSkeleton } from "#core/diff/skeleton";
 import type { Analysis, DecisionUnit, MergeSide, TextRun } from "#core/galley";
 
 /**
- * DESIGN EXPLORATION: Review drawn the way Google Docs and Notion draw
- * suggested edits. The same comparison and the same decisions as Review —
- * one card per changed verse, Accept keeps what happened since the last
- * version, Reject puts back what was there — presented as the text with its
- * changes in place and a card per change beside it. Reached from Review's
- * design panel, Layout: inline. Nothing here is copy for translation yet.
+ * Review, drawn the way Google Docs and Notion draw suggested edits: one
+ * card per changed verse, Accept keeps what happened since the last version,
+ * Reject puts back what was there, presented as the text with its changes in
+ * place and a card per change beside it. (The earlier split view,
+ * `panel/ReviewBody.tsx`, is kept but no longer mounted.)
  */
 
 interface Item {
@@ -202,20 +201,26 @@ const named = (marker: string, article = "a "): string => {
 const markupLabel = (markers: Markers): string => {
   const { removed, added } = markers;
   if (removed.length === 0 && added.length === 0)
-    return markers.spacing ? "Spacing changed" : "Formatting changed";
+    return markers.spacing
+      ? m.review_inline_spacing_changed()
+      : m.review_inline_formatting_changed();
   const [gone] = removed;
   const [come] = added;
   if (removed.length === 1 && added.length === 0 && gone !== undefined)
-    return `Removed ${named(gone)}`;
+    return m.review_inline_markup_removed({ marker: named(gone) });
   if (removed.length === 0 && added.length === 1 && come !== undefined)
-    return `Added ${named(come)}`;
+    return m.review_inline_markup_added({ marker: named(come) });
   if (removed.length === 1 && added.length === 1 && gone !== undefined && come !== undefined)
     return `${named(gone, "")} → ${named(come, "")}`;
   const all = [...removed, ...added];
   const groups = [...new Set(all.map((marker) => groupOf(marker, true)))];
   if (groups.length === 1 && (removed.length === 0 || added.length === 0))
-    return `${removed.length === 0 ? "Added" : "Removed"} ${all.length} ${groups[0]}`;
-  return `Changed ${groups.join(" and ")} (${all.length} markers)`;
+    return (
+      removed.length === 0
+        ? m.review_inline_markup_added_count
+        : m.review_inline_markup_removed_count
+    )({ count: String(all.length), kind: groups[0] ?? "" });
+  return m.review_inline_markup_mixed({ kinds: groups.join(", "), count: String(all.length) });
 };
 
 const markersIn = (
@@ -357,7 +362,8 @@ const excerptOf = (
 };
 
 /**
- * DESIGN EXPLORATION: a pool of copies merged at once. Every copy is diffed
+ * DESIGN TRIAL, inert outside a design build (only `designStates.ts` sets the
+ * pool stand-in): a pool of copies merged at once. Every copy is diffed
  * two-way against your text as it was when Review opened (the autosave
  * flushed), and the verses are matched up by their ids: no base, no history,
  * no direction. A verse reads one way in some copies and another in others.
@@ -493,7 +499,7 @@ function createItems(
     (): readonly Item[] => {
       const out: Item[] = [];
       const theirs = designStandIn().author ?? panel.sides.rightShort();
-      const mine = designStandIn().editor ?? "You";
+      const mine = designStandIn().editor ?? m.review_inline_you();
       for (const book of panel.units.readerBooks()) {
         for (const unit of book.skeleton.units) {
           if (book.hidden?.has(unit.id) === true) continue;
@@ -567,10 +573,10 @@ function PartsHappened(props: { readonly parts: readonly Part[] }) {
               <Quoted text={part.added} tone="added" />
             </Show>
             <Show when={partVerb(part) === "Delete"}>
-              Delete <Quoted text={part.removed} tone="removed" />
+              {m.review_inline_delete()} <Quoted text={part.removed} tone="removed" />
             </Show>
             <Show when={partVerb(part) === "Add"}>
-              Add <Quoted text={part.added} tone="added" />
+              {m.review_inline_add()} <Quoted text={part.added} tone="added" />
             </Show>
           </li>
         )}
@@ -584,24 +590,36 @@ function OneChange(props: { readonly what: What }) {
     <div class="space-y-1 text-small text-on-surface-secondary">
       <Show when={props.what.verb === "Replace"}>
         <p>
-          Replace <Quoted text={props.what.removed} tone="removed" />
+          {m.review_inline_replace()} <Quoted text={props.what.removed} tone="removed" />
         </p>
         <p>
-          With <Quoted text={props.what.added} tone="added" />
+          {m.review_inline_with()} <Quoted text={props.what.added} tone="added" />
         </p>
       </Show>
       <Show when={props.what.verb === "Delete"}>
         <p>
-          Delete <Quoted text={props.what.removed} tone="removed" />
+          {m.review_inline_delete()} <Quoted text={props.what.removed} tone="removed" />
         </p>
       </Show>
       <Show when={props.what.verb === "Add"}>
         <p>
-          Add <Quoted text={props.what.added} tone="added" />
+          {m.review_inline_add()} <Quoted text={props.what.added} tone="added" />
         </p>
       </Show>
       <Show when={props.what.verb === "Formatting"}>
-        <p data-inline-markup>{markupLabel(props.what.markers)}</p>
+        <Tooltip label={markupLabel(props.what.markers)} side="bottom">
+          <p
+            tabindex={0}
+            class="w-fit cursor-help underline decoration-dotted underline-offset-4"
+            data-inline-markup
+          >
+            {props.what.markers.spacing &&
+            props.what.markers.removed.length === 0 &&
+            props.what.markers.added.length === 0
+              ? m.review_inline_spacing_changed()
+              : m.review_inline_formatting_changed()}
+          </p>
+        </Tooltip>
       </Show>
     </div>
   );
@@ -717,22 +735,6 @@ function CardHead(props: {
       <span class="min-w-0 flex-1 truncate text-small text-on-surface-secondary">
         {props.item.reference}
       </span>
-      <Show when={props.item.usfmOnly}>
-        <button
-          type="button"
-          title={props.usfm ? "Hide USFM" : "Only visible in USFM: show it"}
-          aria-label={props.usfm ? "Hide USFM" : "Show USFM"}
-          aria-pressed={props.usfm ? "true" : "false"}
-          class="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md bg-surface-secondary text-on-surface-secondary hover:text-on-surface-primary aria-pressed:bg-surface-tertiary"
-          data-inline-usfm
-          onClick={(event: MouseEvent) => {
-            event.stopPropagation();
-            props.onToggleUsfm();
-          }}
-        >
-          <Braces size={14} aria-hidden="true" />
-        </button>
-      </Show>
       {props.end}
     </div>
   );
@@ -769,222 +771,286 @@ function PendingCard(props: {
 }) {
   const decided = (): boolean => props.outcome !== undefined;
   const conflict = (): PoolVerse | undefined => props.item.pool;
-  /** A verse drafted differently says whose reading it took, not just "Accepted". */
-  const conflictLabel = (): string | undefined => {
-    const pool = conflict();
-    if (pool === undefined || props.chosen === undefined) return undefined;
-    if (props.chosen === "original") return "Kept local";
-    const reading = pool.readings.find((each) => each.key === props.chosen);
-    return reading === undefined ? undefined : `${namesOf(reading.sources)}'s`;
-  };
+
+  /** Decided in place: once another card is picked, it folds to one line, its choice still in reach. */
+  const folded = (): Outcome =>
+    props.inPlace === true && props.custom !== true && conflict() === undefined && !props.active
+      ? props.outcome
+      : undefined;
   return (
-    <div
-      role="button"
-      tabindex={0}
-      data-inline-card={props.item.key}
-      data-active={props.active ? "" : undefined}
-      class="cursor-pointer space-y-3 rounded-xl bg-surface-primary p-4 transition-[box-shadow,opacity] data-active:shadow-medium not-data-active:opacity-60 not-data-active:hover:opacity-100"
-      onClick={() => props.onActivate()}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          props.onActivate();
-        }
-      }}
-    >
-      <CardHead
-        item={props.item}
-        usfm={props.usfm}
-        onToggleUsfm={props.onToggleUsfm}
-        end={
-          <Show
-            when={props.custom !== true ? props.outcome : undefined}
-            fallback={
+    <Show
+      when={folded()}
+      fallback={
+        <div
+          role="button"
+          tabindex={0}
+          data-inline-card={props.item.key}
+          data-active={props.active ? "" : undefined}
+          class="cursor-pointer space-y-3 rounded-xl bg-surface-primary p-4 transition-shadow data-active:shadow-medium"
+          onClick={() => props.onActivate()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              props.onActivate();
+            }
+          }}
+        >
+          <CardHead
+            item={props.item}
+            usfm={props.usfm}
+            onToggleUsfm={props.onToggleUsfm}
+            end={
               <Show when={props.custom === true}>
                 <span
                   class="flex shrink-0 items-center gap-1 text-small font-semibold text-on-surface-primary"
                   data-inline-outcome="custom"
                 >
                   <Pencil size={16} aria-hidden="true" />
-                  Custom
+                  {m.common_custom()}
                 </span>
               </Show>
             }
-          >
-            {(outcome) => (
-              <span
-                class={cx(
-                  "flex shrink-0 items-center gap-1 text-small font-semibold",
-                  outcome() === "accepted" ? "text-brand" : "text-on-surface-error",
-                )}
-                data-inline-outcome={outcome()}
-              >
-                <Show when={outcome() === "accepted"} fallback={<X size={16} aria-hidden="true" />}>
-                  <Check size={16} aria-hidden="true" />
+          />
+          <Show
+            when={conflict()}
+            fallback={
+              <>
+                <WhatHappened what={props.what} />
+                <Show when={props.item.usfmOnly}>
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    icon={<Braces />}
+                    aria-pressed={props.usfm ? "true" : "false"}
+                    data-inline-usfm
+                    onClick={(event: MouseEvent) => {
+                      event.stopPropagation();
+                      props.onActivate();
+                      props.onToggleUsfm();
+                    }}
+                  >
+                    {props.usfm ? m.review_inline_hide_usfm() : m.review_inline_show_usfm()}
+                  </Button>
                 </Show>
-                {conflictLabel() ?? (outcome() === "accepted" ? "Accepted" : "Rejected")}
-              </span>
+              </>
+            }
+          >
+            {(pool) => (
+              <ConflictChoices
+                pool={pool()}
+                edited={props.edited}
+                chosen={props.chosen}
+                enabled={props.editable}
+                onChoose={(reading) => {
+                  props.onActivate();
+                  if (props.chosen === (reading?.key ?? "original")) props.onUndo?.();
+                  else props.onChoose?.(reading);
+                }}
+                onCompare={() => props.onCompare?.()}
+              />
             )}
           </Show>
-        }
-      />
-      <Show
-        when={conflict()}
-        fallback={
-          <>
-            <WhatHappened what={props.what} />
-          </>
-        }
-      >
-        {(pool) => (
-          <ConflictChoices
-            pool={pool()}
-            edited={props.edited}
-            chosen={props.chosen}
-            enabled={props.editable}
-            onChoose={(reading) => {
-              props.onActivate();
-              if (props.chosen === (reading?.key ?? "original")) props.onUndo?.();
-              else props.onChoose?.(reading);
-            }}
-            onCompare={() => props.onCompare?.()}
-          />
-        )}
-      </Show>
-      <Show when={props.item.both && conflict() === undefined}>
-        <p class="text-smallest text-on-surface-tertiary" data-inline-both>
-          You changed this verse too. Reject keeps your version.
-        </p>
-      </Show>
-      <Show when={props.custom === true}>
-        <p class="text-smallest text-on-surface-secondary" data-inline-custom>
-          Custom edits for this verse. Accept or Reject again puts that side's text back.
-        </p>
-      </Show>
-      <Show when={props.custom === true && props.active && props.editable}>
-        <div class="grid grid-cols-2 gap-2">
-          <Button
-            size="md"
-            variant="secondary"
-            icon={<Check />}
-            data-inline-repick="accepted"
-            onClick={(event: MouseEvent) => {
-              event.stopPropagation();
-              props.onRepick?.("accepted");
-            }}
-          >
-            Accept
-          </Button>
-          <Button
-            size="md"
-            variant="secondary"
-            icon={<X />}
-            data-inline-repick="rejected"
-            onClick={(event: MouseEvent) => {
-              event.stopPropagation();
-              props.onRepick?.("rejected");
-            }}
-          >
-            Reject
-          </Button>
-        </div>
-      </Show>
-      <Show
-        when={
-          props.inPlace === true &&
-          props.custom !== true &&
-          props.active &&
-          props.editable &&
-          conflict() === undefined
-        }
-      >
-        <div class="grid grid-cols-2 gap-2">
-          <For each={["accepted", "rejected"] as const}>
-            {(side) => (
+          <Show when={props.item.both && conflict() === undefined}>
+            <p class="text-smallest text-on-surface-tertiary" data-inline-both>
+              {m.review_inline_you_changed_too()}
+            </p>
+          </Show>
+          <Show when={props.custom === true}>
+            <p class="text-smallest text-on-surface-secondary" data-inline-custom>
+              {m.review_inline_custom_edits()}
+            </p>
+          </Show>
+          <Show when={props.custom === true && props.active && props.editable}>
+            <div class="grid grid-cols-2 gap-2">
               <Button
                 size="md"
                 variant="secondary"
-                icon={side === "accepted" ? <Check /> : <X />}
-                aria-pressed={props.outcome === side ? "true" : "false"}
-                class={cx(
-                  props.outcome === side &&
-                    (side === "accepted"
-                      ? "ring-2 ring-brand ring-inset"
-                      : "ring-2 ring-on-surface-error ring-inset"),
-                )}
-                data-inline-choice={side}
+                icon={<ThumbsUp />}
+                data-inline-repick="accepted"
                 onClick={(event: MouseEvent) => {
                   event.stopPropagation();
-                  if (props.outcome === side) props.onUndo?.();
-                  else props.onDecide(side);
+                  props.onRepick?.("accepted");
                 }}
               >
-                {side === "accepted" ? "Accept" : "Reject"}
+                {m.review_inline_accept()}
               </Button>
-            )}
-          </For>
+              <Button
+                size="md"
+                variant="secondary"
+                icon={<ThumbsDown />}
+                data-inline-repick="rejected"
+                onClick={(event: MouseEvent) => {
+                  event.stopPropagation();
+                  props.onRepick?.("rejected");
+                }}
+              >
+                {m.review_inline_reject()}
+              </Button>
+            </div>
+          </Show>
+          <Show
+            when={
+              props.inPlace === true &&
+              props.custom !== true &&
+              props.active &&
+              props.editable &&
+              conflict() === undefined
+            }
+          >
+            <div class="grid grid-cols-2 gap-2">
+              <For each={["accepted", "rejected"] as const}>
+                {(side) => (
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    icon={side === "accepted" ? <ThumbsUp /> : <ThumbsDown />}
+                    aria-pressed={props.outcome === side ? "true" : "false"}
+                    class={cx(
+                      props.outcome === side &&
+                        (side === "accepted"
+                          ? "ring-2 ring-brand ring-inset"
+                          : "ring-2 ring-on-surface-error ring-inset"),
+                    )}
+                    data-inline-choice={side}
+                    onClick={(event: MouseEvent) => {
+                      event.stopPropagation();
+                      if (props.outcome === side) props.onUndo?.();
+                      else props.onDecide(side);
+                    }}
+                  >
+                    {side === "accepted" ? m.review_inline_accept() : m.review_inline_reject()}
+                  </Button>
+                )}
+              </For>
+            </div>
+          </Show>
+          <Show
+            when={
+              props.inPlace !== true &&
+              decided() &&
+              props.active &&
+              props.editable &&
+              conflict() === undefined
+            }
+          >
+            <Button
+              size="md"
+              variant="secondary"
+              icon={<Undo2 />}
+              class="w-full"
+              data-inline-undo
+              onClick={(event: MouseEvent) => {
+                event.stopPropagation();
+                props.onUndo?.();
+              }}
+            >
+              {m.common_undo()}
+            </Button>
+          </Show>
+          <Show
+            when={
+              props.inPlace !== true &&
+              !decided() &&
+              props.active &&
+              props.editable &&
+              conflict() === undefined
+            }
+          >
+            <div class="grid grid-cols-2 gap-2">
+              <Button
+                size="md"
+                variant="secondary"
+                icon={<ThumbsUp />}
+                data-inline-accept
+                onClick={(event: MouseEvent) => {
+                  event.stopPropagation();
+                  props.onDecide("accepted");
+                }}
+              >
+                {m.review_inline_accept()}
+              </Button>
+              <Button
+                size="md"
+                variant="secondary"
+                icon={<ThumbsDown />}
+                data-inline-reject
+                onClick={(event: MouseEvent) => {
+                  event.stopPropagation();
+                  props.onDecide("rejected");
+                }}
+              >
+                {m.review_inline_reject()}
+              </Button>
+            </div>
+          </Show>
         </div>
-      </Show>
-      <Show
-        when={
-          props.inPlace !== true &&
-          decided() &&
-          props.active &&
-          props.editable &&
-          conflict() === undefined
-        }
-      >
-        <Button
-          size="md"
-          variant="secondary"
-          icon={<Undo2 />}
-          class="w-full"
-          data-inline-undo
-          onClick={(event: MouseEvent) => {
-            event.stopPropagation();
-            props.onUndo?.();
+      }
+    >
+      {(outcome) => (
+        <div
+          role="button"
+          tabindex={0}
+          data-inline-card={props.item.key}
+          data-inline-decided={outcome()}
+          data-active={props.active ? "" : undefined}
+          class="cursor-pointer rounded-xl bg-surface-primary py-1 ps-4 pe-1 transition-shadow data-active:shadow-medium"
+          onClick={() => props.onActivate()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              props.onActivate();
+            }
           }}
         >
-          Undo
-        </Button>
-      </Show>
-      <Show
-        when={
-          props.inPlace !== true &&
-          !decided() &&
-          props.active &&
-          props.editable &&
-          conflict() === undefined
-        }
-      >
-        <div class="grid grid-cols-2 gap-2">
-          <Button
-            size="md"
-            variant="secondary"
-            icon={<Check />}
-            data-inline-accept
-            onClick={(event: MouseEvent) => {
-              event.stopPropagation();
-              props.onDecide("accepted");
-            }}
-          >
-            Accept
-          </Button>
-          <Button
-            size="md"
-            variant="secondary"
-            icon={<X />}
-            data-inline-reject
-            onClick={(event: MouseEvent) => {
-              event.stopPropagation();
-              props.onDecide("rejected");
-            }}
-          >
-            Reject
-          </Button>
+          <CardHead
+            item={props.item}
+            usfm={props.usfm}
+            onToggleUsfm={props.onToggleUsfm}
+            end={
+              <span class="flex shrink-0 items-center">
+                <For each={["accepted", "rejected"] as const}>
+                  {(side) => (
+                    <button
+                      type="button"
+                      aria-label={
+                        side === "accepted" ? m.review_inline_accept() : m.review_inline_reject()
+                      }
+                      title={
+                        outcome() === side
+                          ? m.common_undo()
+                          : side === "accepted"
+                            ? m.review_inline_accept_instead()
+                            : m.review_inline_reject_instead()
+                      }
+                      aria-pressed={outcome() === side ? "true" : "false"}
+                      disabled={!props.editable}
+                      class={cx(
+                        "grid size-12 cursor-pointer place-items-center rounded-lg text-on-surface-tertiary hover:bg-surface-secondary disabled:cursor-default disabled:hover:bg-transparent",
+                        side === "accepted"
+                          ? "aria-pressed:text-brand"
+                          : "aria-pressed:text-on-surface-error",
+                      )}
+                      data-inline-choice={side}
+                      onClick={(event: MouseEvent) => {
+                        event.stopPropagation();
+                        if (outcome() === side) props.onUndo?.();
+                        else props.onDecide(side);
+                      }}
+                    >
+                      {side === "accepted" ? (
+                        <ThumbsUp size={20} aria-hidden="true" />
+                      ) : (
+                        <ThumbsDown size={20} aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
+                </For>
+              </span>
+            }
+          />
         </div>
-      </Show>
-    </div>
+      )}
+    </Show>
   );
 }
 
@@ -1444,7 +1510,7 @@ function TextPanel(props: {
         element.addEventListener("scroll", () => props.onScroll(), { capture: true });
       }}
     >
-      <Show when={prepared()[0]} fallback={<EmptyState title="Preparing…" />}>
+      <Show when={prepared()[0]} fallback={<EmptyState title={m.review_inline_preparing()} />}>
         {(held) => (
           <div
             class={cx(
@@ -1624,7 +1690,7 @@ function missingChapters(
     const span = run === chapter - 1 ? `${run}` : `${run}–${chapter - 1}`;
     // Before the next chapter's marker, or after the text when the run reaches the end.
     const at = chapter <= last ? (starts.get(chapter) ?? text.length) : text.length;
-    rows.push({ at, text: `${book.name} ${span} · No content available` });
+    rows.push({ at, text: m.review_inline_no_content({ book: book.name, chapters: span }) });
     run = undefined;
   }
   return rows;
@@ -1818,8 +1884,6 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     panel.writes.decideAny(item.book.bookId, [item.unit], side);
   };
 
-  /** The text as it would end up: each verse as decided, or as its default when not yet. */
-  const [final, setFinal] = createSignal(false, { name: "inlineFinal" });
   // A card just decided stays in the list a moment longer, folding shut, so the
   // list closes up under the reader instead of jumping.
   const [folding, setFolding] = createSignal<ReadonlySet<string>>(new Set(), {
@@ -1831,16 +1895,10 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
    * "stay" (the default) keeps it where it is, marked, so Accept and Reject
    * can be flipped to compare; "fly" folds it away into Completed and moves on.
    */
-  const [decidedMode, setDecidedMode] = createSignal<"stay" | "fly">("stay", {
-    name: "inlineDecidedMode",
-    ownedWrite: true,
-  });
-  const inPlace = (): boolean => decidedMode() === "stay";
-  /** Tuning the active highlight (`review.band`): the verse's lines banded as well as its words tinted. */
-  const [band, setBand] = createSignal(true, { name: "inlineBand", ownedWrite: true });
-  registerDecidedTweak(setDecidedMode, setBand);
-  /** "stay" only: decided cards leave the list while this is on. */
-  const [hideDecided, setHideDecided] = createSignal(false, { name: "inlineHideDecided" });
+  /** Decided cards stay in the list, folded to one line. */
+  const inPlace = (): boolean => true;
+  /** The active change's verse is banded as well as its words tinted. */
+  const band = (): boolean => true;
   /** A decided card's ghost flies up into the Completed toggle while the card folds shut. */
   const flyToCompleted = (key: string): void => {
     const card = document.querySelector<HTMLElement>(`[data-inline-card="${CSS.escape(key)}"]`);
@@ -1882,7 +1940,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     items().filter(
       (item) =>
         shownByFilter(item) &&
-        (outcomeOf(item) === undefined || folding().has(item.key) || (inPlace() && !hideDecided())),
+        (outcomeOf(item) === undefined || folding().has(item.key) || inPlace()),
     );
   const close = (key: string): void => {
     setFolding((was) => new Set(was).add(key));
@@ -2041,17 +2099,24 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     <Show
       when={panel.compare.result()}
       fallback={
-        <EmptyState title={panel.compare.comparing() ? "Comparing…" : "Nothing to review yet."} />
+        <EmptyState
+          title={
+            panel.compare.comparing() ? m.review_inline_comparing() : m.review_inline_nothing_yet()
+          }
+        />
       }
     >
-      <Show when={items().length > 0} fallback={<EmptyState title="No differences." />}>
+      <Show
+        when={items().length > 0}
+        fallback={<EmptyState title={m.review_inline_no_differences()} />}
+      >
         <div class="flex min-h-0 flex-1 justify-center gap-4 bg-surface-canvas" data-inline-review>
           <TextPanel
             panel={panel}
             book={book()}
             active={active()}
             reveal={reveal()}
-            final={final()}
+            final={false}
             band={band()}
             onClickUnit={fromText}
             poolOf={(key) => pool().get(key)}
@@ -2097,33 +2162,34 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                         <span class="flex items-center gap-2 ps-3 pe-1 whitespace-nowrap text-white/80">
                           <Show
                             when={outcomeOf(item()) === "accepted"}
-                            fallback={<X size={20} aria-hidden="true" />}
+                            fallback={<ThumbsDown size={20} aria-hidden="true" />}
                           >
-                            <Check size={20} aria-hidden="true" />
+                            <ThumbsUp size={20} aria-hidden="true" />
                           </Show>
-                          {outcomeOf(item()) === "accepted" ? "Accepted" : "Rejected"} {item().from}
-                          's change
+                          {(outcomeOf(item()) === "accepted"
+                            ? m.review_inline_accepted_change
+                            : m.review_inline_rejected_change)({ name: item().from })}
                         </span>
                         <PopupChoice
                           icon={<Undo2 size={20} aria-hidden="true" />}
                           onClick={() => decide(item(), undefined, true)}
                         >
-                          Undo
+                          {m.common_undo()}
                         </PopupChoice>
                       </>
                     }
                   >
                     <PopupChoice
-                      icon={<Check size={20} aria-hidden="true" />}
+                      icon={<ThumbsUp size={20} aria-hidden="true" />}
                       onClick={() => decide(item(), "accepted", true)}
                     >
-                      Accept
+                      {m.review_inline_accept()}
                     </PopupChoice>
                     <PopupChoice
-                      icon={<X size={20} aria-hidden="true" />}
+                      icon={<ThumbsDown size={20} aria-hidden="true" />}
                       onClick={() => decide(item(), "rejected", true)}
                     >
-                      Reject
+                      {m.review_inline_reject()}
                     </PopupChoice>
                   </Show>
                 </div>
@@ -2140,17 +2206,6 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
               {panel.header("title")}
               <div class="flex flex-wrap items-center gap-2 [&>div]:ms-0">
                 {panel.header("actions", () => pending().length === 0)}
-                <button
-                  type="button"
-                  aria-pressed={final() ? "true" : "false"}
-                  title="Show the text as it would end up: each verse as decided, or as its default"
-                  class="flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
-                  data-inline-final
-                  onClick={() => setFinal((was) => !was)}
-                >
-                  <Eye size={20} aria-hidden="true" />
-                  Show final
-                </button>
                 <Show when={designStandIn().pool}>
                   <button
                     type="button"
@@ -2170,30 +2225,13 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                     </Show>
                   </button>
                 </Show>
-                <Show
-                  when={inPlace()}
-                  fallback={
-                    <CompletedToggle
-                      count={done().length}
-                      total={items().length}
-                      open={completedOpen()}
-                      onToggle={() => setCompletedOpen((was) => !was)}
-                    />
-                  }
-                >
-                  <button
-                    type="button"
-                    aria-pressed={hideDecided() ? "true" : "false"}
-                    class="ms-auto flex h-12 cursor-pointer items-center gap-2 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap text-on-surface-secondary hover:bg-surface-primary aria-pressed:bg-surface-primary aria-pressed:text-on-surface-primary"
-                    data-inline-hide-decided
-                    onClick={() => setHideDecided((was) => !was)}
-                  >
-                    <EyeOff size={20} aria-hidden="true" />
-                    Hide decided
-                    <span class="text-on-surface-secondary tabular-nums">
-                      {done().length} / {items().length}
-                    </span>
-                  </button>
+                <Show when={!inPlace()}>
+                  <CompletedToggle
+                    count={done().length}
+                    total={items().length}
+                    open={completedOpen()}
+                    onToggle={() => setCompletedOpen((was) => !was)}
+                  />
                 </Show>
               </div>
               <Show when={sourcesOpen() ? designStandIn().pool : undefined}>
@@ -2306,7 +2344,7 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                   data-inline-book-done
                 >
                   <p class="text-small text-on-surface-secondary">
-                    Every change in {book()?.name ?? ""} is decided.
+                    {m.review_inline_book_done({ book: book()?.name ?? "" })}
                   </p>
                   <Button
                     size="md"
@@ -2314,14 +2352,14 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                     data-inline-next-book
                     onClick={() => pick(next().key)}
                   >
-                    Next book: {next().book.name}
+                    {m.review_inline_next_book({ book: next().book.name })}
                   </Button>
                 </div>
               )}
             </Show>
             <Show when={pending().length === 0}>
               <p class="px-4 py-6 text-center text-small text-on-surface-secondary">
-                Every change is decided. Save to keep them as a version.
+                {m.review_inline_all_done()}
               </p>
             </Show>
           </aside>
@@ -2341,57 +2379,4 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
       </Show>
     </Show>
   );
-}
-
-/**
- * DESIGN SCAFFOLDING: the `review.decided` and `review.band` tweaks, beside Review's own state
- * and layout tweaks (`designStates.ts`). The design surface installs
- * `register` a moment after boot, so this waits for it.
- */
-function registerDecidedTweak(
-  set: (mode: "stay" | "fly") => void,
-  setBand: (band: boolean) => void,
-): void {
-  let release: (() => void) | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let tries = 0;
-  const attempt = (): void => {
-    // SAFETY: the design surface installs `register` with exactly this shape (`src/dev/designSurface.ts`), and only in a design build; anything else reads as absent.
-    const design = globalThis.__sefer?.design as
-      | {
-          readonly register?: (registration: {
-            readonly namespace: string;
-            readonly tweaks: readonly {
-              readonly key: string;
-              readonly label: string;
-              readonly kind: "choice";
-              readonly options: readonly string[];
-            }[];
-            readonly onChange: (values: Readonly<Record<string, string>>) => void;
-          }) => () => void;
-        }
-      | undefined;
-    if (design?.register === undefined) {
-      tries += 1;
-      if (tries < 100) timer = setTimeout(attempt, 50);
-      return;
-    }
-    release = design.register({
-      namespace: "review",
-      tweaks: [
-        { key: "decided", label: "Decided cards", kind: "choice", options: ["stay", "fly"] },
-        { key: "band", label: "Active verse band", kind: "choice", options: ["on", "off"] },
-      ],
-      onChange: (values) => {
-        set(values["review.decided"] === "fly" ? "fly" : "stay");
-        setBand(values["review.band"] !== "off");
-      },
-    });
-  };
-  // Out of the mount: registering notifies every screen's tweaks, and none may write mid-render.
-  timer = setTimeout(attempt, 0);
-  onCleanup(() => {
-    if (timer !== undefined) clearTimeout(timer);
-    release?.();
-  });
 }

@@ -14,6 +14,32 @@ timeline, which is the screen about what HAS happened rather than what is about
 to.
 
 - `src/app/ui/review/` — the screen, the source table, the unit card.
+
+### The screen is the inline one (2026-12-03)
+
+Review is drawn the way Google Docs and Notion draw suggested edits
+(`src/app/ui/review/InlineReview.tsx`): the book's text with every change in
+place, and beside it a list of cards, one per change, each with the author, the
+verse and thumbs up (Accept) or thumbs down (Reject). A decided card stays where
+it is in the list, folded to one line with its two thumbs, and clicking the
+other thumb changes the decision; nothing moves the reader on except deciding.
+A change only USFM can show says "Formatting changed", names the markers in a
+tooltip, and has a Show USFM button. Thomas, Will and the product owner chose it
+over the split view on 2026-12-03.
+
+The split view that §2's "The reading" and what follows it describe
+(`panel/ReviewBody.tsx`, the reading's toolbar, the kind filter, Whole book) is kept but no longer mounted;
+`.fallowrc.jsonc` lists it as an entry so `pnpm deadcode` does not delete it.
+The comparison, the decision unit, the writes and the save model underneath
+are the same for both.
+
+In a design build, Review still has two tweaks: **Review state**
+(`review.state=playground` seeds stand-in changes from Robin and Batman over
+the fixture) and **Their side** (`review.drafts=pool`, the trial of more than
+two authors: one card per verse, a row per reading). The pool code lives in
+`InlineReview.tsx` and does nothing outside a design build, because only
+`panel/designStates.ts` sets its stand-in.
+
 - `src/core/compare/` — the port, the comparison, the plan, the one write.
 - `src/core/galley/diff.ts` — the decision-unit types and the engine door.
 - `src/core/diff/skeleton.ts` — the cache in front of that door.

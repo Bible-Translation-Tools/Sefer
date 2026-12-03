@@ -9,7 +9,6 @@ import { collaboration } from "../../../collaboration";
 import type { Shell } from "../../../ProjectContext";
 import { queuedBookNames } from "../../../recordVersion";
 import type { Services } from "../../../services";
-import { syncPreferences } from "../../../syncSettings";
 import { unsavedChanges } from "../../panels/changes";
 import { bookName } from "../../workspace/books";
 import type { ReviewRoute } from "./createReviewRoute";
@@ -58,10 +57,8 @@ function openRecordWith(
       ),
     )
     .then((origin) =>
-      setSends(
-        Option.isSome(origin) &&
-          (inputs.route.upload() || syncPreferences(services.settings, project.root).sendOnSave),
-      ),
+      // Review's Save is Save and upload: a project already on WACS always sends.
+      setSends(Option.isSome(origin)),
     );
 }
 

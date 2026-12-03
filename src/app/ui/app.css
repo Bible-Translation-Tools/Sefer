@@ -24,6 +24,40 @@
     color: var(--on-surface-primary);
     font-size: var(--text-body);
   }
+
+  /* Title Case for labels and headings (Thomas, 2026-12-03): every word of a
+     button, menu row, tab, segment, field label or heading starts with a
+     capital ("Save Changes", "Spiritual Terms"). The messages stay in sentence
+     case and CSS draws them, so a new label follows without anyone
+     remembering. English only: Spanish, French and Portuguese do not
+     capitalise every word. Body text, tooltips and descriptions are not
+     matched. Nothing in the editor or the resources panel is touched, and an
+     element holding a person's own words (a project or person's name) opts
+     out with `data-keep-case`. In this layer, so `normal-case` still wins. */
+  :lang(en)
+    :is(
+      button,
+      [role="menuitem"],
+      [role="menuitemradio"],
+      [role="menuitemcheckbox"],
+      [role="tab"],
+      [role="radio"],
+      label,
+      legend,
+      th,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6
+    ):not(:where(.cm-editor, .cm-host, [data-references], [data-keep-case]) *, [data-keep-case]) {
+    text-transform: capitalize;
+  }
+  /* A name inside a label (the project picker) would inherit the label's capitals. */
+  [data-keep-case] {
+    text-transform: none;
+  }
 }
 
 @layer components {

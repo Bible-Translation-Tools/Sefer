@@ -52,7 +52,7 @@ function SaveFooter(props: { readonly dialog: SaveDialogProps }) {
         data-review-record-confirm
         onClick={() => void props.dialog.record.record()}
       >
-        {m.common_save()}
+        {m.review_save_and_upload()}
       </Button>
     </Show>
   );
@@ -199,7 +199,7 @@ export function SaveDialog(props: SaveDialogProps) {
         if (open) props.form.setRecordOpen(true);
         else props.receipt.closeRecord();
       }}
-      title={m.common_save()}
+      title={m.review_save_and_upload()}
       description={
         props.receipt.recordedLine() === undefined ? props.form.saveDescription() : undefined
       }

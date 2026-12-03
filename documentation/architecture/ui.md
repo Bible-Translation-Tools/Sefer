@@ -316,6 +316,28 @@ replaces all of them, and then there is no place left to hold.
   rect to build the pointer's safe area, so a contents-display wrapper measures
   zero and the tooltip never opens. `Tooltip` wraps in `inline-flex` instead.
 
+## Capitalisation: Title Case labels, sentence-case text
+
+Every label and heading reads in Title Case: each word starts with a capital
+("Save Changes", "Spiritual Terms", "Review Changes (3)"). Thomas, 2026-12-03,
+replacing the sentence case of 2026-11-03 for labels only.
+
+- **One rule draws it, not the messages.** `src/app/ui/app.css` (base layer)
+  sets `text-transform: capitalize` on buttons, menu rows, tabs, segments
+  (`role="radio"`), field labels, legends, table headers and `h1`–`h6`. The
+  messages in `src/app/messages/*.json` stay in sentence case; write new ones
+  that way too, and the rule capitalises them.
+- **Body text is untouched**: sentences in tooltips, descriptions, notices and
+  empty states stay sentences ("All changes are saved automatically.").
+- **English only** (`:lang(en)`, which `src/app/locale.ts` keeps on `<html>`).
+  Spanish, French and Portuguese capitalise only the first word.
+- **Never the editor or resources**: nothing inside `.cm-editor`, `.cm-host`
+  or the resources panel (`[data-references]`) is changed.
+- **A person's own words opt out.** Put `data-keep-case` on an element that
+  shows a project, book or person's name as typed, so "small-nt" or
+  "de la Cruz" are not rewritten. A label that must keep a lowercase word can
+  use the `normal-case` class, which wins over the rule.
+
 ## Icons: one glyph, one command
 
 Every icon Sefer ships is generated from `public/sefer.svg`, the bare samekh

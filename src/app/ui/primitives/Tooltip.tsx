@@ -7,6 +7,8 @@ export interface TooltipProps {
   readonly label: string;
   readonly side?: TooltipSide;
   readonly children: JSX.Element;
+  /** Held open (true) by its owner, as Save Changes does to answer a click; otherwise hover decides. */
+  readonly open?: boolean;
 }
 
 export function Tooltip(props: TooltipProps) {
@@ -16,6 +18,7 @@ export function Tooltip(props: TooltipProps) {
       openDelay={250}
       closeDelay={80}
       closeOnPointerDown={false}
+      open={props.open}
     >
       <CorvuTooltip.Trigger
         as="span"

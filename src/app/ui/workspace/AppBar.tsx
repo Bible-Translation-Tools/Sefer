@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { useNavigate, useRouterState } from "@tanstack/solid-router";
 import Bell from "lucide-solid/icons/bell";
 import BookType from "lucide-solid/icons/book-type";
+import ClipboardCheck from "lucide-solid/icons/clipboard-check";
 import CloudDownload from "lucide-solid/icons/cloud-download";
 import CloudUpload from "lucide-solid/icons/cloud-upload";
 import FileText from "lucide-solid/icons/file-text";
@@ -11,7 +12,6 @@ import ListChecks from "lucide-solid/icons/list-checks";
 import MenuIcon from "lucide-solid/icons/menu";
 import Redo2 from "lucide-solid/icons/redo-2";
 import Rows3 from "lucide-solid/icons/rows-3";
-import Save from "lucide-solid/icons/save";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
 import Undo2 from "lucide-solid/icons/undo-2";
@@ -21,9 +21,10 @@ import { findCommand, runCommand } from "../../commands";
 import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
 import { SyncChip } from "../cloud/SyncButton";
+import { changeCount, unsavedChanges } from "../panels/changes";
 import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, SegmentedControl } from "../primitives";
 import { AccountButton } from "./AccountButton";
-import { NetworkChip, SaveButton } from "./StatusChips";
+import { NetworkChip, SaveButton, uploadBlocker } from "./StatusChips";
 
 function BarButton(props: {
   readonly label: string;
@@ -95,12 +96,15 @@ function CommandItem(props: {
   readonly icon: JSX.Element;
   readonly testId: string;
   readonly children?: JSX.Element;
+  /** Why the row is greyed out though its command could run (Upload before a review). */
+  readonly blocked?: string;
 }) {
   return (
     <MenuItem
       class={MENU_ROW}
       data-testid={props.testId}
-      disabled={!can(props.id)}
+      title={props.blocked}
+      disabled={!can(props.id) || props.blocked !== undefined}
       icon={props.icon}
       onSelect={() => runCommand(props.id)}
     >
@@ -130,6 +134,13 @@ function MainMenu() {
   const navigate = useNavigate();
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "appBarMenuOpen" });
+  // Changes since the last version, one per verse as Review shows them; plain words, not a badge.
+  const reviewLabel = (): string => {
+    const count = unsavedChanges(shell).reduce((sum, book) => sum + changeCount(book), 0);
+    return count === 0
+      ? m.review_review_changes()
+      : m.menu_review_changes_count({ count: String(count) });
+  };
   const attention = () => shell.findingCounts().errors + shell.findingCounts().warnings;
   const go = (to: "/project/$slug/review"): void =>
     void navigate({ to, params: { slug: shell.slug() }, search: {} });
@@ -161,10 +172,17 @@ function MainMenu() {
       />
       <MenuSeparator />
       <CommandItem
+        id="book.review"
+        testId="menu-review"
+        label={reviewLabel()}
+        icon={<ClipboardCheck />}
+      />
+      <CommandItem
         id="remote.push"
         testId="menu-upload"
-        label={m.menu_upload_to_wacs()}
+        label={m.app_bar_upload()}
         icon={<CloudUpload />}
+        blocked={uploadBlocker(shell)}
       />
       <CommandItem
         id="remote.pull"
@@ -173,12 +191,6 @@ function MainMenu() {
         icon={<CloudDownload />}
       />
       <MenuSeparator />
-      <CommandItem
-        id="book.review"
-        testId="menu-save"
-        label={m.menu_save_changes()}
-        icon={<Save />}
-      />
       <CommandItem
         id="project.copyLink"
         testId="menu-share"

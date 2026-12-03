@@ -9,9 +9,10 @@ import type { BookComparison } from "#core/compare";
 import { m } from "../../paraglide/messages";
 import { useShell, type Navigate, type Shell } from "../../ProjectContext";
 import type { Services } from "../../services";
-import { EmptyState, cx } from "../primitives";
+import { EmptyState } from "../primitives";
 import { bookName } from "../workspace/books";
 import { metadataOf } from "../workspace/project";
+import { InlineReview } from "./InlineReview";
 import { createCompare, type Compare } from "./panel/createCompare";
 import { createDecisions, type Decisions } from "./panel/createDecisions";
 import { createReceipt, type Receipt } from "./panel/createReceipt";
@@ -21,12 +22,9 @@ import { createSaveForm, type SaveForm } from "./panel/createSaveForm";
 import { createSides, type Sides } from "./panel/createSides";
 import { createUnits, type Units } from "./panel/createUnits";
 import { createWrites, type Writes } from "./panel/createWrites";
-import { designReviewStates, type ReviewLayout } from "./panel/designStates";
-import { ReviewBody } from "./panel/ReviewBody";
+import { designReviewStates } from "./panel/designStates";
 import { ReviewHeader, type ReviewReason } from "./panel/ReviewHeader";
 import { SaveDialog } from "./panel/SaveDialog";
-
-type InlineView = (props: { readonly panel: PanelModel }) => JSX.Element;
 
 export interface PanelModel {
   readonly shell: Shell;
@@ -47,7 +45,7 @@ export interface PanelModel {
   readonly settled: () => boolean;
   readonly emptySide: () => string | undefined;
   readonly bookLabel: (book: BookComparison) => string;
-  /** DESIGN SCAFFOLDING: the header's title or actions, for a layout that places them itself. */
+  /** The header's title or actions, which the inline screen places itself. */
   readonly header: (part: "title" | "actions", saveReady?: () => boolean) => JSX.Element;
 }
 
@@ -141,28 +139,6 @@ function ReviewHeaderView(props: {
   );
 }
 
-function ReviewBodyView(props: { readonly panel: PanelModel }) {
-  return (
-    <ReviewBody
-      shell={props.panel.shell}
-      route={props.panel.route}
-      sides={props.panel.sides}
-      compare={props.panel.compare}
-      units={props.panel.units}
-      decisions={props.panel.decisions}
-      form={props.panel.form}
-      writes={props.panel.writes}
-      settled={props.panel.settled()}
-      cardEditing={props.panel.cardEditing()}
-      emptySide={props.panel.emptySide()}
-      bookLabel={props.panel.bookLabel}
-      usfm={props.panel.shell.mode() === "usfm"}
-      onUsfm={(on) => props.panel.shell.setMode(on ? "usfm" : "default")}
-      onEditing={props.panel.setCardEditing}
-    />
-  );
-}
-
 function SaveDialogView(props: { readonly panel: PanelModel }) {
   return (
     <SaveDialog
@@ -223,19 +199,8 @@ export function ReviewPanel() {
   };
 
   watchRoute(route, decisions, sides);
-  // DESIGN SCAFFOLDING: the inline layout under trial, loaded only into a design build.
-  const [layout, setLayout] = createSignal<ReviewLayout>("cards", {
-    name: "reviewLayout",
-    ownedWrite: true,
-  });
-  const [inline, setInline] = createSignal<InlineView | undefined>(undefined, {
-    name: "reviewInlineView",
-    ownedWrite: true,
-  });
-  if (__SEFER_DESIGN__) {
-    designReviewStates({ shell, route, sides, compare, units, decisions, setLayout });
-    void import("#dev/review/InlineReview").then((module) => setInline(() => module.InlineReview));
-  }
+  // DESIGN SCAFFOLDING: the playground's stand-in changes, only in a design build.
+  if (__SEFER_DESIGN__) designReviewStates({ shell, route, sides, compare, units, decisions });
 
   const emptySide = (): string | undefined => {
     const books = compare.result()?.books ?? [];
@@ -272,30 +237,14 @@ export function ReviewPanel() {
     ),
   };
 
+  // The text with its changes in place and a card per change beside it, on the canvas.
   return (
-    <main
-      class={cx(
-        "flex h-full min-w-0 flex-col gap-2 px-4 pt-3 pb-2",
-        // DESIGN SCAFFOLDING: the inline layout sits on the canvas, the text and cards on it.
-        layout() === "inline" && "bg-surface-canvas",
-      )}
-      data-review
-    >
+    <main class="flex h-full min-w-0 flex-col gap-2 bg-surface-canvas px-4 pt-3 pb-2" data-review>
       <Show
         when={shell.project()}
         fallback={<EmptyState icon={<Scale size={22} />} title={m.common_open_a_project_first()} />}
       >
-        <Show when={layout() !== "inline" || inline() === undefined}>
-          <ReviewHeaderView panel={panel} />
-        </Show>
-
-        <Show
-          when={layout() === "inline" ? inline() : undefined}
-          fallback={<ReviewBodyView panel={panel} />}
-          keyed
-        >
-          {(View) => untrack(() => View({ panel }))}
-        </Show>
+        <InlineReview panel={panel} />
 
         <SaveDialogView panel={panel} />
       </Show>
