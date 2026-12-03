@@ -268,6 +268,26 @@ const sendMine = (bridge: ShellBridge): void => {
   });
 };
 
+const signedIn = (bridge: ShellBridge): boolean =>
+  syncWatch.sync(bridge.project()?.root)?.reading.signedIn === true;
+
+/** Save changes: Review, whose Save keeps a version; or straight to a version where the project skips that review. */
+const openSaveReview = (bridge: ShellBridge): void => {
+  const project = bridge.project();
+  if (
+    project !== undefined &&
+    syncPreferences(bridge.services.settings, project.root).skipReviewMine
+  ) {
+    void saveWithoutReview(bridge, project);
+    return;
+  }
+  void bridge.navigate({
+    to: "/project/$slug/history",
+    params: { slug: bridge.slug() },
+    search: { review: true },
+  });
+};
+
 /** Whether a version would hold anything new: a book differs from its last version, or names wait for one. */
 const somethingToSave = (bridge: ShellBridge): boolean => {
   const project = bridge.project();
@@ -467,19 +487,7 @@ const saveCommands = (bridge: ShellBridge, h: Helpers) => {
       // Nothing differs from the last version: Review would only say "No differences".
       when: () => hasProject() && somethingToSave(bridge),
       run: () => {
-        const project = bridge.project();
-        if (
-          project !== undefined &&
-          syncPreferences(bridge.services.settings, project.root).skipReviewMine
-        ) {
-          void saveWithoutReview(bridge, project);
-          return;
-        }
-        void bridge.navigate({
-          to: "/project/$slug/history",
-          params: { slug: bridge.slug() },
-          search: { review: true },
-        });
+        openSaveReview(bridge);
       },
     }),
 
@@ -706,13 +714,13 @@ const syncCommands = (bridge: ShellBridge, h: Helpers) => {
       title: m.common_send_my_changes,
       // Sending goes through the full screen (the sync popover's Send); not in the palette.
       palette: false,
-      // An upload without a WACS sign-in always fails, so it is not offered.
+      // The menu's one Review and publish. Signed out there is nowhere to publish
+      // to, so it is Save changes: Review, and a version kept on this device.
       when: () =>
-        hasProject() &&
-        syncWatch.sync(bridge.project()?.root)?.reading.signedIn === true &&
-        somethingToSend(bridge),
+        hasProject() && (signedIn(bridge) ? somethingToSend(bridge) : somethingToSave(bridge)),
       run: () => {
-        sendMine(bridge);
+        if (signedIn(bridge)) sendMine(bridge);
+        else openSaveReview(bridge);
       },
     }),
 

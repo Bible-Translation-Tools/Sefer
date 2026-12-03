@@ -669,9 +669,15 @@ go again with the next edit). Pressing it is still Save & Review. Nothing
 requires a version until work comes in or goes out (WACS, a sideload); that is
 when review is mandatory, and the sync paths ask for it ([sync](sync.md)):
 books that differ from HEAD count as `uncommitted` in the sync reading and make
-the project `ahead`, and the WACS panel's Review and upload (or the chip's
-Send) opens Review with `upload=1`, whose save records the version and
-uploads it whatever "Send my changes on save" says.
+the project `ahead`, and the menu's one **Review and publish** (or the popover's button of the
+same name) opens Review with `upload=1`, whose save records the version and
+uploads it whatever "Send my changes on save" says. By where the project is: not on WACS yet, or
+WACS ahead, opens the sync popover; unsaved work opens Review; versions only opens the same screen
+listing them, with Upload; nothing greys it out, "Everything is on WACS". Signed out it is Save
+changes: Review, and a version on this device. The menu has no Check for updates (the cloud pill
+fetches on its own) and no separate Save changes (2026-12-03). Publish to WACS, for a project not
+there yet, records its books as a "First version" first when the project has never kept one: a
+repository with no commit has nothing to push.
 There is no journal and no "restore unsaved work" banner: the file is the
 backup.
 

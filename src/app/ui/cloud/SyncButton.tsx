@@ -636,7 +636,7 @@ const WacsBody = (props: {
                 disabled={name().trim() === ""}
                 data-testid="wacs-put-online"
               >
-                {m.menu_upload_to_wacs()}
+                {m.cloud_publish_to_wacs()}
               </Button>
             }
           >
@@ -735,7 +735,7 @@ const WacsBody = (props: {
                 ? m.wacs_retry_upload()
                 : noWrite()
                   ? m.wacs_submit_changes()
-                  : m.menu_upload_to_wacs()}
+                  : m.menu_review_and_publish()}
             </Button>
           }
         >

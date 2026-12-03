@@ -2,7 +2,6 @@ import type { JSX } from "@solidjs/web";
 import { useNavigate, useRouterState } from "@tanstack/solid-router";
 import Bell from "lucide-solid/icons/bell";
 import BookType from "lucide-solid/icons/book-type";
-import CloudDownload from "lucide-solid/icons/cloud-download";
 import CloudUpload from "lucide-solid/icons/cloud-upload";
 import FileText from "lucide-solid/icons/file-text";
 import GitCompare from "lucide-solid/icons/git-compare";
@@ -11,7 +10,6 @@ import ListChecks from "lucide-solid/icons/list-checks";
 import MenuIcon from "lucide-solid/icons/menu";
 import Redo2 from "lucide-solid/icons/redo-2";
 import Rows3 from "lucide-solid/icons/rows-3";
-import Save from "lucide-solid/icons/save";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
 import Undo2 from "lucide-solid/icons/undo-2";
@@ -164,30 +162,18 @@ function MainMenu() {
         icon={<HistoryIcon />}
       />
       <MenuSeparator />
+      {/* One item for keeping and sending work (autosave writes the files): Review, then
+      publish. Checking for updates is the cloud pill's, which fetches on its own. */}
       <CommandItem
         id="remote.push"
-        testId="menu-upload"
-        label={m.menu_upload_to_wacs()}
+        testId="menu-publish"
+        label={m.menu_review_and_publish()}
         disabledHint={
           syncWatch.sync(shell.project()?.root)?.reading.signedIn === true
             ? m.cloud_everything_is_on_wacs()
-            : undefined
+            : m.menu_nothing_new_since_last_version()
         }
         icon={<CloudUpload />}
-      />
-      <CommandItem
-        id="remote.pull"
-        testId="menu-check"
-        label={m.menu_check_for_updates()}
-        icon={<CloudDownload />}
-      />
-      <MenuSeparator />
-      <CommandItem
-        id="book.review"
-        testId="menu-save"
-        label={m.menu_save_changes()}
-        disabledHint={m.menu_nothing_new_since_last_version()}
-        icon={<Save />}
       />
       <CommandItem
         id="project.copyLink"
