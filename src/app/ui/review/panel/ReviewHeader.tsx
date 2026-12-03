@@ -149,23 +149,27 @@ function HeaderNotices(props: { readonly header: ReviewHeaderProps }) {
 
 function SaveButton(props: { readonly header: ReviewHeaderProps }) {
   const ready = (): boolean => props.header.saveReady !== false;
+  // Every decision taken can still leave each book as its last version (Reject, Reject): nothing to keep.
+  const nothing = (): boolean =>
+    props.header.form.unsaved().length === 0 &&
+    !props.header.form.namesQueued() &&
+    !props.header.sides.againstShared();
+  const title = (): string | undefined => {
+    if (nothing()) return m.review_nothing_to_save_as_last_version();
+    return ready() ? m.review_write_and_keep_a_version() : undefined;
+  };
   return (
     <Button
       size="md"
       variant="primary"
       icon={<Save />}
       data-review-record
-      // Not yet ready reads as disabled but stays focusable, so its tooltip can say why.
-      aria-disabled={ready() ? undefined : "true"}
+      // Disabled in look but focusable, so its tooltip can say why.
+      aria-disabled={ready() && !nothing() ? undefined : "true"}
       class="aria-disabled:border-surface-border aria-disabled:bg-surface-secondary"
-      disabled={
-        props.header.form.unsaved().length === 0 &&
-        !props.header.form.namesQueued() &&
-        !props.header.sides.againstShared()
-      }
-      title={ready() ? m.review_write_and_keep_a_version() : undefined}
+      title={title()}
       onClick={() => {
-        if (ready()) props.header.form.openRecord();
+        if (ready() && !nothing()) props.header.form.openRecord();
       }}
     >
       {m.common_save()}

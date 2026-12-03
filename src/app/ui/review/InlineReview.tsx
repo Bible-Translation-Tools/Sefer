@@ -430,7 +430,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                       </Show>
                     ) : key === ALL_DONE ? (
                       <p class="px-4 pt-9 pb-6 text-center text-small text-on-surface-secondary">
-                        {m.review_every_change_is_decided_save()}
+                        {panel.form.unsaved().length === 0 && !panel.form.namesQueued()
+                          ? m.review_every_change_is_decided_as_last_version()
+                          : m.review_every_change_is_decided_save()}
                       </p>
                     ) : (
                       <Show when={row()}>

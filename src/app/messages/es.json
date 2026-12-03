@@ -1772,5 +1772,7 @@
   "find_replaced_one": "Se reemplazó una coincidencia.",
   "find_replace_undo_refused": "El libro cambió desde entonces, así que este reemplazo no se puede deshacer aquí. Use el Historial para comparar.",
   "command_book_names": "Editar los nombres de los libros y los preliminares",
-  "review_resize_columns": "Cambiar el tamaño del texto y de los cambios"
+  "review_resize_columns": "Cambiar el tamaño del texto y de los cambios",
+  "review_every_change_is_decided_as_last_version": "Todos los cambios están decididos y los libros quedan como en tu última versión. No hay nada nuevo que guardar.",
+  "review_nothing_to_save_as_last_version": "Nada que guardar: tus decisiones dejan cada libro como en tu última versión."
 }
