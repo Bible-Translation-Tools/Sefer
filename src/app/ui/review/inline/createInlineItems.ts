@@ -29,6 +29,8 @@ export interface Item {
   readonly from: string;
   /** Both sides changed this verse: Accept takes theirs, Reject keeps the editor's. */
   readonly both: boolean;
+  /** Against a suggestion: the editor's own work, not published yet. Accept keeps it. */
+  readonly yours: boolean;
   /**
    * What the change does, read while it still differed. Deciding it can make the
    * verse the same on both sides, and a description read then would say nothing
@@ -104,7 +106,8 @@ export function createInlineItems(
       const mine = myName();
       for (const book of panel.units.readerBooks()) {
         for (const unit of book.skeleton.units) {
-          if (book.hidden?.has(unit.id) === true) continue;
+          // Published after the suggestion was made: quiet in the text, not a card.
+          if (book.quiet?.has(unit.id) === true) continue;
           const decided = panel.decisions.decisionFor(book.bookId, unit.id);
           if (!changed(unit) && decided === undefined) continue;
           const key = itemKey(book.bookId, unit.id);
@@ -131,8 +134,21 @@ export function createInlineItems(
           // One card per verse, so one decision per card: a verse both sides
           // changed is theirs to Accept, or the editor's to keep with Reject.
           if (origin === "both" || origin === "there")
-            out.push({ ...base, accept: "baseline", from: theirs, both: origin === "both" });
-          else out.push({ ...base, accept: "current", from: mine, both: false });
+            out.push({
+              ...base,
+              accept: "baseline",
+              from: theirs,
+              both: origin === "both",
+              yours: false,
+            });
+          else
+            out.push({
+              ...base,
+              accept: "current",
+              from: mine,
+              both: false,
+              yours: origin === "yours",
+            });
         }
       }
       return out;

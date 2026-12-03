@@ -38,21 +38,6 @@ function ReviewNotices(props: { readonly body: ReviewBodyProps }) {
   return (
     <>
       <Show when={props.body.route.pull()}>{(number) => <SuggestionLine number={number()} />}</Show>
-      <Show when={props.body.route.pull() !== undefined && props.body.units.mineOnlyCount() > 0}>
-        <p
-          class="flex flex-wrap items-center gap-2 text-smallest text-on-surface-secondary"
-          data-review-mine-only={props.body.units.mineOnlyCount()}
-        >
-          {m.review_your_editor_also_has_count({ count: props.body.units.mineOnlyCount() })}
-          <Button
-            size="sm"
-            variant="tertiary"
-            onClick={() => props.body.units.setShowMine((on) => !on)}
-          >
-            {props.body.units.showMine() ? m.review_hide_them() : m.review_show_them()}
-          </Button>
-        </p>
-      </Show>
     </>
   );
 }
@@ -207,13 +192,7 @@ export function ReviewBody(props: ReviewBodyProps) {
             </Show>
           }
         >
-          <Show
-            when={
-              props.route.pull() !== undefined &&
-              !props.units.showMine() &&
-              props.units.offeredCount() === 0
-            }
-          >
+          <Show when={props.route.pull() !== undefined && props.units.offeredCount() === 0}>
             <SuggestionHere />
           </Show>
           <Show when={props.units.oneSided().length > 0}>

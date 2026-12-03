@@ -12,7 +12,11 @@ export interface ReviewBook {
   readonly currentText: string;
   readonly baselineText: string;
   readonly skeleton: DiffSkeleton;
-  readonly hidden?: ReadonlySet<string>;
+  /**
+   * Passages shown in the text but not offered as a decision: against a suggestion, text
+   * published after it was made. Not cards, not counted, and Take all / Keep all pass them by.
+   */
+  readonly quiet?: ReadonlySet<string>;
 }
 
 export type Layout = "auto" | "split" | "unified";

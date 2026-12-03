@@ -10,7 +10,7 @@ import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
 import type { Services } from "../../services";
 import { shellKeys } from "../../settings";
-import { estimate, type Controls, type Hunk, type Replaced } from "../diff";
+import { estimate, type Controls, type Hunk, type Origin, type Replaced } from "../diff";
 import type { CardAction } from "../multibuffer/CardAction";
 import type { ContextStep } from "../multibuffer/cardState";
 import { createCardViews } from "../multibuffer/cardViews";
@@ -50,10 +50,7 @@ interface ReviewReaderProps {
   readonly decidable: boolean;
   readonly usfm: boolean;
   readonly onUsfm: (on: boolean) => void;
-  readonly originOf?: (
-    bookId: BookId,
-    units: readonly DecisionUnit[],
-  ) => "there" | "here" | "both" | undefined;
+  readonly originOf?: (bookId: BookId, units: readonly DecisionUnit[]) => Origin | undefined;
   readonly currentLabel: string | ((bookId: BookId) => string);
   readonly baselineLabel: string | ((bookId: BookId) => string);
   readonly currentShort: string;
@@ -191,11 +188,20 @@ function createViews(services: Services, keys: Keys) {
   return { views, expand };
 }
 
+/** The gutter's words for where a difference came from, where the cards would say it. */
+const originNote = (origin: Origin | undefined): string | undefined => {
+  if (origin === "yours") return m.review_yours_not_published_yet();
+  if (origin === "published") return m.review_published_after_the_suggestion_hint();
+  return undefined;
+};
+
 function createControls(
   props: ReviewReaderProps,
   prepared: Accessor<readonly Prepared[]>,
   decide: ReviewReaderProps["decide"],
 ) {
+  const quietOf = (bookId: BookId): ReadonlySet<string> | undefined =>
+    props.books.find((book) => book.bookId === bookId)?.quiet;
   const controlsFor = (bookId: BookId): Controls | undefined =>
     props.decidable
       ? {
@@ -205,6 +211,8 @@ function createControls(
           takeTitle: m.review_take_source_s({ source: props.baselineShort }),
           live: props.writesDecisions ?? props.decidable,
           dimUnchosen: props.dimUnchosen === true,
+          quiet: (unit) => quietOf(bookId)?.has(unit.id) === true,
+          note: (unit) => originNote(props.originOf?.(bookId, [unit])),
         }
       : undefined;
 

@@ -40,7 +40,7 @@ const keyOf = (
   show: Filter,
   result: boolean,
 ): string =>
-  `${show}\0${result ? "r" : "c"}\0${book.currentText.length}\0${book.baselineText.length}\0${extentsOf(views, book.bookId)}\0${[...(book.hidden ?? [])].join(",")}`;
+  `${show}\0${result ? "r" : "c"}\0${book.currentText.length}\0${book.baselineText.length}\0${extentsOf(views, book.bookId)}\0${[...(book.quiet ?? [])].join(",")}`;
 
 const same = (was: Prepared, book: ReviewBook): boolean =>
   was.book.currentText === book.currentText && was.book.baselineText === book.baselineText;
@@ -62,13 +62,16 @@ function prepare(
   };
   const units = book.skeleton.units;
   const filtered = FILTERS[show];
-  const hidden = book.hidden;
+  const quiet = book.quiet;
   const include =
-    hidden === undefined || hidden.size === 0
+    quiet === undefined || quiet.size === 0
       ? filtered
-      : (unit: DecisionUnit): boolean => filtered(unit) && !hidden.has(unit.id);
+      : (unit: DecisionUnit): boolean => filtered(unit) && !quiet.has(unit.id);
+  // A quiet passage reads as decided (kept as it is), but is never one: not kept as a decision.
   const keep = (unit: DecisionUnit): boolean =>
-    result && untrack(() => options.decision(book.bookId, unit.id)) !== undefined;
+    result &&
+    quiet?.has(unit.id) !== true &&
+    untrack(() => options.decision(book.bookId, unit.id)) !== undefined;
   return {
     book,
     sides,

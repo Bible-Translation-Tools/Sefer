@@ -108,3 +108,39 @@ export function ChangePopup(props: {
     </Popover>
   );
 }
+
+/**
+ * Over text published after the suggestion was made: a tooltip saying it is not part of the
+ * suggestion, and that its author never saw it. Who published it waits for commit authors.
+ */
+export function PublishedNote(props: {
+  readonly at: PopoverAnchor | undefined;
+  readonly onClose: () => void;
+  readonly onEnter: () => void;
+  readonly onLeave: () => void;
+}): JSX.Element {
+  return (
+    <Popover
+      open={props.at !== undefined}
+      onOpenChange={(open) => {
+        if (!open) props.onClose();
+      }}
+      anchor={props.at}
+      label={m.review_published_after_the_suggestion()}
+      variant="toolbar"
+      side="top"
+      align="start"
+      sideOffset={6}
+      initialFocus="none"
+      contentRef={(panel) => {
+        panel.dataset.inlinePublished = "";
+        panel.addEventListener("mouseenter", () => props.onEnter());
+        panel.addEventListener("mouseleave", () => props.onLeave());
+      }}
+    >
+      <span class="block max-w-xs px-3 py-2 text-small text-on-surface-invert/80">
+        {m.review_published_after_the_suggestion_hint()}
+      </span>
+    </Popover>
+  );
+}

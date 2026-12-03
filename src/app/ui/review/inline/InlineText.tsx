@@ -270,6 +270,8 @@ export function InlineText(props: {
               folds={foldsOf}
               settled={(unit) => {
                 if (props.book === undefined) return false;
+                // Published after the suggestion was made: quiet, a dotted underline.
+                if (props.book.quiet?.has(unit.id) === true) return true;
                 if (panel.decisions.decisionFor(props.book.bookId, unit.id) !== undefined)
                   return true;
                 // Final: a verse not yet decided reads as its default. Only one that

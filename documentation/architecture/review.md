@@ -163,6 +163,17 @@ own.
     Without this label a suggestion made against an older version would read as its author
     undoing everything published since, and Accept all would do exactly that. Who published it is
     not named yet (the commit-authors follow-up).
+
+  Built in `createUnits` over `changedSinceOf` (`panel/helpers.ts`): against a suggestion the
+  change facts take a third reading, the last recorded version (`sides.version`, HEAD), and
+  `originAmong` splits "here" into `yours` (differs from HEAD) and `published` (the rest of what
+  differs from the merge base). Overlaps stay `both`. Published passages are the reader books'
+  `quiet` set: inline, no card and a dotted underline whose hover note (`PublishedNote`) is the
+  tooltip; side by side, no Take / Keep in the gutter (`Controls.quiet`), the words underlined
+  quietly, the gutter's title the same note, and Take all / Keep all pass them by. A "yours" card
+  says so under its text inline, and in the side-by-side gutter's title. The headline and
+  "keeping none is declining" count only what the suggestion offers (`there` and `both`).
+
 - **From the latest version, in stages.** Opening a suggestion first checks the shared project, so
   the review starts from the latest version and a device that was behind does not show newer
   published text as differences. Behind with nothing unpublished: a silent fast-forward, since the

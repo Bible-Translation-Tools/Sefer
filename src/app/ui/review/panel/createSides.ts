@@ -103,8 +103,8 @@ function createChoices(inputs: SidesInputs, state: SideState) {
   const right = (): CompareSource | undefined => sourceFor(rightId(), rightPicked());
 
   // Against a suggestion the editor stands for the shared project the
-  // suggestion would change: the reader hides this device's own changes, so
-  // what it shows on this side is the latest shared text.
+  // suggestion would change: it opens from the latest version, and what this
+  // device adds to it is labelled on its passages as its own, not published yet.
   const editorAsShared = (): boolean => inputs.route.pull() !== undefined && leftId() === "project";
   // What comes from outside reads as what this device has, then what is arriving: against a
   // suggestion or the shared project the editor is drawn first, the incoming side second.

@@ -240,6 +240,11 @@ export function ChangeCard(props: {
         }
       />
       <WhatHappened what={props.what} />
+      <Show when={props.item.yours}>
+        <p class="text-smallest text-on-surface-tertiary" data-inline-yours>
+          {m.review_yours_not_published_yet()}
+        </p>
+      </Show>
       <Show when={props.item.both}>
         <p class="text-smallest text-on-surface-tertiary" data-inline-both>
           {m.review_you_changed_this_verse_too()}

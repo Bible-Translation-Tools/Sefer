@@ -19,7 +19,7 @@ import {
 import { createReplaced } from "./createReplaced";
 import { followSetting } from "./followSetting";
 import { ChangeCard } from "./inline/ChangeCard";
-import { ChangePopup } from "./inline/ChangePopup";
+import { ChangePopup, PublishedNote } from "./inline/ChangePopup";
 import { createInlineItems, itemKey, type Item } from "./inline/createInlineItems";
 import { createWritten } from "./inline/createWritten";
 import { whatOf } from "./inline/describeChange";
@@ -235,6 +235,16 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     closing = setTimeout(() => setPopup(undefined), 300);
   };
   onCleanup(() => clearTimeout(closing));
+  /** Over text published after the suggestion was made: say so, as a tooltip. */
+  const [published, setPublished] = createSignal<
+    { readonly at: PopoverAnchor; readonly unit: string } | undefined
+  >(undefined, { name: "inlinePublishedNote" });
+  let closingPublished: ReturnType<typeof setTimeout> | undefined;
+  const closePublishedSoon = (): void => {
+    clearTimeout(closingPublished);
+    closingPublished = setTimeout(() => setPublished(undefined), 300);
+  };
+  onCleanup(() => clearTimeout(closingPublished));
 
   const fromText = (
     bookId: BookId,
@@ -295,8 +305,14 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             analysisOf={analysisOf}
             onLeaveSettled={() => {
               if (popup()?.settled === true) closeSoon();
+              if (published() !== undefined) closePublishedSoon();
             }}
             onHoverSettled={(bookId, unit, at) => {
+              if (book()?.quiet?.has(unit.id) === true) {
+                clearTimeout(closingPublished);
+                if (published()?.unit !== unit.id) setPublished({ at, unit: unit.id });
+                return;
+              }
               const found = itemOf(itemKey(bookId, unit.id));
               if (found === undefined || outcomeOf(found) === undefined) return;
               clearTimeout(closing);
@@ -315,6 +331,12 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
               onLeave={() => {
                 if (popup()?.settled === true) closeSoon();
               }}
+            />
+            <PublishedNote
+              at={published()?.at}
+              onClose={() => setPublished(undefined)}
+              onEnter={() => clearTimeout(closingPublished)}
+              onLeave={closePublishedSoon}
             />
           </InlineText>
 

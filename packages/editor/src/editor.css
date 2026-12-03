@@ -2083,6 +2083,17 @@
 .cm-diff-unchosen {
   opacity: 0.45;
 }
+/* Shown, not a decision (against a suggestion, text published after it was
+   made): no tint, its words underlined quietly, as a settled change inline. */
+.cm-diff-quiet-word {
+  text-decoration-line: underline;
+  text-decoration-color: var(--on-surface-tertiary);
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+.cm-diff-control[data-quiet="true"] {
+  cursor: help;
+}
 /* Kept words are settled. Under a TAKE they stay marked: in
    an editable review, what differs there now is the reader's own fix. */
 .cm-diff-kept .cm-diff-added {
