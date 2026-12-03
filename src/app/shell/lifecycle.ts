@@ -146,7 +146,8 @@ const adoptRecorded = (services: Services, ready: Project) =>
         Effect.sync(() => {
           observability.note(
             "project.recorded",
-            "failed",
+            // A folder outside git has no versions to read: nothing went wrong.
+            cause.reason === "NotARepository" ? "unavailable" : "failed",
             [cause.reason, cause.description].filter(Boolean).join(": "),
           );
         }),

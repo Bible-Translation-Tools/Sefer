@@ -12,6 +12,7 @@ import { changed } from "../diff";
 import {
   Button,
   EmptyState,
+  Resizable,
   VirtualList,
   type PopoverAnchor,
   type VirtualSection,
@@ -290,151 +291,166 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
           </Show>
         }
       >
-        <div class="flex min-h-0 flex-1 justify-center gap-4 bg-surface-canvas" data-inline-review>
-          <InlineText
-            panel={panel}
-            book={book()}
-            active={active()}
-            reveal={reveal()}
-            final={final()}
-            band={band()}
-            fold={fold()}
-            items={itemsHere()}
-            onClickUnit={fromText}
-            onScroll={() => setPopup(undefined)}
-            analysisOf={analysisOf}
-            onLeaveSettled={() => {
-              if (popup()?.settled === true) closeSoon();
-              if (published() !== undefined) closePublishedSoon();
-            }}
-            onHoverSettled={(bookId, unit, at) => {
-              if (book()?.quiet?.has(unit.id) === true) {
-                clearTimeout(closingPublished);
-                if (published()?.unit !== unit.id) setPublished({ at, unit: unit.id });
-                return;
-              }
-              const found = itemOf(itemKey(bookId, unit.id));
-              if (found === undefined || outcomeOf(found) === undefined) return;
-              clearTimeout(closing);
-              if (popup()?.key === found.key) return;
-              setPopup({ at, key: found.key, settled: true });
-            }}
-          >
-            <ChangePopup
-              item={popupItem()}
-              at={popup()?.at}
-              settled={popup()?.settled === true}
-              outcomeOf={outcomeOf}
-              onDecide={decide}
-              onClose={() => setPopup(undefined)}
-              onEnter={() => clearTimeout(closing)}
-              onLeave={() => {
-                if (popup()?.settled === true) closeSoon();
-              }}
-            />
-            <PublishedNote
-              at={published()?.at}
-              onClose={() => setPublished(undefined)}
-              onEnter={() => clearTimeout(closingPublished)}
-              onLeave={closePublishedSoon}
-            />
-          </InlineText>
-
-          {/* The title, Save and Cancel stay at the top; only the cards scroll. */}
-          <aside class="-mx-2 flex min-h-0 w-[calc(min(23.75rem,40vw)+1rem)] shrink-0 flex-col">
-            <div class="flex flex-col gap-3 bg-surface-canvas px-3 pt-3 pb-2 [&_.ms-auto]:ms-0">
-              {panel.header("title")}
-              <div class="flex flex-wrap items-center gap-2 [&>div]:ms-0">
-                {panel.header("actions", () => pending().length === 0)}
-                {/* A suggestion's one action besides Save: closing it. Its author is on the cards. */}
-                <Show when={panel.route.pull()}>
-                  {(number) => <SuggestionDecline number={number()} />}
-                </Show>
-                <Button
-                  variant="quiet"
-                  icon={<Eye aria-hidden="true" />}
-                  aria-pressed={final() ? "true" : "false"}
-                  title={m.review_show_final_hint()}
-                  data-inline-final
-                  onClick={() => setFinal((was) => !was)}
-                >
-                  {m.review_show_final()}
-                </Button>
-                <Button
-                  variant="quiet"
-                  icon={<EyeOff aria-hidden="true" />}
-                  aria-pressed={hideDecided() ? "true" : "false"}
-                  class="ms-auto"
-                  data-inline-hide-decided
-                  onClick={() => setHideDecided((was) => !was)}
-                >
-                  {m.review_hide_decided()}
-                  <span class="text-on-surface-secondary tabular-nums">
-                    {done().length} / {items().length}
-                  </span>
-                </Button>
-              </div>
-            </div>
-            {/* The scroller clips what overflows it, the cards' shadows too: 8px of room each side.
+        {/* The text keeps its own measure, centred in what the split gives it; the cards take the rest. */}
+        <div class="flex min-h-0 flex-1 bg-surface-canvas" data-inline-review>
+          <Resizable.Root class="min-h-0 flex-1">
+            <Resizable.Panel class="flex min-h-0 justify-center pe-2">
+              <InlineText
+                panel={panel}
+                book={book()}
+                active={active()}
+                reveal={reveal()}
+                final={final()}
+                band={band()}
+                fold={fold()}
+                items={itemsHere()}
+                onClickUnit={fromText}
+                onScroll={() => setPopup(undefined)}
+                analysisOf={analysisOf}
+                onLeaveSettled={() => {
+                  if (popup()?.settled === true) closeSoon();
+                  if (published() !== undefined) closePublishedSoon();
+                }}
+                onHoverSettled={(bookId, unit, at) => {
+                  if (book()?.quiet?.has(unit.id) === true) {
+                    clearTimeout(closingPublished);
+                    if (published()?.unit !== unit.id) setPublished({ at, unit: unit.id });
+                    return;
+                  }
+                  const found = itemOf(itemKey(bookId, unit.id));
+                  if (found === undefined || outcomeOf(found) === undefined) return;
+                  clearTimeout(closing);
+                  if (popup()?.key === found.key) return;
+                  setPopup({ at, key: found.key, settled: true });
+                }}
+              >
+                <ChangePopup
+                  item={popupItem()}
+                  at={popup()?.at}
+                  settled={popup()?.settled === true}
+                  outcomeOf={outcomeOf}
+                  onDecide={decide}
+                  onClose={() => setPopup(undefined)}
+                  onEnter={() => clearTimeout(closing)}
+                  onLeave={() => {
+                    if (popup()?.settled === true) closeSoon();
+                  }}
+                />
+                <PublishedNote
+                  at={published()?.at}
+                  onClose={() => setPublished(undefined)}
+                  onEnter={() => clearTimeout(closingPublished)}
+                  onLeave={closePublishedSoon}
+                />
+              </InlineText>
+            </Resizable.Panel>
+            <Resizable.Handle label={m.review_resize_columns()} />
+            <Resizable.Panel
+              initialSize={0.3}
+              minSize={0.18}
+              maxSize={0.5}
+              minPixels={() => 280}
+              class="flex min-h-0 flex-col"
+            >
+              {/* The title, Save and Cancel stay at the top; only the cards scroll. */}
+              <aside class="flex min-h-0 w-full flex-1 flex-col">
+                <div class="flex flex-col gap-3 bg-surface-canvas px-3 pt-3 pb-2 [&_.ms-auto]:ms-0">
+                  {panel.header("title")}
+                  <div class="flex flex-wrap items-center gap-2 [&>div]:ms-0">
+                    {panel.header("actions", () => pending().length === 0)}
+                    {/* A suggestion's one action besides Save: closing it. Its author is on the cards. */}
+                    <Show when={panel.route.pull()}>
+                      {(number) => <SuggestionDecline number={number()} />}
+                    </Show>
+                    <Button
+                      variant="quiet"
+                      icon={<Eye aria-hidden="true" />}
+                      aria-pressed={final() ? "true" : "false"}
+                      title={m.review_show_final_hint()}
+                      data-inline-final
+                      onClick={() => setFinal((was) => !was)}
+                    >
+                      {m.review_show_final()}
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      icon={<EyeOff aria-hidden="true" />}
+                      aria-pressed={hideDecided() ? "true" : "false"}
+                      class="ms-auto"
+                      data-inline-hide-decided
+                      onClick={() => setHideDecided((was) => !was)}
+                    >
+                      {m.review_hide_decided()}
+                      <span class="text-on-surface-secondary tabular-nums">
+                        {done().length} / {items().length}
+                      </span>
+                    </Button>
+                  </div>
+                </div>
+                {/* The scroller clips what overflows it, the cards' shadows too: 8px of room each side.
                 Virtual and keyed by card, so only the cards in view are mounted and a decision
                 does not remake every card (or lose the list's place). */}
-            <VirtualList<Item | undefined>
-              class="min-h-0 flex-1 overflow-y-auto px-2 pb-4"
-              sections={rows()}
-              ref={(scrollTo) => {
-                goTo = scrollTo;
-              }}
-              row={(row, key) =>
-                key === NEXT_BOOK ? (
-                  <Show when={nextShown()}>
-                    {(next) => (
-                      <div
-                        class="flex flex-col items-center gap-3 px-4 pt-9 pb-6 text-center"
-                        data-inline-book-done
-                      >
-                        <p class="text-small text-on-surface-secondary">
-                          {m.review_every_change_in_book_is_decided({ book: book()?.name ?? "" })}
-                        </p>
-                        <Button
-                          size="md"
-                          variant="primary"
-                          data-inline-next-book
-                          onClick={() => pick(next().key)}
-                        >
-                          {m.review_next_book_name({ book: next().book.name })}
-                        </Button>
-                      </div>
-                    )}
-                  </Show>
-                ) : key === ALL_DONE ? (
-                  <p class="px-4 pt-9 pb-6 text-center text-small text-on-surface-secondary">
-                    {m.review_every_change_is_decided_save()}
-                  </p>
-                ) : (
-                  <Show when={row()}>
-                    {(item) => (
-                      <div class="pt-3">
-                        <ChangeCard
-                          item={item()}
-                          what={whatOf(item())}
-                          usfm={usfm()}
-                          onToggleUsfm={toggleUsfm}
-                          active={active()?.key === key}
-                          editable={panel.writes.editable()}
-                          onActivate={() => pick(key)}
-                          onDecide={(outcome) => decide(item(), outcome)}
-                          outcome={outcomeOf(item())}
-                          onUndo={() => decide(item(), undefined)}
-                          custom={customOf(item())}
-                          onRepick={(outcome) => repick(item(), outcome)}
-                        />
-                      </div>
-                    )}
-                  </Show>
-                )
-              }
-            />
-          </aside>
+                <VirtualList<Item | undefined>
+                  class="min-h-0 flex-1 overflow-y-auto px-2 pb-4"
+                  sections={rows()}
+                  ref={(scrollTo) => {
+                    goTo = scrollTo;
+                  }}
+                  row={(row, key) =>
+                    key === NEXT_BOOK ? (
+                      <Show when={nextShown()}>
+                        {(next) => (
+                          <div
+                            class="flex flex-col items-center gap-3 px-4 pt-9 pb-6 text-center"
+                            data-inline-book-done
+                          >
+                            <p class="text-small text-on-surface-secondary">
+                              {m.review_every_change_in_book_is_decided({
+                                book: book()?.name ?? "",
+                              })}
+                            </p>
+                            <Button
+                              size="md"
+                              variant="primary"
+                              data-inline-next-book
+                              onClick={() => pick(next().key)}
+                            >
+                              {m.review_next_book_name({ book: next().book.name })}
+                            </Button>
+                          </div>
+                        )}
+                      </Show>
+                    ) : key === ALL_DONE ? (
+                      <p class="px-4 pt-9 pb-6 text-center text-small text-on-surface-secondary">
+                        {m.review_every_change_is_decided_save()}
+                      </p>
+                    ) : (
+                      <Show when={row()}>
+                        {(item) => (
+                          <div class="pt-3">
+                            <ChangeCard
+                              item={item()}
+                              what={whatOf(item())}
+                              usfm={usfm()}
+                              onToggleUsfm={toggleUsfm}
+                              active={active()?.key === key}
+                              editable={panel.writes.editable()}
+                              onActivate={() => pick(key)}
+                              onDecide={(outcome) => decide(item(), outcome)}
+                              outcome={outcomeOf(item())}
+                              onUndo={() => decide(item(), undefined)}
+                              custom={customOf(item())}
+                              onRepick={(outcome) => repick(item(), outcome)}
+                            />
+                          </div>
+                        )}
+                      </Show>
+                    )
+                  }
+                />
+              </aside>
+            </Resizable.Panel>
+          </Resizable.Root>
         </div>
       </Show>
     </Show>

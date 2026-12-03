@@ -1771,5 +1771,6 @@
   "reference_remove_language": "Quitar idioma",
   "find_replaced_one": "Se reemplazó una coincidencia.",
   "find_replace_undo_refused": "El libro cambió desde entonces, así que este reemplazo no se puede deshacer aquí. Use el Historial para comparar.",
-  "command_book_names": "Editar los nombres de los libros y los preliminares"
+  "command_book_names": "Editar los nombres de los libros y los preliminares",
+  "review_resize_columns": "Cambiar el tamaño del texto y de los cambios"
 }

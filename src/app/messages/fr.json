@@ -1684,5 +1684,6 @@
   "reference_remove_language": "Supprimer la langue",
   "find_replaced_one": "Une correspondance a été remplacée.",
   "find_replace_undo_refused": "Le livre a changé depuis : ce remplacement ne peut pas être annulé ici. Utilisez l’Historique pour comparer.",
-  "command_book_names": "Modifier les noms des livres et les pages liminaires"
+  "command_book_names": "Modifier les noms des livres et les pages liminaires",
+  "review_resize_columns": "Redimensionner le texte et les modifications"
 }
