@@ -108,6 +108,19 @@ const baselineRange = (own: readonly DecisionUnit[], baseline: readonly Unit[], 
       ).range;
 };
 
+/**
+ * A hunk's key. The engine refuses an address whose book is not a code (a unit
+ * of a text with no usable `\id`); that one is keyed by its place, so one odd
+ * book cannot take Review down.
+ */
+const referenceKey = (address: Address, at: number): string => {
+  try {
+    return formatReference(address);
+  } catch {
+    return `#${String(at)}`;
+  }
+};
+
 export const hunksOf = (options: HunkOptions): Hunk[] => {
   const current = options.current.units(options.bookId);
   const baseline = options.baseline.units(options.bookId);
@@ -120,7 +133,7 @@ export const hunksOf = (options: HunkOptions): Hunk[] => {
     const toc = current[at];
     if (toc === undefined) continue;
     const address = toc.address;
-    const key = `${options.bookId} ${formatReference(address)}`;
+    const key = `${options.bookId} ${referenceKey(address, at)}`;
     const extent = options.extentOf?.(key) ?? { up: options.steps, down: options.steps };
     const shownCurrent = stretchOf(current, at, at, extent);
     const shownBaseline = baselineRange(own, baseline, extent);
