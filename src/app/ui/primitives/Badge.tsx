@@ -37,9 +37,3 @@ export function Badge(props: BadgeProps) {
     </span>
   );
 }
-
-export const severityTone = (severity: string): BadgeTone => {
-  if (severity === "error") return "error";
-  if (severity === "warning") return "warning";
-  return "success";
-};

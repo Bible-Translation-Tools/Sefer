@@ -18,13 +18,13 @@ import { typedChapter } from "./typedPlace";
 
 type Shell = ReturnType<typeof useShell>;
 
-function openChapter(shell: Shell, id: string, chapter: ChapterTile): void {
+export function openChapter(shell: Shell, id: string, chapter: ChapterTile): void {
   if (shell.focused()?.id === id) shell.showChapter(chapter.index);
   else if (chapter.intro) shell.showReference(introAddress(id));
   else shell.showReference(chaptersAddress(id, chapter.index));
 }
 
-function currentChapter(shell: Shell): number | undefined {
+export function currentChapter(shell: Shell): number | undefined {
   const clipped = shell.chapter();
   if (clipped !== null) return clipped;
   const project = shell.project();

@@ -1,4 +1,4 @@
-export { Badge, severityTone, type BadgeTone } from "./Badge";
+export { Badge, type BadgeTone } from "./Badge";
 export { Button, ButtonLink } from "./Button";
 export { Card, PanelHeader } from "./Card";
 export { Checkbox } from "./Checkbox";
@@ -20,7 +20,6 @@ export { SegmentedControl } from "./SegmentedControl";
 export { Select } from "./Select";
 export { Switch } from "./Switch";
 export { ariaSortOf, sortIcon, type SortDirection } from "./Table";
-export { ToggleGroup } from "./ToggleGroup";
 export { Toaster } from "./Toaster";
 export { VirtualList, type VirtualSection } from "./VirtualList";
 export { Tooltip } from "./Tooltip";

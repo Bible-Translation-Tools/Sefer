@@ -66,9 +66,6 @@ const inPlace = (findings: readonly Finding[]): readonly Finding[] =>
     (a, b) => a.from - b.from || a.to - b.to || RANK[a.severity] - RANK[b.severity],
   );
 
-export const inMarkup = (excerpt: Excerpt, finding: Finding): boolean =>
-  !excerpt.marks.some((mark) => mark.source === finding.from);
-
 export interface FindingRun {
   readonly head: Finding;
   readonly members: readonly Finding[];

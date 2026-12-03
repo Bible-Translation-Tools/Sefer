@@ -2,20 +2,8 @@ import type { DiagnosticName } from "@wycliffeassociates/scripture-kitchen/reade
 import type { SousCode } from "@wycliffeassociates/scripture-kitchen/sous-reader";
 
 import { m } from "#app/paraglide/messages";
-import type { Producer } from "#core/findings/finding";
 
 import type { Message } from "../../i18n";
-
-export const producerLabel = (producer: Producer): string => {
-  switch (producer) {
-    case "onion":
-      return m.findings_usfm();
-    case "sous":
-      return m.common_proofreading();
-    case "project":
-      return m.findings_other();
-  }
-};
 
 const ONION = {
   "unclosed-note": m.finding_unclosed_note,
