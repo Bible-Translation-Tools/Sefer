@@ -1,7 +1,7 @@
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import * as TextResult from "@wycliffeassociates/sefer-text/result";
 import { decode, type Source } from "@wycliffeassociates/sefer-text/source";
-import { Effect, Option, Result } from "effect";
+import { Duration, Effect, Option, Result } from "effect";
 import { createEffect, createSignal, type Accessor } from "solid-js";
 
 import { Git, repositoryPath, type Repo } from "#core/git/git";
@@ -74,11 +74,31 @@ const tipOf = (ref: RecordedRef, theirs: (() => string | undefined) | undefined,
     return head;
   });
 
+/**
+ * A read that fails just after the page opens (the repository busy with its
+ * first sync check and history index) is not the same as a book or a version
+ * that is not there: the comparison would show the whole book as added. So a
+ * failure is tried once more after a pause before it is taken as absence. A
+ * book added since the last version pays the pause, once.
+ */
+const RETRY = Duration.millis(500);
+
 const readTexts = (project: Project, repo: Repo, head: string) =>
+  Effect.gen(function* () {
+    const texts = yield* readSome(project, repo, head, project.books);
+    const missed = project.books.filter((book) => !texts.has(book.id));
+    if (missed.length === 0) return texts;
+    yield* Effect.sleep(RETRY);
+    const again = yield* readSome(project, repo, head, missed);
+    for (const [bookId, source] of again) texts.set(bookId, source);
+    return texts;
+  });
+
+const readSome = (project: Project, repo: Repo, head: string, books: Project["books"]) =>
   Effect.gen(function* () {
     const git = yield* Git;
     const texts = new Map<BookId, Source>();
-    for (const book of project.books) {
+    for (const book of books) {
       const inside = repositoryPath(project.root, book.path);
       if (Option.isNone(inside)) continue;
       const key = `${project.root}\0${head}\0${inside.value}`;
@@ -107,7 +127,12 @@ const readRecorded = (
     const opened = yield* Effect.result(git.open(project.root));
     if (Result.isFailure(opened)) return NOTHING;
     const repo = opened.success;
-    const head = yield* tipOf(ref, theirs, repo);
+    let head = yield* tipOf(ref, theirs, repo);
+    // A project that has a repository but no version yet is told apart from one read too early.
+    if (head === undefined && ref === "head") {
+      yield* Effect.sleep(RETRY);
+      head = yield* tipOf(ref, theirs, repo);
+    }
     if (head === undefined) return NOTHING;
     const texts = yield* readTexts(project, repo, head);
     return { head, texts, read: true } satisfies Recorded;

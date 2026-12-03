@@ -253,15 +253,18 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
   };
 
   /**
-   * Every card still waiting, decided one way at once. Design builds only (the
-   * dev server and the `dev` channel): a translator decides verse by verse.
+   * Every card decided one way at once: the ones still waiting, and the ones
+   * decided the other way, as picking again on each card would. Design builds
+   * only (the dev server and the `dev` channel): a translator decides verse by verse.
    * One write per book and side, as the side-by-side Decide all does, so a
    * project with thousands of changes is decided in a few edits, not one
    * re-compare per card; Undo takes each book's back as one step.
    */
+  const notYet = (outcome: "accepted" | "rejected"): readonly Item[] =>
+    items().filter((item) => outcomeOf(item) !== outcome);
   const decideAll = (outcome: "accepted" | "rejected"): void => {
     const groups = new Map<string, { bookId: BookId; side: MergeSide; units: DecisionUnit[] }>();
-    for (const item of untrack(pending)) {
+    for (const item of untrack(() => notYet(outcome))) {
       const side = outcome === "accepted" ? item.accept : other(item.accept);
       const key = `${item.book.bookId}\0${side}`;
       const group = groups.get(key) ?? { bookId: item.book.bookId, side, units: [] };
@@ -485,14 +488,14 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                       <Show when={__SEFER_DESIGN__}>
                         <MenuSeparator />
                         <MenuItem
-                          disabled={pending().length === 0}
+                          disabled={notYet("accepted").length === 0}
                           onSelect={() => decideAll("accepted")}
                           data-testid="inline-accept-all"
                         >
                           {m.review_accept_all()}
                         </MenuItem>
                         <MenuItem
-                          disabled={pending().length === 0}
+                          disabled={notYet("rejected").length === 0}
                           onSelect={() => decideAll("rejected")}
                           data-testid="inline-reject-all"
                         >
