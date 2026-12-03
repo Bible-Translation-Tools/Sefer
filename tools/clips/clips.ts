@@ -16,17 +16,12 @@
 // of look. A clip's setup is trimmed off the video: it may take shortcuts a
 // person would not (an API call standing in for a teammate), its run may not.
 
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Page } from "playwright";
 
 import { LOCAL_WACS } from "../../src/core/remote/channels.ts";
 import { ACCOUNTS, type Account } from "../wacs/accounts.ts";
 import type { Clip, Kit, Video } from "./kit.ts";
+import { TEAM_REPO, projectZip } from "./teamProject.ts";
 
 const EDITOR = "[data-testid=editor-host] .cm-content";
 
@@ -43,7 +38,34 @@ const openCard = async (page: Page, heading: string): Promise<void> => {
 };
 
 const openSmall = (page: Page): Promise<void> => openCard(page, "small-nt");
-const openEnglish = (page: Page): Promise<void> => openCard(page, "English");
+
+/**
+ * The English New Testament's card. A video's computer holds it once, from
+ * WACS or from the zip, never both, so its title finds it.
+ */
+const englishCard = (page: Page) =>
+  page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "English", exact: true }) })
+    .filter({ has: page.getByRole("button", { name: "Open project" }) })
+    .first();
+
+/** Brings the English New Testament in from its zip, unless this browser has it already. */
+const bringEnglish = async (page: Page): Promise<void> => {
+  if ((await englishCard(page).count()) > 0) return;
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "zip", exact: true }).click();
+  await (await chooser).setFiles(projectZip());
+  await page.getByRole("button", { name: "Close" }).click();
+  await englishCard(page).waitFor();
+};
+
+const openEnglish = async (page: Page): Promise<void> => {
+  await bringEnglish(page);
+  await englishCard(page).getByRole("button", { name: "Open project" }).click();
+  await page.locator(EDITOR).waitFor();
+  await page.waitForTimeout(1000);
+};
 
 /** Goes to a place the way a person would, through the palette. */
 const goTo = async (page: Page, place: string): Promise<void> => {
@@ -210,6 +232,18 @@ const bookRow = (t: Kit, book: string) =>
 
 export const clips: readonly Clip[] = [
   {
+    name: "first-look",
+    title: "Sefer the first time",
+    tryAt: "/projects",
+    async run(t) {
+      await t.caption("The first time, Sefer has no projects in it yet");
+      await t.ring(t.page.getByText(/^Drop a project folder/u).first(), 2600);
+      await t.caption("Bring one in from WACS, or from a zip or folder on your computer");
+      await t.ring(t.page.getByRole("table", { name: "Projects available on WACS" }), 2800);
+      await t.caption("");
+    },
+  },
+  {
     name: "open-a-project",
     title: "Opening a project",
     tryAt: "/projects",
@@ -229,8 +263,7 @@ export const clips: readonly Clip[] = [
   {
     name: "interface-language",
     title: "Interface language",
-    tryAt: "/project/small-nt",
-    setup: openSmall,
+    tryAt: "/projects",
     async run(t) {
       const field = t.page.getByTestId("palette-input");
       await t.caption("Choose the language of Sefer's menus and buttons");
@@ -243,9 +276,9 @@ export const clips: readonly Clip[] = [
       await t.wait(700);
       await t.key("Enter");
       await t.wait(2000);
-      await t.caption("It changes at once; your project's text does not");
+      await t.caption("It changes at once; your projects' text never does");
       await t.ring(t.page.getByRole("navigation", { name: "Sefer" }), 2600);
-      await t.ring(t.page.locator(EDITOR), 2200);
+      await t.wait(1200);
       await t.caption("Change it back the same way");
       await t.palette("idioma");
       await t.wait(700);
@@ -291,12 +324,12 @@ export const clips: readonly Clip[] = [
       await t.ring(t.page.getByRole("table", { name: "Projects available on WACS" }), 2400);
       await t.caption("Or paste the link a teammate sent you");
       await t.click(t.page.getByRole("searchbox", { name: /paste a repository link/u }), 300);
-      await t.page.keyboard.insertText(`${WACS}/alice/en_small-nt`);
+      await t.page.keyboard.insertText(`${WACS}/${TEAM_REPO}`);
       await t.wait(1200);
       await t.click(t.page.getByRole("button", { name: "Clone this repository" }), 3000);
       await t.click(t.page.getByRole("button", { name: "Close" }), 1200);
       await t.caption("It is now on this device, ready to open");
-      await t.ring(t.page.getByRole("listitem").filter({ hasText: "en_small-nt" }).first(), 2400);
+      await t.ring(englishCard(t.page), 2400);
       await t.caption("");
     },
   },
@@ -305,32 +338,16 @@ export const clips: readonly Clip[] = [
     title: "Importing a project from a zip",
     tryAt: "/projects",
     async run(t) {
-      const dir = mkdtempSync(path.join(tmpdir(), "sefer-clip-"));
-      const zip = path.join(dir, "en-ulb-seeded.zip");
-      execFileSync("node", ["tools/fixtures/enUlbZip.ts", zip], { stdio: "ignore" });
-      // The fixture's manifest names an ASV source WA's catalogue does not
-      // have, so Sefer would offer to download it over the rest of the video.
-      // The clip shows a zip coming in, not that; the rest is untouched.
-      const files = unzipSync(readFileSync(zip));
-      for (const [name, bytes] of Object.entries(files)) {
-        if (!name.endsWith("manifest.yaml")) continue;
-        files[name] = strToU8(
-          strFromU8(bytes)
-            .replace(/\n {2}relation:\n(?: {4}.*\n)+/u, "\n")
-            .replace(/\n {2}source:\n(?: {4}.*\n)+/u, "\n"),
-        );
-      }
-      writeFileSync(zip, zipSync(files));
-      await t.caption("A project in a zip file comes in from your computer");
+      await t.caption("No internet? A zip brings a project in from your computer");
       await t.ring(t.page.getByRole("button", { name: "zip", exact: true }), 2200);
-      await t.caption("Choose the zip; no internet is needed");
+      await t.caption("Choose the zip a teammate gave you");
       const chooser = t.page.waitForEvent("filechooser");
       await t.click(t.page.getByRole("button", { name: "zip", exact: true }), 300);
-      await (await chooser).setFiles(zip);
+      await (await chooser).setFiles(projectZip());
       await t.wait(3000);
       await t.caption("Sefer reads it and adds it to your projects");
       await t.click(t.page.getByRole("button", { name: "Close" }), 1200);
-      await t.ring(t.page.getByRole("listitem").filter({ hasText: "English" }).first(), 2400);
+      await t.ring(englishCard(t.page), 2400);
       await t.caption("");
     },
   },
@@ -341,14 +358,7 @@ export const clips: readonly Clip[] = [
     setup: openEnglish,
     async lead(t) {
       await t.caption("Open a project to start reading");
-      await t.click(
-        t.page
-          .getByRole("listitem")
-          .filter({ has: t.page.getByRole("heading", { name: "English", exact: true }) })
-          .getByRole("button", { name: "Open project" })
-          .first(),
-        2000,
-      );
+      await t.click(englishCard(t.page).getByRole("button", { name: "Open project" }), 2000);
       await t.page.locator(EDITOR).waitFor();
     },
     async run(t) {
@@ -927,13 +937,20 @@ export const videos: readonly Video[] = [
     title: "Getting started",
     server: "wacs",
     chapters: [
-      { title: "A first look", firstRun: true, clips: ["open-a-project", "interface-language"] },
+      { title: "A first look", firstRun: true, clips: ["first-look", "interface-language"] },
       {
-        title: "Getting a project into Sefer",
-        clips: ["wacs-sign-in", "wacs-download", "import-a-zip"],
+        title: "A project from WACS",
+        continues: true,
+        clips: ["wacs-sign-in", "wacs-download"],
       },
-      { title: "Moving around", continues: true, clips: ["move-around"] },
-      { title: "Settings", continues: true, clips: ["settings-from-the-palette"] },
+      { title: "A project from a zip", computer: "offline", clips: ["import-a-zip"] },
+      { title: "Moving around", continues: true, computer: "offline", clips: ["move-around"] },
+      {
+        title: "Settings",
+        continues: true,
+        computer: "offline",
+        clips: ["settings-from-the-palette"],
+      },
     ],
   },
 ];

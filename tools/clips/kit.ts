@@ -380,6 +380,6 @@ export const firstRunShown = (page: Page, shown: boolean): Promise<void> =>
     if (shown) return;
     const style = document.createElement("style");
     style.id = "clip-quiet";
-    style.textContent = "[data-testid=onboarding-open]{display:none!important}";
+    style.textContent = "[data-testid^=onboarding-]{display:none!important}";
     document.head.append(style);
   }, shown);

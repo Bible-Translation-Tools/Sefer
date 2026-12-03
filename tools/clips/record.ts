@@ -32,6 +32,7 @@ import { LOCAL_WACS, WEB_TRANSPORT_SPEC } from "../../src/core/remote/channels.t
 import { freePort, newRun, spawnVite, waitForReady } from "../verify/devServer.ts";
 import { clips, videos } from "./clips.ts";
 import { type Cue, firstRunShown, hideCard, makeKit, showCard } from "./kit.ts";
+import { ensureTeamProject } from "./teamProject.ts";
 
 const VIEWPORT = { width: 1280, height: 800 };
 const SETTLE_MS = 800;
@@ -160,6 +161,7 @@ const main = async (): Promise<void> => {
       const up = await fetch(`${LOCAL_WACS.contentHost}/api/v1/version`).catch(() => undefined);
       if (up?.ok !== true)
         throw new Error(`no local WACS at ${LOCAL_WACS.contentHost}; run pnpm wacs:up first`);
+      await ensureTeamProject();
     }
     const port = await freePort();
     const base = `http://localhost:${String(port)}`;
@@ -190,8 +192,8 @@ const main = async (): Promise<void> => {
       process.stderr.write(`recording ${video.name}\n`);
       const computers = new Map<string, Computer>();
       const fresh = async (page: Page): Promise<void> => {
-        await page.goto(`${base}/projects?fixture=1`);
-        await page.getByRole("button", { name: "Open project" }).first().waitFor();
+        await page.goto(`${base}/projects`);
+        await page.getByRole("button", { name: "zip", exact: true }).waitFor();
       };
       const computerFor = async (name: string): Promise<{ computer: Computer; isNew: boolean }> => {
         const known = computers.get(name);
@@ -217,7 +219,7 @@ const main = async (): Promise<void> => {
           const quiet = (): void => {
             const style = document.createElement("style");
             style.id = "clip-quiet";
-            style.textContent = "[data-testid=onboarding-open]{display:none!important}";
+            style.textContent = "[data-testid^=onboarding-]{display:none!important}";
             document.head.append(style);
           };
           if (document.head === null) document.addEventListener("DOMContentLoaded", quiet);

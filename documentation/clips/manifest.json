@@ -3,230 +3,227 @@
     {
       "name": "getting-started",
       "title": "Getting started",
-      "commit": "20950ccddab24655b0e7bfb6326d8607cc7ca144-dirty",
-      "recorded": "2026-12-03T20:30:09.609Z",
-      "length": 151.594,
+      "commit": "188125ef0fafa9e5809d150433292bdabbac121a-dirty",
+      "recorded": "2026-12-03T21:09:06.174Z",
+      "length": 147.009,
       "chapters": [
         {
           "title": "A first look",
           "start": 0,
-          "end": 38.678,
+          "end": 30.548,
           "clips": [
             {
-              "name": "open-a-project",
-              "title": "Opening a project",
+              "name": "first-look",
+              "title": "Sefer the first time",
               "tryAt": "/projects",
               "start": 0,
-              "end": 16.908
+              "end": 11.471
             },
             {
               "name": "interface-language",
               "title": "Interface language",
-              "tryAt": "/project/small-nt",
-              "start": 16.908,
-              "end": 38.678
+              "tryAt": "/projects",
+              "start": 11.471,
+              "end": 30.548
             }
           ]
         },
         {
-          "title": "Getting a project into Sefer",
-          "start": 38.678,
-          "end": 86.968,
+          "title": "A project from WACS",
+          "start": 30.548,
+          "end": 65.964,
           "clips": [
             {
               "name": "wacs-sign-in",
               "title": "Signing in to WACS",
-              "start": 38.678,
-              "end": 55.681
+              "start": 30.548,
+              "end": 47.135
             },
             {
               "name": "wacs-download",
               "title": "Downloading a project from WACS",
-              "start": 55.681,
-              "end": 72.098
-            },
+              "start": 47.135,
+              "end": 65.964
+            }
+          ]
+        },
+        {
+          "title": "A project from a zip",
+          "start": 65.964,
+          "end": 83.25,
+          "clips": [
             {
               "name": "import-a-zip",
               "title": "Importing a project from a zip",
               "tryAt": "/projects",
-              "start": 72.098,
-              "end": 86.968
+              "start": 65.964,
+              "end": 83.25
             }
           ]
         },
         {
           "title": "Moving around",
-          "start": 86.968,
-          "end": 116.176,
+          "start": 83.25,
+          "end": 112.146,
           "clips": [
             {
               "name": "move-around",
               "title": "Moving around a project",
               "tryAt": "/project/en-ulb-seeded/book/MRK",
-              "start": 86.968,
-              "end": 116.176
+              "start": 83.25,
+              "end": 112.146
             }
           ]
         },
         {
           "title": "Settings",
-          "start": 116.176,
-          "end": 151.594,
+          "start": 112.146,
+          "end": 147.009,
           "clips": [
             {
               "name": "settings-from-the-palette",
               "title": "Settings from the command palette",
               "tryAt": "/project/small-nt",
-              "start": 116.176,
-              "end": 151.594
+              "start": 112.146,
+              "end": 147.009
             }
           ]
         }
       ],
       "captions": [
         {
-          "start": 2.904,
-          "end": 6.536,
-          "text": "Projects already on this device are listed here"
+          "start": 2.905,
+          "end": 6.738,
+          "text": "The first time, Sefer has no projects in it yet"
         },
         {
-          "start": 6.536,
-          "end": 9.523,
-          "text": "Open one to start working on it"
+          "start": 6.738,
+          "end": 10.769,
+          "text": "Bring one in from WACS, or from a zip or folder on your computer"
         },
         {
-          "start": 9.523,
-          "end": 13.104,
-          "text": "The books are on the left, the text beside them"
-        },
-        {
-          "start": 13.104,
-          "end": 16.203,
-          "text": "Pick a chapter to go straight to it"
-        },
-        {
-          "start": 16.91,
-          "end": 23.326,
+          "start": 11.471,
+          "end": 17.666,
           "text": "Choose the language of Sefer's menus and buttons"
         },
         {
-          "start": 23.326,
-          "end": 30.492,
-          "text": "It changes at once; your project's text does not"
+          "start": 17.666,
+          "end": 22.687,
+          "text": "It changes at once; your projects' text never does"
         },
         {
-          "start": 30.492,
-          "end": 37.814,
+          "start": 22.687,
+          "end": 29.691,
           "text": "Change it back the same way"
         },
         {
-          "start": 41.986,
-          "end": 44.325,
+          "start": 33.452,
+          "end": 35.776,
           "text": "Sign in with your WACS account to share your work"
         },
         {
-          "start": 44.325,
-          "end": 51.35,
+          "start": 35.776,
+          "end": 42.801,
           "text": "Your username or email, and your password"
         },
         {
-          "start": 51.35,
-          "end": 54.981,
+          "start": 42.801,
+          "end": 46.434,
           "text": "The account button shows who is signed in"
         },
         {
-          "start": 55.681,
-          "end": 59.298,
+          "start": 47.135,
+          "end": 50.933,
           "text": "Projects on WACS are listed here; search by language"
         },
         {
-          "start": 59.298,
-          "end": 67.781,
+          "start": 50.933,
+          "end": 59.432,
           "text": "Or paste the link a teammate sent you"
         },
         {
-          "start": 67.781,
-          "end": 71.398,
+          "start": 59.432,
+          "end": 63.051,
           "text": "It is now on this device, ready to open"
         },
         {
-          "start": 72.725,
-          "end": 76.149,
-          "text": "A project in a zip file comes in from your computer"
+          "start": 68.869,
+          "end": 72.294,
+          "text": "No internet? A zip brings a project in from your computer"
         },
         {
-          "start": 76.149,
-          "end": 80.376,
-          "text": "Choose the zip; no internet is needed"
+          "start": 72.294,
+          "end": 76.654,
+          "text": "Choose the zip a teammate gave you"
         },
         {
-          "start": 80.376,
-          "end": 86.114,
+          "start": 76.654,
+          "end": 82.395,
           "text": "Sefer reads it and adds it to your projects"
         },
         {
-          "start": 89.872,
-          "end": 92.809,
+          "start": 86.155,
+          "end": 89.083,
           "text": "Open a project to start reading"
         },
         {
-          "start": 92.809,
-          "end": 97.641,
+          "start": 89.083,
+          "end": 93.878,
           "text": "Open a book, then pick one of its chapters"
         },
         {
-          "start": 97.641,
-          "end": 104.845,
+          "start": 93.878,
+          "end": 101.041,
           "text": "Or type a book's name to find it"
         },
         {
-          "start": 104.845,
-          "end": 110.029,
+          "start": 101.041,
+          "end": 106.057,
           "text": "Ctrl+K opens the command palette; type a reference"
         },
         {
-          "start": 110.029,
-          "end": 115.314,
+          "start": 106.057,
+          "end": 111.291,
           "text": "Hide the book list to give the text more room"
         },
         {
-          "start": 119.09,
-          "end": 123.185,
+          "start": 115.052,
+          "end": 119.065,
           "text": "Any setting can be changed from the command palette"
         },
         {
-          "start": 123.185,
-          "end": 126.226,
+          "start": 119.065,
+          "end": 122.073,
           "text": "The palette stays open; the arrow keys move the choice"
         },
         {
-          "start": 126.226,
-          "end": 130.896,
+          "start": 122.073,
+          "end": 126.593,
           "text": "A switch flips where it is"
         },
         {
-          "start": 130.896,
-          "end": 134.142,
+          "start": 126.593,
+          "end": 129.775,
           "text": "A longer choice opens a list of its own"
         },
         {
-          "start": 134.142,
-          "end": 135.807,
+          "start": 129.775,
+          "end": 131.405,
           "text": "Backspace goes back"
         },
         {
-          "start": 135.807,
-          "end": 142.709,
+          "start": 131.405,
+          "end": 138.14,
           "text": "One chapter at a time is always in the list"
         },
         {
-          "start": 142.709,
-          "end": 147.791,
+          "start": 138.14,
+          "end": 143.233,
           "text": "Every setting is also in Settings, in the menu"
         },
         {
-          "start": 147.791,
-          "end": 150.891,
+          "start": 143.233,
+          "end": 146.306,
           "text": "Display mode goes back to light here"
         }
       ]
