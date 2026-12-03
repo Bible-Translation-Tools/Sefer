@@ -29,6 +29,7 @@ import { shellKeys } from "./settings";
 import { copyPlaceLink } from "./shareLinks";
 import type { ShellEvent } from "./shellEvent";
 import { sendAfterSave, sendNow } from "./syncActions";
+import { askForSyncPopover } from "./syncPopover";
 import { syncPreferences } from "./syncSettings";
 import { syncWatch } from "./syncWatch";
 import { sendOutcomeCopy } from "./ui/cloud/copy";
@@ -245,10 +246,27 @@ const seeIncoming = (bridge: ShellBridge): void => {
   });
 };
 
+/**
+ * The menu's Review and upload does what the sync popover's own button does: a
+ * project not on WACS yet opens the popover (name it, put it online); work no
+ * version holds goes through Review, whose save uploads; anything else sends.
+ */
 const sendMine = (bridge: ShellBridge): void => {
   const { services } = bridge;
   const project = bridge.project();
   if (project === undefined) return;
+  if (syncWatch.sync(project.root)?.reading.origin === undefined) {
+    askForSyncPopover();
+    return;
+  }
+  if (project.books.some((book) => services.save.dirty(book))) {
+    void bridge.navigate({
+      to: "/project/$slug/review",
+      params: { slug: bridge.slug() },
+      search: { upload: 1 },
+    });
+    return;
+  }
   void sendNow(services, project).then((outcome) => bridge.report(sendOutcomeCopy(outcome).title));
 };
 

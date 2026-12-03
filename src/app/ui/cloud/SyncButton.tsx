@@ -22,6 +22,7 @@ import { m } from "../../paraglide/messages";
 import { useShell, type Shell } from "../../ProjectContext";
 import { suggestMyChanges } from "../../suggestions";
 import { checkForChanges, sendNow } from "../../syncActions";
+import { syncPopoverAsked } from "../../syncPopover";
 import { syncStatus } from "../../syncStatus";
 import { syncWatch } from "../../syncWatch";
 import { Button, Input, Tooltip, toasts } from "../primitives";
@@ -75,6 +76,20 @@ const createSyncPopover = (shell: Shell, quick: QuickSync, account: Account) => 
     },
   );
 
+  const openChanged = (next: boolean): void => {
+    setOpen(next);
+    const project = shell.project();
+    if (next && project !== undefined) {
+      void syncWatch.refresh(services, project).catch(() => undefined);
+      if (collaboration.facts(project.root) === undefined)
+        void collaboration.refresh(services, project);
+    }
+  };
+  // The menu's Review and upload, when the popover holds the next step.
+  createEffect(syncPopoverAsked, (count) => {
+    if (count > 0) openChanged(true);
+  });
+
   return {
     open,
     setOpen,
@@ -85,15 +100,7 @@ const createSyncPopover = (shell: Shell, quick: QuickSync, account: Account) => 
       const root = shell.project()?.root;
       return root === undefined ? undefined : syncWatch.fetchedAt(root);
     },
-    openChanged: (next: boolean): void => {
-      setOpen(next);
-      const project = shell.project();
-      if (next && project !== undefined) {
-        void syncWatch.refresh(services, project).catch(() => undefined);
-        if (collaboration.facts(project.root) === undefined)
-          void collaboration.refresh(services, project);
-      }
-    },
+    openChanged,
     run: (action: QuickAction): void => {
       if (
         action === "see" ||

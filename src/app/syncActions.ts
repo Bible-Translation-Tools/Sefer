@@ -405,6 +405,8 @@ const attemptSend = async (
 export const sendAfterSave = async (services: Services, project: Project): Promise<SendOutcome> => {
   if (!syncPreferences(services.settings, project.root).sendOnSave) {
     await syncWatch.refresh(services, project).catch(() => undefined);
+    // Not on WACS at all: there is nothing to send it to later, so the receipt offers putting it online.
+    if (syncWatch.sync(project.root)?.reading.origin === undefined) return { kind: "detached" };
     return { kind: "held" };
   }
   return sendNow(services, project, "save");
