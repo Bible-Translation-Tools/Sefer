@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
+import { Effect } from "effect";
 import Ellipsis from "lucide-solid/icons/ellipsis";
 import Eye from "lucide-solid/icons/eye";
 import EyeOff from "lucide-solid/icons/eye-off";
@@ -16,7 +17,9 @@ import {
   EmptyState,
   IconButton,
   Menu,
+  MenuCheckbox,
   MenuItem,
+  MenuSeparator,
   Resizable,
   VirtualList,
   type PopoverAnchor,
@@ -110,6 +113,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
 
   /** The text as it would end up: each verse as decided, or as its default when not yet. */
   const [final, setFinal] = createSignal(false, { name: "inlineFinal" });
+  const keys = shellKeys(panel.shell.services.settings);
+  const setSetting = (key: typeof keys.reviewBand, on: boolean): void =>
+    void panel.shell.services.run(Effect.result(panel.shell.services.settings.set(key, on)));
   /** The active verse's lines banded as well as its words tinted: Settings, `review.band`. */
   const band = followSetting(
     panel.shell.services,
@@ -440,20 +446,44 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                         {done().length} / {items().length}
                       </span>
                     </Button>
-                    <Show when={__SEFER_DESIGN__}>
-                      <Menu
-                        label={m.review_more_actions()}
-                        side="bottom"
-                        align="end"
-                        trigger={
-                          <IconButton
-                            label={m.review_more_actions()}
-                            size="sm"
-                            icon={<Ellipsis />}
-                            data-inline-more
-                          />
-                        }
+                    {/* How this view draws: the defaults are in Settings, this changes them. */}
+                    <Menu
+                      label={m.review_more_actions()}
+                      side="bottom"
+                      align="end"
+                      trigger={
+                        <IconButton
+                          label={m.review_more_actions()}
+                          size="sm"
+                          icon={<Ellipsis />}
+                          data-inline-more
+                        />
+                      }
+                    >
+                      <MenuCheckbox
+                        checked={band()}
+                        onChange={(on) => setSetting(keys.reviewBand, on)}
+                        data-testid="inline-band"
                       >
+                        {m.settings_review_band()}
+                      </MenuCheckbox>
+                      <MenuCheckbox
+                        checked={fold()}
+                        onChange={(on) => setSetting(keys.reviewFold, on)}
+                        data-testid="inline-fold"
+                      >
+                        {m.settings_review_fold()}
+                      </MenuCheckbox>
+                      <MenuCheckbox
+                        checked={usfm()}
+                        onChange={toggleUsfm}
+                        data-testid="inline-usfm"
+                      >
+                        {m.review_show_usfm_markup()}
+                      </MenuCheckbox>
+                      {/* Design builds only (the dev server and the `dev` channel): a translator decides verse by verse. */}
+                      <Show when={__SEFER_DESIGN__}>
+                        <MenuSeparator />
                         <MenuItem
                           disabled={pending().length === 0}
                           onSelect={() => decideAll("accepted")}
@@ -468,8 +498,8 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
                         >
                           {m.review_reject_all()}
                         </MenuItem>
-                      </Menu>
-                    </Show>
+                      </Show>
+                    </Menu>
                   </div>
                 </div>
                 {/* The scroller clips what overflows it, the cards' shadows too: 8px of room each side.
