@@ -3,21 +3,22 @@ import type { Source } from "@wycliffeassociates/sefer-text/source";
 import { Effect, Option } from "effect";
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 
-import { setDesignStandIn, type RecordedStandIn } from "../../../designStandIn";
-import type { Shell } from "../../../ProjectContext";
-import type { Compare } from "./createCompare";
-import type { Decisions } from "./createDecisions";
-import type { ReviewRoute } from "./createReviewRoute";
-import type { Sides } from "./createSides";
-import type { Units } from "./createUnits";
+import { setDesignStandIn, type RecordedStandIn } from "#app/designStandIn";
+import type { Shell } from "#app/ProjectContext";
+import type { Compare } from "#app/ui/review/panel/createCompare";
+import type { Decisions } from "#app/ui/review/panel/createDecisions";
+import type { ReviewRoute } from "#app/ui/review/panel/createReviewRoute";
+import type { Sides } from "#app/ui/review/panel/createSides";
+import type { Units } from "#app/ui/review/panel/createUnits";
 
 /**
  * DESIGN SCAFFOLDING. A "Review state" choice in the design panel that puts
  * the REAL Review screen into each state it can reach, over the fixture
  * project only (`?fixture=1`): it edits the fixture's books in the editor (in
  * memory, never saved) and stands in for what only git and a forge supply.
- * Called only under `__SEFER_DESIGN__`; `pnpm lint:release` keeps it out of
- * preview and production.
+ * Moved out of `src/app/ui/review/panel` so it never ships: `ReviewPanel`
+ * imports this only in a design build (`__SEFER_DESIGN__`), dynamically, and
+ * runs it under the panel's owner.
  */
 
 const STATES = ["live", "playground"] as const;

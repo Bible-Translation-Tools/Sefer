@@ -1,7 +1,15 @@
 import { useNavigate } from "@tanstack/solid-router";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import Scale from "lucide-solid/icons/scale";
-import { Show, createEffect, createSignal, untrack } from "solid-js";
+import {
+  Show,
+  createEffect,
+  createSignal,
+  getOwner,
+  onCleanup,
+  runWithOwner,
+  untrack,
+} from "solid-js";
 
 import type { BookComparison } from "#core/compare";
 
@@ -23,7 +31,6 @@ import { createSaveForm } from "./panel/createSaveForm";
 import { createSides, type Sides } from "./panel/createSides";
 import { createUnits } from "./panel/createUnits";
 import { createWrites } from "./panel/createWrites";
-import { designReviewStates } from "./panel/designStates";
 import { ReviewBody } from "./panel/ReviewBody";
 import { ReviewHeader, type ReviewReason } from "./panel/ReviewHeader";
 import { SaveDialog } from "./panel/SaveDialog";
@@ -200,7 +207,20 @@ export function ReviewPanel() {
   /** Inline (the text, a card per change) or side by side (the whole book): Settings, `review.view`. */
   const view = followSetting(services, shellKeys(services.settings).reviewView, "reviewView");
   const inline = (): boolean => view() !== "book";
-  if (__SEFER_DESIGN__) designReviewStates({ shell, route, sides, compare, units, decisions });
+  if (__SEFER_DESIGN__) {
+    // The design panel's "Review state" switcher; only a design build carries it.
+    const owner = getOwner();
+    let gone = false;
+    void import("#dev/design/reviewStateTweak").then(({ designReviewStates }) => {
+      if (!gone)
+        runWithOwner(owner, () =>
+          designReviewStates({ shell, route, sides, compare, units, decisions }),
+        );
+    });
+    onCleanup(() => {
+      gone = true;
+    });
+  }
 
   const emptySide = (): string | undefined => {
     const books = compare.result()?.books ?? [];
