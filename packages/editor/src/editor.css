@@ -776,9 +776,10 @@
 .cm-mode-regular .usfm-caller-x {
   color: var(--editor-link-x);
 }
+/* The column's width, not a measure of its own: `--editor-measure` is in
+   `ch`, and in this 13px face 60ch is two thirds of the text above. */
 .cm-mode-regular .usfm-notes {
-  max-width: var(--editor-measure);
-  margin: 1.2em auto 2.2em;
+  margin: 1.2em 0 2.2em;
   padding-top: 0.7em;
   border-top: 1px solid var(--editor-rule);
   font: 400 13px/1.55 var(--font-ui);
