@@ -1785,7 +1785,7 @@
   "review_versions_upload": "Subir",
   "review_versions_uploading": "Subiendo…",
   "cloud_everything_is_on_wacs": "Todo está en WACS",
-  "app_bar_saved_review_tooltip": "Guardado en este dispositivo. Revise sus cambios para conservarlos como una versión.",
+  "app_bar_saved_review_tooltip": "Guardado en este dispositivo. Revisa tus cambios para conservarlos como una versión.",
   "app_bar_autosaved": "Todos los cambios se guardan automáticamente.",
   "app_bar_save_changes": "Guardar cambios"
 }

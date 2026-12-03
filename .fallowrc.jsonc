@@ -15,9 +15,6 @@
     // `pnpm editor:bench` serves this page by config path; nothing imports it.
     "packages/editor/bench/vite.config.ts",
     "packages/editor/bench/main.ts",
-    // Review's earlier split view, kept on purpose but no longer mounted:
-    // the inline screen (src/app/ui/review/InlineReview.tsx) replaced it.
-    "src/app/ui/review/panel/ReviewBody.tsx",
   ],
   // The planning site (planning/) is its own workspace with its own checks
   // (astro check, pnpm plans check), as it is for oxlint and oxfmt.
