@@ -74,8 +74,12 @@ function createTheirName(panel: PanelModel): Accessor<string> {
       );
     },
   );
-  return () =>
-    (__SEFER_DESIGN__ ? designStandIn().author : undefined) ?? author() ?? panel.sides.rightShort();
+  // A design build's suggestion stands in after the screen opens, so it is read here, not fetched.
+  const standIn = (): string | undefined =>
+    __SEFER_DESIGN__
+      ? (designStandIn().author ?? designStandIn().suggestion?.suggestion.author)
+      : undefined;
+  return () => standIn() ?? author() ?? panel.sides.rightShort();
 }
 
 /** Who is editing on this device: "You", or the design build's stand-in. */

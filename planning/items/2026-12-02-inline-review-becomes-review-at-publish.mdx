@@ -73,5 +73,9 @@ next review covers only what changed since the last one.
    Writer migration keep the per-change cards. Follow-up: name the shared project's changes by
    their commit authors, not "the shared project".
 4. Publish: review, then commit, then push; offline keeps the commit.
-5. Suggestions and pull requests open in it.
+5. Suggestions and pull requests open in it. **Done 2026-12-02**: `/review?pull=<n>` follows
+   `review.view` like every review, so it opens inline; Decline… sits beside Save and Cancel, and the
+   cards name the author. Found on the local WACS: the cards could not tell Bob's change from
+   Alice's (both read as "You", her own change not left out), in both layouts; that points at the
+   merge base with the suggestion's head not being read there. Not traced yet.
 6. Fold unchanged chapters; Next book.

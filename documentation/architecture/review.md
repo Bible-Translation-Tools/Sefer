@@ -137,12 +137,19 @@ one decision commit ([sync](sync.md), "A contested book, settled in Review").
 ### Against a suggestion
 
 `?pull=<n>` is the same pairing with a suggestion's head as theirs, and these things differ
-([git](git.md), Suggested changes):
+([git](git.md), Suggested changes). The one way in is Suggestions → To review → **Review**
+(`SuggestionsCard`), which fetches the head and opens `/review?against=shared&pull=<n>`; the cloud
+popover's "See them" and the sidebar's Suggestions tab lead there. It opens in whichever layout
+`review.view` names, inline by default, in the same buffer as any other review: no dialog of its
+own.
 
-- **Whose it is** sits above the cards (`SuggestionLine`): who offered it, its title, when, and the
-  messages of the versions it would bring — with **Decline…**, a note box, on that line. The
-  suggestion's side explains itself as its author's copy, as they last sent it, not as the shared
-  project.
+- **Whose it is.** Side by side, a line above the cards (`SuggestionLine`): who offered it, its
+  title, when — with **Decline…**, a note box, on that line. Inline, the cards name the author
+  (below) and **Decline…** sits beside Save and Cancel (`SuggestionDecline`, the same form and the
+  same `declineSuggestion`); pressed, its note box takes the toolbar's next row. The rest of the
+  side-by-side's notices stay out of the inline layout on purpose (the plan item, "The surface").
+  The suggestion's side explains itself as its author's copy, as they last sent it, not as the
+  shared project.
 - **Only what it offers is shown.** A passage only the editor changed since the two last agreed
   (`originOf` is `here`) is this device's own work, which the preset keeps, not part of the
   suggestion: the reader leaves it out (`ReviewBook.hidden`) and one line counts it — "Your editor
@@ -150,7 +157,8 @@ one decision commit ([sync](sync.md), "A contested book, settled in Review").
   side because a decision is written into it as it is made; what changes is what is drawn.
 - **Nothing to show is not "No differences".** When the editor already reads everything the
   suggestion offers — its author reviewing their own, or a reviewer who took it already — the
-  screen says so, and that Save brings it into the shared project and closes it.
+  screen says so, and that Save brings it into the shared project and closes it. The inline layout
+  says it too (`SuggestionHere`), with Save and Cancel under it, since it has no cards to sit beside.
 - **Save always sends**, to the shared project whatever the reviewer's own mode, even when the
   fast-forward left nothing new to record: the versions it brought are what the shared project lacks.
 - **The dialog's switch, "Close the suggestion as brought in"**, on by default: off keeps it open
@@ -504,7 +512,10 @@ here — it runs at Publish — is ruled in
 `describeChange.ts` (what a card says a change does, markup-only changes in words),
 `ChangeCard.tsx`, `InlineText.tsx` (the one buffer), `ChangePopup.tsx` and `createWritten.ts`. A
 card names who made the change: the other side's short name ("the shared project"), or a
-suggestion's author against a suggestion, and "You" for this device. Real commit authors for the
+suggestion's author against a suggestion (`suggestionDetails`; a design build's "suggestion" Review
+state stands one in), and "You" for this device. Against a suggestion the cards leave out what only
+the editor changed, as side by side does (`ReviewBook.hidden`), and Save, its dialog and Decline
+are the side-by-side's own (above). Real commit authors for the
 shared project are not read yet; a design build's Review state stands in names
 (`designStandIn`, read only under `__SEFER_DESIGN__`).
 

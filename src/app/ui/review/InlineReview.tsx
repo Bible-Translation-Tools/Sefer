@@ -24,10 +24,12 @@ import { createInlineItems, itemKey, type Item } from "./inline/createInlineItem
 import { createWritten } from "./inline/createWritten";
 import { whatOf } from "./inline/describeChange";
 import { InlineText } from "./inline/InlineText";
+import { SuggestionHere } from "./panel/SuggestionHere";
 import type { PanelModel } from "./panelModel";
 import { registerChangeSteps } from "./reader/createCursor";
 import type { ReviewBook } from "./reader/types";
 import { createAnalysisOf } from "./ReviewReader";
+import { SuggestionDecline } from "./SuggestionLine";
 
 /**
  * Review drawn the way Google Docs and Notion draw suggested edits: the text
@@ -252,7 +254,21 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
         />
       }
     >
-      <Show when={items().length > 0} fallback={<EmptyState title={m.review_no_differences()} />}>
+      <Show
+        when={items().length > 0}
+        fallback={
+          <Show
+            when={panel.route.pull() !== undefined}
+            fallback={<EmptyState title={m.review_no_differences()} />}
+          >
+            {/* Everything the suggestion offers is here already: Save is what brings it in and closes it. */}
+            <div class="flex flex-col items-center gap-3 [&>div]:ms-0" data-inline-suggestion-here>
+              <SuggestionHere />
+              {panel.header("actions")}
+            </div>
+          </Show>
+        }
+      >
         <div class="flex min-h-0 flex-1 justify-center gap-4 bg-surface-canvas" data-inline-review>
           <InlineText
             panel={panel}
@@ -295,6 +311,10 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
               {panel.header("title")}
               <div class="flex flex-wrap items-center gap-2 [&>div]:ms-0">
                 {panel.header("actions", () => pending().length === 0)}
+                {/* A suggestion's one action besides Save: closing it. Its author is on the cards. */}
+                <Show when={panel.route.pull()}>
+                  {(number) => <SuggestionDecline number={number()} />}
+                </Show>
                 <Button
                   variant="quiet"
                   icon={<Eye aria-hidden="true" />}

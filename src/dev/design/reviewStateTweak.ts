@@ -21,7 +21,7 @@ import type { Units } from "#app/ui/review/panel/createUnits";
  * runs it under the panel's owner.
  */
 
-const STATES = ["live", "playground"] as const;
+const STATES = ["live", "playground", "suggestion"] as const;
 type State = (typeof STATES)[number];
 
 /** One edit: the exact text (or a pattern) to find in the fixture book, and what it becomes. */
@@ -140,16 +140,39 @@ const THEIRS: Readonly<Record<string, readonly Edit[]>> = {
 const editsOf = (text: string, edits: readonly Edit[] | undefined): string =>
   (edits ?? []).reduce((held, [find, replace]) => held.replace(find, replace), text);
 
-const sharedRoute = (route: ReviewRoute): boolean =>
-  untrack(route.search).against === "shared" && untrack(route.search).pull === undefined;
+/** The suggestion state's stand-in number: `?pull=` on the route, and its details below. */
+const PULL = 1;
 
-const withSharedRoute = (): string => {
+/** The playground is the shared project; the suggestion state reads it as suggestion `PULL`. */
+const routeHolds = (route: ReviewRoute, chosen: State): boolean => {
+  const search = untrack(route.search);
+  return (
+    search.against === "shared" && search.pull === (chosen === "suggestion" ? PULL : undefined)
+  );
+};
+
+const routeFor = (chosen: State): string => {
   const url = new URL(location.href);
   url.searchParams.delete("pull");
   url.searchParams.delete("copy");
   url.searchParams.set("against", "shared");
+  if (chosen === "suggestion") url.searchParams.set("pull", String(PULL));
   return url.toString();
 };
+
+/** A suggestion as the forge would describe it, by a stand-in author. */
+const SUGGESTION = {
+  suggestion: {
+    number: PULL,
+    title: "Changes suggested on 2 December 2026",
+    author: "Batman",
+    updatedAt: "2026-12-02T09:00:00Z",
+    branch: "master",
+    head: undefined,
+    state: "open",
+  },
+  versions: [],
+} as const;
 
 interface DesignStatesInputs {
   readonly shell: Shell;
@@ -192,11 +215,11 @@ export function designReviewStates(inputs: DesignStatesInputs): void {
     return project !== undefined && project.root === shell.services.fixtureProject;
   };
 
-  const apply = async (): Promise<void> => {
+  const apply = async (chosen: State): Promise<void> => {
     const project = shell.project();
     if (project === undefined || !fixture()) return;
-    if (!sharedRoute(route)) {
-      location.assign(withSharedRoute());
+    if (!routeHolds(route, chosen)) {
+      location.assign(routeFor(chosen));
       return;
     }
     const base = new Map<BookId, Source>();
@@ -220,7 +243,8 @@ export function designReviewStates(inputs: DesignStatesInputs): void {
     setDesignStandIn({
       shared: recorded("design-shared", theirs),
       base: recorded("design-base", base),
-      author: "Batman",
+      // A suggestion's cards name its author from the suggestion itself, as a real one does.
+      ...(chosen === "suggestion" ? { suggestion: SUGGESTION } : { author: "Batman" }),
       editor: "Robin",
     });
     await setEditor(
@@ -235,7 +259,7 @@ export function designReviewStates(inputs: DesignStatesInputs): void {
     () => ({ chosen: state(), project: shell.project() }),
     ({ chosen, project }) => {
       if (chosen === "live" || project === undefined) return;
-      void apply();
+      void apply(chosen);
     },
   );
 
