@@ -123,7 +123,7 @@
   "chapter_labels_fine_everywhere": "“{word}” is fine everywhere",
   "chapter_labels_fine_saved": "Hidden on this device",
   "book_names_title": "Book names",
-  "book_names_description": "A book's names are kept in two places: the lines at the top of the book itself (below), which name it in its table of contents, at the top of its pages and over its first page; and the project's metadata, which lists every book by its short name. Sefer keeps the metadata following the book.",
+  "book_names_description": "These lines name the book in its table of contents, page headers and title. Sefer copies the short name into the project's metadata for you.",
   "book_names_open": "Book names…",
   "book_names_review": "Review book names…",
   "book_names_none": "This project has no books yet.",
