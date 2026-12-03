@@ -423,7 +423,7 @@ The one compare screen, `/review`. Both sides are pickers over a `CompareSource`
 
 ### Constraints and known bugs
 
-- The inline layout does not yet draw the side-by-side's notices: whose suggestion it is (`SuggestionLine`, Decline), "your editor also has N changes", a side that holds no books, and "Reading the shared project…" while a side loads; it says "Comparing…" instead. Its cards name the shared project's changes "the shared project", not their commit authors.
+- The inline layout leaves out the side-by-side's notices ("your editor also has N changes", a side that holds no books, "Reading the shared project…"; it says "Comparing…") on purpose: the designer is paring the screen back (Will, 2026-12-02). Its cards name the shared project's changes "the shared project", not their commit authors.
 - The flow itself needs design work. For a suggestion: sides named by who wrote them, the unchosen side dimmed and a one-sentence header were prototyped on the playground's "Suggestion review" (2026-10-07; the playground was removed 2026-12-02, so the prototype is in git history before that), awaiting a ruling.
 - Reviewing a suggestion leaves out passages only the editor changed (counted in one line). A reviewer who is behind the shared project still sees, as the suggestion's, shared-project changes the suggestion carries and the editor lacks: the common version is merge-base(HEAD, suggestion), not (shared tip, suggestion) as WACS's "Files changed" uses.
 - The copy says "Save & Review" and stays that way until the product-copy pass. "Not in {caption}." puts a side's full caption mid-sentence ("Not in The suggested changes.").
