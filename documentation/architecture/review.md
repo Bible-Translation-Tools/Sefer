@@ -317,8 +317,13 @@ sid-aligned rule exists to prevent.
 **Review changes**, and its ? says why the person is here and how much there is,
 in a sentence picked by how they arrived (`ReviewReason`: unsaved work, a
 suggestion, their copy, incoming work, Writer; `m.review_why_*`, "29 changes in
-4 books"). Under it, what is compared is a chip ("Last version → In the editor")
-that opens the two pickers (From, To). **Save** is the header's one primary
+4 books"). Under it, what is compared is said as a sentence a translator reads
+without knowing git, with who made the version and when, read from its commit
+(`Recorded.made`): "Your changes since you last saved · Dec 3, 11:40", "New in
+the shared project · from Ana, Dec 2", "A suggestion for your project". The way
+in already chose the two sides, so the pickers (From, To) wait behind "Compare
+something else…". A pairing picked by hand keeps the chip of the two names
+("Last version → In the editor"). **Save** is the header's one primary
 button, with Cancel, the way back (`useBackToEditor`), beside it; it opens a
 dialog for its message, and the dialog stays
 open on its receipt: a line for this device and a line for the shared

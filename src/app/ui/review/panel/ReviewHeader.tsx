@@ -5,6 +5,7 @@ import { Match, Show, Switch } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 
+import { dated } from "../../panels/format";
 import { Badge, Button, Popover, Tooltip } from "../../primitives";
 import { useBackToEditor } from "../../workspace/BackToEditor";
 import { bookCount, changeCount } from "../reader/helpers";
@@ -69,12 +70,62 @@ function SidePicker(props: { readonly sides: Sides; readonly side: "left" | "rig
   );
 }
 
+/**
+ * What this Review answers, said as a sentence a translator reads without
+ * knowing git: "Your changes since you last saved · Dec 3, 11:40". The way in
+ * (the menu, the cloud pill, a suggestion) already chose the two sides, so the
+ * pickers wait behind "Compare something else…". Undefined for a pairing picked
+ * by hand, which keeps the two sides' names.
+ */
+function basis(sides: Sides, reason: ReviewReason): string | undefined {
+  const left = sides.leftId();
+  const right = sides.rightId();
+  if (left !== "project" && right !== "project") return undefined;
+  const other = left === "project" ? right : left;
+  if (reason === "suggestion") return m.review_basis_suggestion();
+  // "disk" is each book's last recorded text, the default Review's other side: the same version.
+  if (other === "recorded" || other === "disk") {
+    const version = sides.version.recorded();
+    if (!version.read) return undefined;
+    if (version.head === undefined) return m.review_basis_nothing_saved();
+    const made = version.made;
+    if (made === undefined) return undefined;
+    return made.mine
+      ? m.review_basis_since_you_saved({ when: dated(made.at) })
+      : m.review_basis_since_version_by({ name: made.by, when: dated(made.at) });
+  }
+  if (other === "shared") {
+    if (reason === "copy") return m.review_basis_your_copy();
+    const made = sides.shared.recorded().made;
+    return made === undefined
+      ? undefined
+      : m.review_basis_new_in_shared({ name: made.by, when: dated(made.at) });
+  }
+  return undefined;
+}
+
 /** What is compared, and the door to change it: another version from history, a zip, the shared project. */
-function SourcesPopover(props: { readonly sides: Sides }) {
+function SourcesPopover(props: { readonly sides: Sides; readonly reason: ReviewReason }) {
+  const said = (): string | undefined => basis(props.sides, props.reason);
   const label = (): string =>
     props.sides.editorFirst()
       ? `${props.sides.leftLabel()} → ${props.sides.rightLabel()}`
       : `${props.sides.rightLabel()} → ${props.sides.leftLabel()}`;
+  return (
+    <>
+      <Show when={said()}>
+        {(sentence) => (
+          <span class="min-w-0 text-smallest text-on-surface-secondary" data-review-basis>
+            {sentence()}
+          </span>
+        )}
+      </Show>
+      <SourcesDoor sides={props.sides} label={said() === undefined ? label() : undefined} />
+    </>
+  );
+}
+
+function SourcesDoor(props: { readonly sides: Sides; readonly label: string | undefined }) {
   return (
     <Popover
       label={m.review_what_is_compared()}
@@ -87,8 +138,23 @@ function SourcesPopover(props: { readonly sides: Sides }) {
           title={m.review_change_what_is_compared()}
           class="-mx-1.5 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-start text-smallest text-on-surface-secondary transition-colors hover:bg-button-tertiary-surface-hover"
         >
-          <span class="min-w-0 truncate">{label()}</span>
-          <ChevronDown size={14} aria-hidden="true" class="shrink-0 text-on-surface-tertiary" />
+          <Show
+            when={props.label}
+            fallback={
+              <span class="underline underline-offset-2">{m.review_compare_something_else()}</span>
+            }
+          >
+            {(text) => (
+              <>
+                <span class="min-w-0 truncate">{text()}</span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  class="shrink-0 text-on-surface-tertiary"
+                />
+              </>
+            )}
+          </Show>
         </button>
       }
     >
@@ -114,7 +180,7 @@ function SourcesPopover(props: { readonly sides: Sides }) {
 function HeaderNotices(props: { readonly header: ReviewHeaderProps }) {
   return (
     <>
-      <SourcesPopover sides={props.header.sides} />
+      <SourcesPopover sides={props.header.sides} reason={props.header.reason} />
       <Show
         when={
           props.header.sides.target() === undefined && props.header.compare.result() !== undefined

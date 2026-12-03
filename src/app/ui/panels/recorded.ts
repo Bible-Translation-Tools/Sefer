@@ -8,6 +8,7 @@ import { Git, repositoryPath, type Repo } from "#core/git/git";
 import type { Project } from "#core/project/project";
 import { trackingRef } from "#core/sync";
 
+import { APP_AUTHOR, personAuthor } from "../../author";
 import { designStandIn } from "../../designStandIn";
 import type { Shell } from "../../ProjectContext";
 
@@ -15,6 +16,8 @@ export interface Recorded {
   readonly head: string | undefined;
   readonly texts: ReadonlyMap<BookId, Source>;
   readonly read: boolean;
+  /** Who made the version and when, for Review's "since you last saved · Dec 3, 11:40". */
+  readonly made?: { readonly by: string; readonly at: number; readonly mine: boolean };
 }
 
 const NOTHING: Recorded = { head: undefined, texts: new Map(), read: true };
@@ -117,6 +120,18 @@ const readSome = (project: Project, repo: Repo, head: string, books: Project["bo
     return texts;
   });
 
+/** The version's author, as "you" when it is this person or Sefer on their behalf. */
+const madeBy = (repo: Repo, head: string) =>
+  Effect.gen(function* () {
+    const git = yield* Git;
+    const log = yield* Effect.orElseSucceed(git.logFrom(repo, head, { depth: 1 }), () => []);
+    const commit = log[0];
+    if (commit === undefined) return undefined;
+    const me = Option.getOrUndefined(yield* personAuthor());
+    const mine = commit.author.name === APP_AUTHOR.name || commit.author.name === me?.name;
+    return { by: commit.author.name, at: commit.at, mine };
+  });
+
 const readRecorded = (
   project: Project,
   ref: RecordedRef,
@@ -135,7 +150,8 @@ const readRecorded = (
     }
     if (head === undefined) return NOTHING;
     const texts = yield* readTexts(project, repo, head);
-    return { head, texts, read: true } satisfies Recorded;
+    const made = yield* madeBy(repo, head);
+    return { head, texts, read: true, ...(made === undefined ? {} : { made }) } satisfies Recorded;
   });
 
 export const createRecordedVersion = (
