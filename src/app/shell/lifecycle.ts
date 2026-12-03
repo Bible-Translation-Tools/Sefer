@@ -113,29 +113,45 @@ const noteLegacyMarkers = (services: Services, ready: Project, gesture: Gesture)
  * The recorded version of each book whose file differs from local HEAD: a
  * file autosave wrote last session that no version holds yet. Every other
  * book's recorded version is its file, as `adopt` already said. A project
- * outside git, or a status that fails, leaves every book at its file.
+ * outside git, or a status that fails, leaves every book at its file; either
+ * way `project.recorded` says what it found.
  */
 const adoptRecorded = (services: Services, ready: Project) =>
-  Effect.catch(
-    Effect.gen(function* () {
-      const repo = yield* services.git.open(ready.root);
-      const status = yield* services.git.status(repo);
-      const changed = new Set(status.changed.map((entry) => entry.path));
-      if (changed.size === 0) return;
-      for (const book of ready.books) {
-        const inside = repositoryPath(ready.root, book.path);
-        if (Option.isNone(inside) || !changed.has(inside.value)) continue;
-        const bytes = yield* Effect.result(services.git.show(repo, "HEAD", inside.value));
-        // Not in HEAD at all (a new book): no recorded version, so every line is a change.
-        const text = Result.isSuccess(bytes) ? decode(bytes.success) : undefined;
-        services.save.recordedAs(
-          book,
-          text !== undefined && text._tag === "Success" ? text.success.text : "",
-        );
-      }
-    }),
-    () => Effect.void,
-  );
+  Effect.gen(function* () {
+    const observability = yield* Observability;
+    yield* Effect.catch(
+      Effect.gen(function* () {
+        const repo = yield* services.git.open(ready.root);
+        const status = yield* services.git.status(repo);
+        const changed = new Set(status.changed.map((entry) => entry.path));
+        let corrected = 0;
+        for (const book of ready.books) {
+          const inside = repositoryPath(ready.root, book.path);
+          if (Option.isNone(inside) || !changed.has(inside.value)) continue;
+          const bytes = yield* Effect.result(services.git.show(repo, "HEAD", inside.value));
+          // Not in HEAD at all (a new book): no recorded version, so every line is a change.
+          const text = Result.isSuccess(bytes) ? decode(bytes.success) : undefined;
+          services.save.recordedAs(
+            book,
+            text !== undefined && text._tag === "Success" ? text.success.text : "",
+          );
+          corrected += 1;
+        }
+        observability.note("project.recorded", "ready", undefined, {
+          "git.changed": changed.size,
+          "project.recorded_books": corrected,
+        });
+      }),
+      (cause) =>
+        Effect.sync(() => {
+          observability.note(
+            "project.recorded",
+            "failed",
+            [cause.reason, cause.description].filter(Boolean).join(": "),
+          );
+        }),
+    );
+  });
 
 export const createLifecycle = ({
   services,
