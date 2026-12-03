@@ -115,7 +115,10 @@ function IssueMenu(props: { readonly finding: Finding }) {
         <Show when={allowable()}>
           <MenuItem onSelect={() => allow(shell, props.finding)} data-testid="suppress-allow">
             <span class="flex flex-col gap-0.5">
-              <span>{m.common_always_allow_text({ text: flaggedText(shell, props.finding) })}</span>
+              {/* The flagged text as written: Title Case would turn "jesus" into "Jesus". */}
+              <span data-keep-case>
+                {m.common_always_allow_text({ text: flaggedText(shell, props.finding) })}
+              </span>
               <span class="text-smallest font-normal text-on-surface-tertiary">
                 {m.findings_never_flag_this_in_this({ check: check() })}
               </span>

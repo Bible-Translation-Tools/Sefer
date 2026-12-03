@@ -32,7 +32,7 @@ import { LOCAL_WACS, WEB_TRANSPORT_SPEC } from "../../src/core/remote/channels.t
 import { freePort, newRun, spawnVite, waitForReady } from "../verify/devServer.ts";
 import { clips, videos } from "./clips.ts";
 import { type Cue, firstRunShown, hideCard, makeKit, showCard } from "./kit.ts";
-import { ensureTeamProject } from "./teamProject.ts";
+import { ensureGateways, ensureTeamProject } from "./teamProject.ts";
 
 const VIEWPORT = { width: 1280, height: 800 };
 const SETTLE_MS = 800;
@@ -161,6 +161,7 @@ const main = async (): Promise<void> => {
       if (up?.ok !== true)
         throw new Error(`no local WACS at ${LOCAL_WACS.contentHost}; run pnpm wacs:up first`);
       await ensureTeamProject();
+      await ensureGateways();
     }
     const port = await freePort();
     const base = `http://localhost:${String(port)}`;

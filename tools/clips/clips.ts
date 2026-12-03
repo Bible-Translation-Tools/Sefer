@@ -21,7 +21,7 @@ import type { Page } from "playwright";
 import { LOCAL_WACS } from "../../src/core/remote/channels.ts";
 import { ACCOUNTS, type Account } from "../wacs/accounts.ts";
 import type { Clip, Kit, Video } from "./kit.ts";
-import { TEAM_REPO, projectZip } from "./teamProject.ts";
+import { GATEWAY, TEAM_REPO, projectZip } from "./teamProject.ts";
 
 const EDITOR = "[data-testid=editor-host] .cm-content";
 
@@ -131,7 +131,7 @@ const typeAfter = async (page: Page, text: string, typed: string): Promise<void>
 const saveButtonOf = (page: Page) =>
   page
     .getByRole("navigation", { name: "Sefer" })
-    .getByRole("button", { name: /^(Saved|Unsaved|Saving)/u });
+    .getByRole("button", { name: /^(Save changes|Saving)/u });
 
 /** Records a version through Review, then goes back to the book. */
 const recordVersion = async (page: Page, message: string): Promise<void> => {
@@ -380,11 +380,14 @@ export const clips: readonly Clip[] = [
   {
     name: "edit-a-verse",
     title: "Changing a verse",
-    setup: openSmall,
+    async setup(page) {
+      await openEnglish(page);
+      await chapterOf(page, "Philemon", "1");
+    },
     async run(t) {
       await t.caption("Click in a verse and type, like any document");
-      await t.click(await t.after(EDITOR, "Blessed is the man"), 300);
-      await t.page.keyboard.type(", the one", { delay: 90 });
+      await t.click(await t.after(EDITOR, "when I mention you in my prayers"), 300);
+      await t.page.keyboard.type(" every day", { delay: 90 });
       await t.wait(800);
       await t.caption("Sefer saves to this device as you type");
       await t.ring(saveButton(t), 3000);
@@ -399,7 +402,7 @@ export const clips: readonly Clip[] = [
     name: "line-types",
     title: "Changing a line's type",
     async setup(page) {
-      await openSmall(page);
+      await openEnglish(page);
       await chapterOf(page, "Philemon", "1");
     },
     async run(t) {
@@ -408,9 +411,9 @@ export const clips: readonly Clip[] = [
       await t.caption("Make it poetry, a heading, or another kind of line");
       await t.click(t.page.getByRole("menuitemradio", { name: "Poetry 1" }), 2200);
       await t.caption("Add paragraph starts a new paragraph at that point");
-      await t.rightClick(await t.after(EDITOR, "Therefore, although I have"), 1200);
-      await t.click(t.page.getByRole("menuitem", { name: /^Spacing/u }), 1000);
-      await t.click(t.page.getByRole("menuitem", { name: "Add paragraph" }), 2200);
+      await t.rightClick(await t.after(EDITOR, "the love you have for all his holy people."), 1200);
+      await t.click(t.page.getByTestId("line-menu-group-spacing"), 1000);
+      await t.click(t.page.getByTestId("line-menu-insert.paragraph"), 2200);
       await t.caption("No backslash markers needed; Undo takes either back");
       await t.wait(2400);
       await t.caption("");
@@ -420,7 +423,7 @@ export const clips: readonly Clip[] = [
     name: "add-a-footnote",
     title: "Adding a footnote",
     async setup(page) {
-      await openSmall(page);
+      await openEnglish(page);
       await chapterOf(page, "Philemon", "1");
     },
     async run(t) {
@@ -475,6 +478,13 @@ export const clips: readonly Clip[] = [
       await goTo(page, "Php 4:4");
       await breathe(page);
     },
+    async lead(t) {
+      await t.caption("Ctrl+K and a reference goes straight there");
+      await t.palette("Php 4:4");
+      await t.key("Enter");
+      await t.wait(1500);
+      await breathe(t.page);
+    },
     async run(t) {
       await t.caption("Verse 5 has no number: it runs into verse 4");
       await t.ring(line(t, "Let your gentleness").first(), 2400);
@@ -493,7 +503,7 @@ export const clips: readonly Clip[] = [
     name: "usfm-mode",
     title: "Working in USFM",
     async setup(page) {
-      await openSmall(page);
+      await openEnglish(page);
       await chapterOf(page, "Philemon", "1");
     },
     async run(t) {
@@ -590,7 +600,7 @@ export const clips: readonly Clip[] = [
   {
     name: "find-and-replace",
     title: "Replacing one match at a time",
-    setup: openSmall,
+    setup: openEnglish,
     async run(t) {
       await t.caption("Type a word to find, and what should replace it");
       await t.palette("find in project");
@@ -608,6 +618,66 @@ export const clips: readonly Clip[] = [
       const notice = t.page.getByRole("region", { name: "Notifications" });
       await t.hover(notice.getByText("Replaced one match."), 1400);
       await t.click(notice.getByRole("button", { name: "Undo" }), 2600);
+      await t.caption("");
+    },
+  },
+  {
+    name: "source-text",
+    title: "A source text beside yours",
+    server: "wacs",
+    async setup(page) {
+      await openEnglish(page);
+      await chapterOf(page, "Philemon", "1");
+    },
+    async run(t) {
+      const resources = t.page.locator("[data-references]").first();
+      await t.caption("Show resources opens a column beside your text");
+      await t.click(t.page.getByRole("button", { name: "Show resources" }), 1600);
+      await t.caption("Choose a language to download its ULB");
+      await t.click(t.page.getByRole("button", { name: /Choose a language/u }).first(), 1400);
+      await t.click(t.page.getByText("Latin American Spanish (es-419)"), 1200);
+      await t.click(t.page.getByTestId(`reference-fetch-${GATEWAY.org}/${GATEWAY.ulb}`), 300);
+      await t.caption("It downloads once, and stays on this device");
+      await t.page
+        .getByText("Installed on device", { exact: true })
+        .first()
+        .waitFor({ timeout: 120_000 });
+      await t.wait(800);
+      await t.click(t.page.getByText("Español Latino Americano ULB").first(), 1800);
+      await t.caption("Now the source reads beside your translation");
+      await t.ring(resources, 2400);
+      await t.caption("Click in a verse, and the source follows it");
+      await t.click(await t.after(EDITOR, "I appeal to you instead"), 2400);
+      await t.caption("");
+    },
+  },
+  {
+    name: "translation-notes",
+    title: "Translation Notes",
+    server: "wacs",
+    async run(t) {
+      await t.caption("Translation Notes come from the same list");
+      await t.click(t.page.getByRole("button", { name: /Latin American Spanish/u }).first(), 1400);
+      await t.click(t.page.getByTestId(`reference-fetch-${GATEWAY.org}/${GATEWAY.notes}`), 300);
+      await t.caption("A bar shows the download running");
+      await t.page
+        .locator("[data-references]")
+        .getByText("Read only")
+        .waitFor({ timeout: 180_000 })
+        .catch(async () => {
+          await t.page.keyboard.press("Escape");
+        });
+      await t.wait(800);
+      if (
+        await t.page
+          .getByRole("button", { name: /Latin American Spanish/u })
+          .first()
+          .isVisible()
+      )
+        await t.key("Escape");
+      await t.caption("The notes follow the verse your cursor is in");
+      await t.click(await t.after(EDITOR, "I pray that the sharing"), 2600);
+      await t.click(await t.after(EDITOR, "For he once was useless"), 2600);
       await t.caption("");
     },
   },
@@ -663,6 +733,12 @@ export const clips: readonly Clip[] = [
       await goTo(page, "Mat 1:23");
       await breathe(page);
     },
+    async lead(t) {
+      await t.palette("Mat 1:23");
+      await t.key("Enter");
+      await t.wait(1500);
+      await breathe(t.page);
+    },
     async run(t) {
       const mark = t.page.locator(".cm-lintRange").filter({ hasText: "—" }).first();
       await t.caption("Not every mark is a mistake");
@@ -677,65 +753,30 @@ export const clips: readonly Clip[] = [
   {
     name: "findings-list",
     title: "The Findings list",
-    setup: openEnglish,
+    async setup(page) {
+      await openEnglish(page);
+      await goTo(page, "Mrk 1:1");
+    },
     async run(t) {
-      await t.caption("Alerts lists every finding in the project");
+      const issue = (place: string) =>
+        t.page.locator("[data-issue-pick]").locator("xpath=..").filter({ hasText: place }).first();
+      await t.caption("Alerts lists every finding, with the text beside it");
       await menuItem(t, /Alerts/u);
-      await t.caption("Pick a book on the left to go to its findings");
-      await t.click(t.page.getByRole("button", { name: /^Romans/u }).first(), 2200);
-      await t.caption("Hide the notes, to see errors and warnings only");
-      await t.click(t.page.getByRole("button", { name: /^info/u }), 2400);
-      await t.caption("Or list them by the kind of problem");
-      await t.click(t.page.getByRole("radio", { name: "By code" }), 2600);
-      await t.caption("Codes picks which kinds to show; Clear all, then tick one");
-      await t.click(t.page.locator("[data-filter-group=code]"), 1200);
-      const codes = t.page.getByRole("listbox", { name: "Codes" });
-      await t.click(codes.getByRole("option", { name: "Clear all" }), 1400);
-      await t.click(codes.getByRole("option", { name: /^Verse missing in sequence/u }), 2000);
-      await t.key("Escape");
-      await t.wait(1400);
-      await t.caption("");
-    },
-  },
-  {
-    name: "apply-a-fix",
-    title: "Applying a fix",
-    async setup(page) {
-      await openEnglish(page);
-      await fromMenu(page, /Alerts/u);
-      await page.getByRole("searchbox", { name: "Filter findings" }).waitFor();
-    },
-    async run(t) {
-      await t.caption("Type in the filter to find one kind of finding");
-      await t.type(t.page.getByRole("searchbox", { name: "Filter findings" }), "empty");
-      await t.wait(1800);
-      await t.caption("Where Sefer knows the answer, it offers a fix");
-      await t.ring(t.page.locator("main").getByRole("button", { name: "Fix" }).first(), 2200);
-      await t.click(t.page.locator("main").getByRole("button", { name: "Fix" }).first(), 1800);
-      await t.caption("It says what it will do; Apply does it");
-      await t.click(
-        t.page.locator("main").getByRole("button", { name: "Apply", exact: true }),
-        2600,
-      );
-      await t.caption("");
-    },
-  },
-  {
-    name: "findings-why",
-    title: "Comparing with the rest of the project",
-    async setup(page) {
-      await openEnglish(page);
-      await fromMenu(page, /Alerts/u);
-      await page.getByRole("searchbox", { name: "Filter findings" }).fill("jesus");
-      await page.getByRole("button", { name: "Why?" }).first().waitFor();
-    },
-    async run(t) {
-      await t.caption("Some marks compare this place with the whole project");
-      await t.ring(t.page.getByRole("listitem").filter({ hasText: "jesus" }).first(), 2600);
-      await t.caption("The magnifying glass shows where each spelling is used");
-      await t.click(t.page.getByRole("button", { name: /^Search the project for/u }).first(), 3600);
+      await t.caption("Filter turns each kind of finding on or off");
+      await t.click(t.page.getByRole("button", { name: /^Filter/u }).first(), 1400);
+      await t.click(t.page.getByRole("switch", { name: /^Empty paragraph/u }), 1600);
       await t.key("Escape");
       await t.wait(600);
+      await t.caption("Pick one to go to that place in your text");
+      await t.click(issue("Mark 1:9").locator("[data-issue-pick]"), 2400);
+      await t.caption("The menu compares it with the rest of the project");
+      await t.click(issue("Mark 1:9").locator("[data-issue-menu]"), 1200);
+      await t.click(t.page.getByTestId("issue-find-others"), 3600);
+      await t.key("Escape");
+      await t.wait(600);
+      await t.caption("It can also allow a word, or turn a check off");
+      await t.click(issue("Mark 1:9").locator("[data-issue-menu]"), 2600);
+      await t.key("Escape");
       await t.caption("");
     },
   },
@@ -853,6 +894,187 @@ export const clips: readonly Clip[] = [
     },
   },
   {
+    name: "team-save",
+    title: "Saving and recording a version",
+    server: "wacs",
+    async setup(page) {
+      await signIn(page, ACCOUNTS.alice);
+      await cloneByLink(page, TEAM_REPO);
+      await openEnglish(page);
+      await chapterOf(page, "Philemon", "1");
+    },
+    async run(t) {
+      await t.caption("Alice edits a verse; Sefer saves it on this device as she types");
+      await t.click(await t.after(EDITOR, "when I mention you in my prayers"), 300);
+      await t.page.keyboard.type(" every day", { delay: 90 });
+      await t.wait(600);
+      await t.ring(saveButton(t), 2400);
+      await t.caption("Review and publish shows what changed since her last version");
+      await menuItem(t, "Review and publish");
+      await t.wait(800);
+      await t.caption("She accepts each change she means to keep");
+      await t.click(t.page.getByRole("button", { name: "Accept" }).first(), 1400);
+      await t.caption("Save keeps them as a version, with a note for the team");
+      await t.click(t.page.getByRole("button", { name: "Save", exact: true }).first(), 1000);
+      const dialog = t.page.getByRole("dialog");
+      await t.type(dialog.getByRole("textbox"), "Philemon 1:4 wording");
+      await t.caption("And sends it to the shared project on WACS");
+      await t.click(dialog.getByRole("switch", { name: /Also send/u }), 1000);
+      await t.click(dialog.getByRole("button", { name: /^Save and send/u }), 300);
+      await dialog.getByText("Sent to the shared project").waitFor({ timeout: 60_000 });
+      await t.wait(2600);
+      await t.click(dialog.getByRole("button", { name: "Done" }), 1000);
+      await t.caption("");
+    },
+  },
+  {
+    name: "team-history",
+    title: "History",
+    server: "wacs",
+    async run(t) {
+      await t.caption("History lists every version, newest first");
+      await menuItem(t, "History");
+      await t.wait(600);
+      await t.caption("Choose one to see what changed in it, and who changed it");
+      await t.click(t.page.locator("[data-commit]").first(), 3000);
+      await t.caption("");
+    },
+  },
+  {
+    name: "team-teammate",
+    title: "A teammate's work",
+    server: "wacs",
+    async setup(page) {
+      await signIn(page, ACCOUNTS.bob);
+      await cloneByLink(page, TEAM_REPO);
+      await openEnglish(page);
+      await chapterOf(page, "Philemon", "1");
+    },
+    async run(t) {
+      await t.caption("Bob, on his own computer, downloaded the same project");
+      await t.ring(line(t, "every day").first(), 2400);
+      await t.caption("Alice's change is already there. He edits another verse");
+      await t.click(await t.after(EDITOR, "I have had much joy and comfort"), 300);
+      await t.page.keyboard.type(" in the Lord", { delay: 90 });
+      await t.wait(1200);
+      await t.caption("And reviews, saves and sends it the same way");
+      await menuItem(t, "Review and publish");
+      await t.click(t.page.getByRole("button", { name: "Accept" }).first(), 900);
+      await t.click(t.page.getByRole("button", { name: "Save", exact: true }).first(), 900);
+      const dialog = t.page.getByRole("dialog");
+      await t.type(dialog.getByRole("textbox"), "Philemon 1:7 wording");
+      await t.click(dialog.getByRole("switch", { name: /Also send/u }), 700);
+      await t.click(dialog.getByRole("button", { name: /^Save and send/u }), 300);
+      await dialog.getByText("Sent to the shared project").waitFor({ timeout: 60_000 });
+      await t.wait(1600);
+      await t.click(dialog.getByRole("button", { name: "Done" }), 800);
+      await t.caption("");
+    },
+  },
+  {
+    name: "team-receive",
+    title: "Receiving a teammate's work",
+    server: "wacs",
+    async lead(t) {
+      // Opening the project asks the shared project what has changed.
+      await t.page.goto(t.page.url().replace(/\/history.*$/u, "/book/PHM"));
+      await t.page.locator(EDITOR).waitFor();
+      await t.wait(1500);
+    },
+    async run(t) {
+      const chip = t.page.getByRole("button", { name: /^Online/u }).first();
+      await t.caption("Back on Alice's computer, the connection chip says there is an update");
+      await t.page
+        .getByRole("button", { name: /Updates to receive/u })
+        .first()
+        .waitFor({ timeout: 60_000 })
+        .catch(() => undefined);
+      await t.ring(chip, 1800);
+      await t.click(chip, 1600);
+      await t.caption("Nothing comes into her text until she reviews it");
+      await t.click(t.page.getByRole("button", { name: "Review update" }), 2600);
+      await t.click(t.page.getByRole("button", { name: "Accept" }).first(), 1400);
+      await t.caption("Save brings in what she accepted");
+      await t.click(t.page.getByRole("button", { name: "Save", exact: true }).first(), 1000);
+      const dialog = t.page.getByRole("dialog");
+      await t.click(dialog.getByRole("button", { name: /^Save/u }).last(), 2600);
+      const done = dialog.getByRole("button", { name: "Done" });
+      if (await done.isVisible()) await t.click(done, 800);
+      await t.caption("");
+    },
+  },
+  {
+    name: "team-own-copy",
+    title: "Offering changes from your own copy",
+    server: "wacs",
+    async lead(t) {
+      await t.page
+        .getByRole("button", { name: /Back to /u })
+        .first()
+        .click()
+        .catch(() => undefined);
+      await t.wait(600);
+    },
+    async run(t) {
+      await t.caption("Bob can also work in his own copy, and offer changes");
+      await menuItem(t, "Settings");
+      await t.click(t.page.getByRole("radio", { name: /In my own copy/u }), 2400);
+      await t.caption("He edits, then saves to his copy");
+      await t.click(
+        t.page
+          .getByRole("button", { name: /^Back to /u })
+          .or(t.page.getByRole("link", { name: /^Back to /u }))
+          .first(),
+        1000,
+      );
+      await t.page.locator(EDITOR).waitFor();
+      await t.click(await t.after(EDITOR, "a beloved brother"), 300);
+      await t.page.keyboard.type(" in the faith", { delay: 90 });
+      await t.wait(1000);
+      await menuItem(t, "Review and publish");
+      await t.click(t.page.getByRole("button", { name: "Accept" }).first(), 900);
+      await t.click(t.page.getByRole("button", { name: "Save", exact: true }).first(), 900);
+      const dialog = t.page.getByRole("dialog");
+      await t.type(dialog.getByRole("textbox"), "Philemon 1:16 wording");
+      const send = dialog.getByRole("switch", { name: /Also send/u });
+      if ((await send.getAttribute("aria-checked")) !== "true") await t.click(send, 600);
+      await t.click(dialog.getByRole("button", { name: /^Save and send/u }), 300);
+      await t.caption("When it is ready, he offers it to the shared project");
+      const offer = dialog.getByRole("button", { name: "Offer these changes" });
+      await offer.waitFor({ timeout: 60_000 });
+      await t.click(offer, 300);
+      await dialog.getByText("Offered to the shared project").waitFor({ timeout: 60_000 });
+      await t.wait(2400);
+      await t.click(dialog.getByRole("button", { name: "Done" }), 800);
+      await t.caption("");
+    },
+  },
+  {
+    name: "team-suggestion",
+    title: "Reviewing a suggestion",
+    server: "wacs",
+    async run(t) {
+      await t.caption("Alice, an editor, finds Bob's offer under Suggestions");
+      await menuItem(t, "History");
+      await t.click(
+        t.page
+          .getByRole("tab", { name: /^Suggestions/u })
+          .or(t.page.getByRole("link", { name: /^Suggestions/u }))
+          .or(t.page.getByRole("button", { name: /^Suggestions/u }))
+          .first(),
+        1400,
+      );
+      const check = t.page.getByRole("button", { name: "Check for suggestions" });
+      if (await check.isVisible()) await t.click(check, 1600);
+      await t.caption("Nothing changes until she accepts");
+      await t.click(t.page.getByRole("button", { name: "Review", exact: true }).first(), 2600);
+      await t.click(t.page.getByRole("button", { name: "Accept" }).first(), 1400);
+      await t.caption("Save brings it into the shared project");
+      await t.ring(t.page.getByRole("button", { name: "Save", exact: true }).first(), 2200);
+      await t.caption("");
+    },
+  },
+  {
     name: "settings-from-the-palette",
     title: "Settings from the command palette",
     setup: openSmall,
@@ -928,6 +1150,62 @@ export const videos: readonly Video[] = [
         continues: true,
         computer: "offline",
         clips: ["settings-from-the-palette"],
+      },
+    ],
+  },
+  {
+    name: "editing",
+    title: "Editing",
+    chapters: [
+      { title: "Changing the text", clips: ["edit-a-verse", "line-types", "add-a-footnote"] },
+      { title: "Verse numbers", clips: ["verse-numbers", "insert-a-verse"] },
+      { title: "Working in USFM", clips: ["usfm-mode"] },
+    ],
+  },
+  {
+    name: "search-and-sources",
+    title: "Search, source texts and notes",
+    server: "wacs",
+    chapters: [
+      { title: "Finding across books", clips: ["find-across-books", "find-and-replace"] },
+      { title: "Source texts", clips: ["source-text"] },
+      { title: "Translation Notes", continues: true, clips: ["translation-notes"] },
+    ],
+  },
+  {
+    name: "checking",
+    title: "Checking",
+    chapters: [
+      { title: "Spiritual terms", clips: ["key-terms"] },
+      { title: "Proofreading in the text", clips: ["proofreading-marks", "fine-here"] },
+      { title: "The Findings list", clips: ["findings-list"] },
+    ],
+  },
+  {
+    name: "saving-and-team",
+    title: "Saving and working with a team",
+    server: "wacs",
+    chapters: [
+      { title: "Saving your work", computer: "alice", clips: ["team-save"] },
+      { title: "History", continues: true, computer: "alice", clips: ["team-history"] },
+      { title: "A teammate", computer: "bob", clips: ["team-teammate"] },
+      {
+        title: "Your own copy",
+        continues: true,
+        computer: "bob",
+        clips: ["team-own-copy"],
+      },
+      {
+        title: "Receiving updates",
+        continues: true,
+        computer: "alice",
+        clips: ["team-receive"],
+      },
+      {
+        title: "Reviewing a suggestion",
+        continues: true,
+        computer: "alice",
+        clips: ["team-suggestion"],
       },
     ],
   },

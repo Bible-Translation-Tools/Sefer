@@ -59,16 +59,18 @@ const basic = (account: Account): Record<string, string> => ({
 });
 
 /**
- * Puts the project on the local WACS as the team's, once. A repository that
- * a video changed is set back: its history is replaced by the one commit.
+ * Puts the project on the local WACS as the team's, made new each run with
+ * its one commit, and removes the teammates' own copies of it.
  */
 export const ensureTeamProject = async (): Promise<void> => {
   const admin = ACCOUNTS.admin;
   const owner = "wa-local";
   const name = "en_ulb";
   const api = `${LOCAL_WACS.contentHost}/api/v1`;
-  const exists = await fetch(`${api}/repos/${TEAM_REPO}`, { headers: basic(admin) });
-  if (!exists.ok) {
+  // A fresh repository each run: a suggestion or a copy from the last run would show in this one.
+  for (const repo of [TEAM_REPO, "bob/en_ulb", "alice/en_ulb"])
+    await fetch(`${api}/repos/${repo}`, { method: "DELETE", headers: basic(admin) });
+  {
     const made = await fetch(`${api}/orgs/${owner}/repos`, {
       method: "POST",
       headers: { ...basic(admin), "Content-Type": "application/json" },
@@ -98,4 +100,40 @@ export const ensureTeamProject = async (): Promise<void> => {
   const host = new URL(LOCAL_WACS.contentHost);
   const url = `${host.protocol}//${admin.username}:${admin.password}@${host.host}/${TEAM_REPO}.git`;
   git("push", "-q", "--force", url, "master");
+};
+
+/** The gateway texts the source-text clips download, copied from WA's WACS once. */
+export const GATEWAY = { org: "WA-Catalog", ulb: "es-419_ulb", notes: "es-419_tn" } as const;
+
+/**
+ * Copies the Latin American Spanish ULB and Translation Notes from WA's WACS
+ * onto the local WACS, where the catalogue's download links point in a
+ * `dev:wacs` build, unless they are there already. They are a few megabytes.
+ */
+export const ensureGateways = async (): Promise<void> => {
+  const admin = ACCOUNTS.admin;
+  const api = `${LOCAL_WACS.contentHost}/api/v1`;
+  const json = { ...basic(admin), "Content-Type": "application/json" };
+  const org = await fetch(`${api}/orgs/${GATEWAY.org}`, { headers: basic(admin) });
+  if (!org.ok)
+    await fetch(`${api}/orgs`, {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ username: GATEWAY.org, visibility: "public" }),
+    });
+  for (const name of [GATEWAY.ulb, GATEWAY.notes]) {
+    const there = await fetch(`${api}/repos/${GATEWAY.org}/${name}`, { headers: basic(admin) });
+    if (there.ok) continue;
+    const copied = await fetch(`${api}/repos/migrate`, {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({
+        clone_addr: `https://content.bibletranslationtools.org/${GATEWAY.org}/${name}`,
+        repo_owner: GATEWAY.org,
+        repo_name: name,
+        service: "git",
+      }),
+    });
+    if (!copied.ok) throw new Error(`could not copy ${name}: ${String(copied.status)}`);
+  }
 };
