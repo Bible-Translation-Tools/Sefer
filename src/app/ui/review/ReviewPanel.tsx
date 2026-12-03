@@ -35,6 +35,7 @@ import { ReviewBody } from "./panel/ReviewBody";
 import { ReviewHeader, type ReviewReason } from "./panel/ReviewHeader";
 import { SaveDialog } from "./panel/SaveDialog";
 import type { PanelModel } from "./panelModel";
+import { BeforeSuggestion } from "./SuggestionLine";
 
 interface PanelBase {
   readonly shell: Shell;
@@ -292,11 +293,7 @@ export function ReviewPanel() {
         when={shell.project()}
         fallback={<EmptyState icon={<Scale size={22} />} title={m.common_open_a_project_first()} />}
       >
-        <Show when={route.before() !== undefined}>
-          <p class="text-smallest text-on-surface-secondary" data-review-before-suggestion>
-            {m.review_before_the_suggestion()}
-          </p>
-        </Show>
+        <Show when={route.before()}>{(number) => <BeforeSuggestion number={number()} />}</Show>
         <Show
           when={inline()}
           fallback={

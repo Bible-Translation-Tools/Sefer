@@ -188,7 +188,8 @@ own.
   it answers `current`, `received`, `review` (a refusal over this device's own work: `diverged`,
   `unrecorded`, `review`, `moved`) or `unreachable` (offline, or the fetch failed: the suggestion
   opens as before). `review` opens `/review?against=shared&before=<n>`, which says above either
-  layout that it is the step before the suggestion; once its Save has brought the latest version
+  layout, in a tinted notice naming the suggestion's author (`BeforeSuggestion`), that it is the
+  step before the suggestion; once its Save has brought the latest version
   in, Done goes on to `?pull=<n>`. The route remounts the review for each `pull` and `before`, so
   the second step starts with fresh sides and no decisions.
 - **Two commits, each meaning one thing.** Save records the editor's unpublished work as its own

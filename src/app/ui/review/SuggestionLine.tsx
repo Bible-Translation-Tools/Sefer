@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/solid-router";
+import Info from "lucide-solid/icons/info";
 import { Show, createEffect, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -172,5 +173,39 @@ export function SuggestionDecline(props: { readonly number: number }) {
         </Show>
       )}
     </Show>
+  );
+}
+
+/**
+ * The incoming review that comes before a suggestion (`?before=<n>`): says why it is here and
+ * where Save goes next, naming the suggestion's author once it is read.
+ */
+export function BeforeSuggestion(props: { readonly number: number }) {
+  const shell = useShell();
+  const [author, setAuthor] = createSignal<string | undefined>(undefined, {
+    name: "reviewBeforeAuthor",
+  });
+  createEffect(
+    () => ({ project: shell.project(), number: props.number }),
+    ({ project, number }) => {
+      if (project === undefined) return;
+      void suggestionDetails(shell.services, project, number).then((held) =>
+        setAuthor(held?.suggestion.author),
+      );
+    },
+  );
+  return (
+    <div
+      class="flex items-start gap-3 rounded-xl border border-brand bg-brand-light px-4 py-3 text-small text-on-surface-primary"
+      role="note"
+      data-review-before-suggestion
+    >
+      <Info size={20} aria-hidden="true" class="mt-0.5 shrink-0 text-brand" />
+      <p>
+        {author() === undefined
+          ? m.review_before_the_suggested_changes()
+          : m.review_before_author_suggested({ author: author() ?? "" })}
+      </p>
+    </div>
   );
 }
