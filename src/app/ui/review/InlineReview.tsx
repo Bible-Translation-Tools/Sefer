@@ -7,7 +7,7 @@ import { Show, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { m } from "#app/paraglide/messages";
 import type { DecisionUnit, MergeSide } from "#core/galley";
 
-import { shellKeys } from "../../settings";
+import { REVIEW_CARDS_WIDTH, shellKeys } from "../../settings";
 import { changed } from "../diff";
 import {
   Button,
@@ -116,6 +116,8 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
     shellKeys(panel.shell.services.settings).reviewFold,
     "inlineFold",
   );
+  // Plain value: Resizable.Panel reads its sizes once, at registration; the split owns the width after.
+  const cardsWidth = untrack(() => panel.shell.reviewCardsWidth());
   /** Decided cards leave the list while this is on. */
   const [hideDecided, setHideDecided] = createSignal(false, { name: "inlineHideDecided" });
   const listed = (): readonly Item[] => (hideDecided() ? pending() : items());
@@ -293,7 +295,13 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
       >
         {/* The text keeps its own measure, centred in what the split gives it; the cards take the rest. */}
         <div class="flex min-h-0 flex-1 bg-surface-canvas" data-inline-review>
-          <Resizable.Root class="min-h-0 flex-1">
+          <Resizable.Root
+            class="min-h-0 flex-1"
+            onSizesChange={(sizes) => {
+              const cards = sizes[1];
+              if (cards !== undefined) panel.shell.setReviewCardsWidth(cards);
+            }}
+          >
             <Resizable.Panel class="flex min-h-0 justify-center pe-2">
               <InlineText
                 panel={panel}
@@ -346,9 +354,9 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
             </Resizable.Panel>
             <Resizable.Handle label={m.review_resize_columns()} />
             <Resizable.Panel
-              initialSize={0.3}
-              minSize={0.18}
-              maxSize={0.5}
+              initialSize={cardsWidth}
+              minSize={REVIEW_CARDS_WIDTH.min}
+              maxSize={REVIEW_CARDS_WIDTH.max}
               minPixels={() => 280}
               class="flex min-h-0 flex-col"
             >

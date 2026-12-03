@@ -166,6 +166,9 @@ export interface Shell {
   /** The projects page: the loaded projects' share of the row, beside the WACS table. */
   readonly projectsWidth: Accessor<number>;
   readonly setProjectsWidth: (fraction: number) => void;
+  /** Review's change cards' share of the row; see `reviewCardsWidth` in settings. */
+  readonly reviewCardsWidth: Accessor<number>;
+  readonly setReviewCardsWidth: (fraction: number) => void;
   /** Refine's language panels split in two, or joined; see `referenceSplit` in settings. */
   readonly referenceSplit: Accessor<boolean>;
   readonly setReferenceSplit: (split: boolean) => void;
@@ -456,6 +459,8 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setReferenceWidth: layout.setReferenceWidth,
     projectsWidth: layout.projectsWidth,
     setProjectsWidth: layout.setProjectsWidth,
+    reviewCardsWidth: layout.reviewCardsWidth,
+    setReviewCardsWidth: layout.setReviewCardsWidth,
   };
 
   const bridge: ShellBridge = {
