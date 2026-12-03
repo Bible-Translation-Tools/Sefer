@@ -111,7 +111,8 @@ export interface Book {
   history(): History | null;
 }
 
-const ID_MARKER = /^\\id[ \t]+(\S+)/;
+/** Blank lines (and a stray byte-order mark) above `\id` do not hide it. */
+const ID_MARKER = /^[\s\uFEFF]*\\id[ \t]+(\S+)/;
 
 const fileStem = (path: string): string => {
   const name = path.slice(path.lastIndexOf("/") + 1);
