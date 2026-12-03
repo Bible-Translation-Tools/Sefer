@@ -82,10 +82,13 @@ export const createLocation = (project: Accessor<Project | undefined>): Location
     holds: (book) => held().has(book.toUpperCase()),
     label: (address, heading) => {
       const name = bookName(address.book, metadataOf(project()), heading);
-      // The engine names only a three-letter book and throws on anything else (a
-      // file Review compares that is not a canonical book): that one gets its name.
-      if (!/^[A-Z0-9]{3}$/i.test(address.book)) return name;
-      return showReference(address, name, m.common_intro());
+      // The engine throws on a book it cannot name ("a book is a three-letter
+      // code"); one odd book must not take a whole screen down, so it gets its name.
+      try {
+        return showReference(address, name, m.common_intro());
+      } catch {
+        return name;
+      }
     },
     addressAt: (book, offset, measured, analysis) => {
       if (analysis === undefined || !stampMatches(measured, analysis)) return undefined;
