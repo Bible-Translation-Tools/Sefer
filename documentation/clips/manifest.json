@@ -15,14 +15,12 @@
             {
               "name": "first-look",
               "title": "Sefer the first time",
-              "tryAt": "/projects",
               "start": 0,
               "end": 11.471
             },
             {
               "name": "interface-language",
               "title": "Interface language",
-              "tryAt": "/projects",
               "start": 11.471,
               "end": 30.548
             }
@@ -55,7 +53,6 @@
             {
               "name": "import-a-zip",
               "title": "Importing a project from a zip",
-              "tryAt": "/projects",
               "start": 65.964,
               "end": 83.25
             }
@@ -69,7 +66,6 @@
             {
               "name": "move-around",
               "title": "Moving around a project",
-              "tryAt": "/project/en-ulb-seeded/book/MRK",
               "start": 83.25,
               "end": 112.146
             }
@@ -83,7 +79,6 @@
             {
               "name": "settings-from-the-palette",
               "title": "Settings from the command palette",
-              "tryAt": "/project/small-nt",
               "start": 112.146,
               "end": 147.009
             }

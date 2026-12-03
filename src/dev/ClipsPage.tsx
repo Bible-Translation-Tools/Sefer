@@ -1,8 +1,7 @@
 import { getRouteApi, useNavigate } from "@tanstack/solid-router";
-import ExternalLink from "lucide-solid/icons/external-link";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 
-import { ButtonLink, cx } from "#app/ui/primitives";
+import { Kbd, cx, useShortcut } from "#app/ui/primitives";
 
 import manifest from "../../documentation/clips/manifest.json";
 
@@ -12,9 +11,8 @@ import manifest from "../../documentation/clips/manifest.json";
  * them, a clip per task. Design builds only: the videos are pulled in here and
  * nowhere else, so production carries none of them.
  *
- * The chapter list beside the video jumps to a chapter or a clip, and "Try it"
- * opens where a clip starts over the in-memory fixture in a new tab, so the
- * video keeps its place and every try starts from the same text.
+ * The chapter list beside the video jumps to a chapter or a clip. Space plays
+ * and pauses, and the arrow keys jump five seconds, repeating while held.
  */
 
 const Route = getRouteApi("/tutorial");
@@ -29,7 +27,6 @@ interface Span {
 interface Clip extends Span {
   readonly name: string;
   readonly title: string;
-  readonly tryAt?: string;
 }
 
 interface Chapter extends Span {
@@ -66,6 +63,8 @@ const clock = (seconds: number): string => {
   return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
 };
 
+const JUMP_SECONDS = 5;
+
 const within = (span: Span, at: number): boolean => span.start <= at && at < span.end;
 
 export function ClipsPage() {
@@ -84,6 +83,24 @@ export function ClipsPage() {
     element.currentTime = to;
     void element.play();
   };
+
+  const nudge = (by: number): void => {
+    if (element === undefined) return;
+    element.currentTime = Math.min(Math.max(element.currentTime + by, 0), element.duration || 0);
+  };
+
+  const toggle = (): void => {
+    if (element === undefined) return;
+    if (element.paused) void element.play();
+    else element.pause();
+  };
+
+  useShortcut("space", toggle, { description: "Play or pause" });
+  useShortcut("left", () => nudge(-JUMP_SECONDS), { repeat: true, description: "Back 5 seconds" });
+  useShortcut("right", () => nudge(JUMP_SECONDS), {
+    repeat: true,
+    description: "Forward 5 seconds",
+  });
 
   const choose = (name: string): void => {
     void navigate({ to: "/tutorial", search: { clip: name }, replace: true });
@@ -145,6 +162,15 @@ export function ClipsPage() {
             />
           )}
         </Show>
+        <p class="flex shrink-0 items-center gap-4 text-smallest text-on-surface-tertiary">
+          <span class="flex items-center gap-1.5">
+            <Kbd>Space</Kbd> play or pause
+          </span>
+          <span class="flex items-center gap-1.5">
+            <Kbd>←</Kbd>
+            <Kbd>→</Kbd> 5 seconds back or forward, held to keep going
+          </span>
+        </p>
       </div>
       <nav aria-label="Chapters" class="w-80 shrink-0 overflow-y-auto">
         <ol class="flex flex-col gap-3">
@@ -171,7 +197,7 @@ export function ClipsPage() {
                     {(clip) => (
                       <li
                         class={cx(
-                          "flex items-center justify-between gap-2 rounded-md px-2 py-1",
+                          "rounded-md px-2 py-1",
                           within(clip, now()) && "bg-surface-primary",
                         )}
                       >
@@ -186,19 +212,6 @@ export function ClipsPage() {
                           </span>
                           {clip.title}
                         </button>
-                        <Show when={clip.tryAt}>
-                          {(path) => (
-                            <ButtonLink
-                              size="sm"
-                              href={`${path()}?fixture=1`}
-                              target="_blank"
-                              rel="noopener"
-                              icon={<ExternalLink />}
-                            >
-                              Try it
-                            </ButtonLink>
-                          )}
-                        </Show>
                       </li>
                     )}
                   </For>

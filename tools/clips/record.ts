@@ -62,7 +62,6 @@ interface Span {
 interface KeptClip extends Span {
   readonly name: string;
   readonly title: string;
-  readonly tryAt?: string;
 }
 
 interface KeptChapter extends Span {
@@ -393,7 +392,6 @@ const main = async (): Promise<void> => {
             return {
               name: clip.name,
               title: meta?.title ?? clip.name,
-              ...(meta?.tryAt === undefined ? {} : { tryAt: meta.tryAt }),
               // The first clip takes in its chapter's card.
               start: round(j === 0 ? startAt : place(clip.at)),
               end: round(following === undefined ? endAt : place(following.at)),

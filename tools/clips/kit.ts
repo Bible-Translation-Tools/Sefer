@@ -25,12 +25,6 @@ export interface Clip {
   /** The chapter's title in the stitched video. */
   readonly title: string;
   /**
-   * Where a person can try it themselves: an app path, which the in-app
-   * clips page (`/tutorial`, design builds only) opens with `?fixture=1`.
-   * None for the WACS clips, which need the local WACS.
-   */
-  readonly tryAt?: string;
-  /**
    * Gets from the common start (the fixture's projects page) to where the
    * clip begins, behind its chapter's card, so it is not in the video. Run
    * only when the clip opens a chapter that starts afresh.
