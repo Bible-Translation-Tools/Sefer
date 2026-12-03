@@ -150,11 +150,31 @@ own.
   side-by-side's notices stay out of the inline layout on purpose (the plan item, "The surface").
   The suggestion's side explains itself as its author's copy, as they last sent it, not as the
   shared project.
-- **Only what it offers is shown.** A passage only the editor changed since the two last agreed
-  (`originOf` is `here`) is this device's own work, which the preset keeps, not part of the
-  suggestion: the reader leaves it out (`ReviewBook.hidden`) and one line counts it — "Your editor
-  also has N change(s) that are not in this suggestion" — with **Show them**. The editor stays one
-  side because a decision is written into it as it is made; what changes is what is drawn.
+- **Every difference is shown, labelled by where it came from** (ruled 2026-12-02; replaces
+  hiding the editor's own changes behind "Show them"). The comparison stays three-way, but the
+  editor sees all of it, because what an editor is after is the latest reading against the
+  suggestion's reading, and a hidden passage is one Save would record without anyone looking:
+  - _The suggestion's change_ (`originOf` is `there`): a card naming its author, preset to theirs.
+  - _Changed in both places_: a card with no preset; Save waits for it.
+  - _Your work, not published yet_ (differs from the last recorded version): a card, "Yours, not
+    published yet", preset to yours. Its review here is its Publish review.
+  - _Published after this suggestion was made_ (between the merge base and the last recorded
+    version): quiet, not a decision, with a tooltip saying the suggestion's author never saw it.
+    Without this label a suggestion made against an older version would read as its author
+    undoing everything published since, and Accept all would do exactly that. Who published it is
+    not named yet (the commit-authors follow-up).
+- **From the latest version, in stages.** Opening a suggestion first checks the shared project, so
+  the review starts from the latest version and a device that was behind does not show newer
+  published text as differences. Behind with nothing unpublished: a silent fast-forward, since the
+  editor has no text of their own to protect, the published text was reviewed by whoever published
+  it, and anything of it the suggestion contradicts surfaces as a card. Behind with unpublished
+  work: the incoming review comes first, labelled as the step before the suggestion (receive
+  already refuses to write over unpublished edits to a file it changes). Asking the suggestion's
+  author to update their copy first is not required; the quiet label gives the same safety
+  without sending anyone back, which suits people who do not use git.
+- **Two commits, each meaning one thing.** Save records the editor's unpublished work as its own
+  version first, then the merge with the suggestion's head as a parent, then sends. Git will not
+  merge over uncommitted changes either.
 - **Nothing to show is not "No differences".** When the editor already reads everything the
   suggestion offers — its author reviewing their own, or a reviewer who took it already — the
   screen says so, and that Save brings it into the shared project and closes it. The inline layout
