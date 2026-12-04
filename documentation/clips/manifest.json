@@ -409,130 +409,130 @@
     {
       "name": "search-and-sources",
       "title": "Search, source texts and notes",
-      "commit": "8a9ac981b963c5c2b26683a80123540d1118b8d7-dirty",
-      "recorded": "2026-12-03T23:12:41.122Z",
-      "length": 86.571,
+      "commit": "9c950f868e74ab67bd59fb7793e6dbb4196e3a78-dirty",
+      "recorded": "2026-12-04T00:12:28.296Z",
+      "length": 86.189,
       "chapters": [
         {
           "title": "Finding across books",
           "start": 0,
-          "end": 39.974,
+          "end": 40.006,
           "clips": [
             {
               "name": "find-across-books",
               "title": "Finding a word across books",
               "start": 0,
-              "end": 21.681
+              "end": 21.673
             },
             {
               "name": "find-and-replace",
               "title": "Replacing one match at a time",
-              "start": 21.681,
-              "end": 39.974
+              "start": 21.673,
+              "end": 40.006
             }
           ]
         },
         {
           "title": "Source texts",
-          "start": 39.974,
-          "end": 65.395,
+          "start": 40.006,
+          "end": 65.448,
           "clips": [
             {
               "name": "source-text",
               "title": "A source text beside yours",
-              "start": 39.974,
-              "end": 65.395
+              "start": 40.006,
+              "end": 65.448
             }
           ]
         },
         {
           "title": "Translation Notes",
-          "start": 65.395,
-          "end": 86.571,
+          "start": 65.448,
+          "end": 86.189,
           "clips": [
             {
               "name": "translation-notes",
               "title": "Translation Notes",
-              "start": 65.395,
-              "end": 86.571
+              "start": 65.448,
+              "end": 86.189
             }
           ]
         }
       ],
       "captions": [
         {
-          "start": 3.312,
-          "end": 10.707,
+          "start": 3.315,
+          "end": 10.733,
           "text": "Find in project searches every book at once"
         },
         {
-          "start": 10.707,
-          "end": 14.296,
+          "start": 10.733,
+          "end": 14.309,
           "text": "Each result is a verse card, grouped by book"
         },
         {
-          "start": 14.296,
-          "end": 17.442,
+          "start": 14.309,
+          "end": 17.427,
           "text": "Show more of the text around a result"
         },
         {
-          "start": 17.442,
-          "end": 20.975,
+          "start": 17.427,
+          "end": 20.97,
           "text": "Click the reference to open that verse in the book"
         },
         {
-          "start": 21.682,
-          "end": 31.275,
+          "start": 21.674,
+          "end": 31.309,
           "text": "Type a word to find, and what should replace it"
         },
         {
-          "start": 31.275,
-          "end": 33.349,
+          "start": 31.309,
+          "end": 33.378,
           "text": "Each click of Replace changes one match, no more"
         },
         {
-          "start": 33.349,
-          "end": 39.114,
+          "start": 33.378,
+          "end": 39.147,
           "text": "Changed your mind? Undo on the message puts it back"
         },
         {
-          "start": 43.283,
-          "end": 45.806,
+          "start": 43.317,
+          "end": 45.825,
           "text": "Show resources opens a column beside your text"
         },
         {
-          "start": 45.806,
-          "end": 51.401,
+          "start": 45.825,
+          "end": 51.398,
           "text": "Choose a language to download its ULB"
         },
         {
-          "start": 51.401,
-          "end": 57.77,
+          "start": 51.398,
+          "end": 57.815,
           "text": "It downloads once, and stays on this device"
         },
         {
-          "start": 57.77,
-          "end": 61.354,
+          "start": 57.815,
+          "end": 61.405,
           "text": "Now the source reads beside your translation"
         },
         {
-          "start": 61.354,
-          "end": 64.536,
+          "start": 61.405,
+          "end": 64.589,
           "text": "Click in a verse, and the source follows it"
         },
         {
-          "start": 68.3,
-          "end": 71.835,
+          "start": 68.356,
+          "end": 71.9,
           "text": "Translation Notes come from the same list"
         },
         {
-          "start": 71.835,
-          "end": 79.12,
+          "start": 71.9,
+          "end": 78.735,
           "text": "A bar shows the download running"
         },
         {
-          "start": 79.12,
-          "end": 85.869,
+          "start": 78.735,
+          "end": 85.486,
           "text": "The notes follow the verse your cursor is in"
         }
       ]
@@ -676,183 +676,183 @@
     {
       "name": "saving-and-team",
       "title": "Saving and working with a team",
-      "commit": "8a9ac981b963c5c2b26683a80123540d1118b8d7-dirty",
-      "recorded": "2026-12-03T23:45:44.582Z",
-      "length": 187.601,
+      "commit": "9c950f868e74ab67bd59fb7793e6dbb4196e3a78-dirty",
+      "recorded": "2026-12-04T00:09:42.777Z",
+      "length": 186.921,
       "chapters": [
         {
           "title": "Saving your work",
           "start": 0,
-          "end": 30.878,
+          "end": 30.886,
           "clips": [
             {
               "name": "team-save",
               "title": "Saving and recording a version",
               "start": 0,
-              "end": 30.878
+              "end": 30.886
             }
           ]
         },
         {
           "title": "History",
-          "start": 30.878,
-          "end": 45.727,
+          "start": 30.886,
+          "end": 45.624,
           "clips": [
             {
               "name": "team-history",
               "title": "History",
-              "start": 30.878,
-              "end": 45.727
+              "start": 30.886,
+              "end": 45.624
             }
           ]
         },
         {
           "title": "A teammate",
-          "start": 45.727,
-          "end": 73.827,
+          "start": 45.624,
+          "end": 73.771,
           "clips": [
             {
               "name": "team-teammate",
               "title": "A teammate's work",
-              "start": 45.727,
-              "end": 73.827
+              "start": 45.624,
+              "end": 73.771
             }
           ]
         },
         {
           "title": "Your own copy",
-          "start": 73.827,
-          "end": 140.466,
+          "start": 73.771,
+          "end": 140.038,
           "clips": [
             {
               "name": "team-own-copy",
               "title": "Offering changes from your own copy",
-              "start": 73.827,
-              "end": 140.466
+              "start": 73.771,
+              "end": 140.038
             }
           ]
         },
         {
           "title": "Receiving updates",
-          "start": 140.466,
-          "end": 165.591,
+          "start": 140.038,
+          "end": 164.914,
           "clips": [
             {
               "name": "team-receive",
               "title": "Receiving a teammate's work",
-              "start": 140.466,
-              "end": 165.591
+              "start": 140.038,
+              "end": 164.914
             }
           ]
         },
         {
           "title": "Reviewing a suggestion",
-          "start": 165.591,
-          "end": 187.601,
+          "start": 164.914,
+          "end": 186.921,
           "clips": [
             {
               "name": "team-suggestion",
               "title": "Reviewing a suggestion",
-              "start": 165.591,
-              "end": 187.601
+              "start": 164.914,
+              "end": 186.921
             }
           ]
         }
       ],
       "captions": [
         {
-          "start": 3.309,
-          "end": 10.182,
+          "start": 3.315,
+          "end": 10.199,
           "text": "Alice edits a verse; Sefer saves it on this device as she types"
         },
         {
-          "start": 10.182,
-          "end": 15.506,
+          "start": 10.199,
+          "end": 15.525,
           "text": "Review and publish shows what changed since her last version"
         },
         {
-          "start": 15.506,
-          "end": 17.782,
+          "start": 15.525,
+          "end": 17.819,
           "text": "She accepts each change she means to keep"
         },
         {
-          "start": 17.782,
-          "end": 22.215,
+          "start": 17.819,
+          "end": 22.262,
           "text": "Save keeps them as a version, with a note for the team"
         },
         {
-          "start": 22.215,
-          "end": 30.016,
+          "start": 22.262,
+          "end": 30.021,
           "text": "And sends it to the shared project on WACS"
         },
         {
-          "start": 33.786,
-          "end": 38.855,
+          "start": 33.799,
+          "end": 38.875,
           "text": "History lists every version, newest first"
         },
         {
-          "start": 38.855,
-          "end": 42.727,
+          "start": 38.875,
+          "end": 42.749,
           "text": "Choose one to see what changed in it, and who changed it"
         },
         {
-          "start": 49.037,
-          "end": 52.615,
+          "start": 48.939,
+          "end": 52.533,
           "text": "Bob, on his own computer, downloaded the same project"
         },
         {
-          "start": 52.616,
-          "end": 56.056,
+          "start": 52.533,
+          "end": 56.001,
           "text": "Alice's change is already there. He edits another verse"
         },
         {
-          "start": 56.057,
-          "end": 72.968,
+          "start": 56.001,
+          "end": 72.906,
           "text": "And reviews, saves and sends it the same way"
         },
         {
-          "start": 107.347,
-          "end": 115.129,
+          "start": 107.294,
+          "end": 115.081,
           "text": "Bob can also work in his own copy, and offer changes"
         },
         {
-          "start": 115.129,
-          "end": 133.724,
+          "start": 115.081,
+          "end": 133.745,
           "text": "He edits, then saves to his copy"
         },
         {
-          "start": 133.724,
-          "end": 139.764,
+          "start": 133.745,
+          "end": 139.334,
           "text": "When it is ready, he offers it to the shared project"
         },
         {
-          "start": 146.246,
-          "end": 151.749,
+          "start": 145.642,
+          "end": 151.157,
           "text": "Back on Alice's computer, the connection chip says there is an update"
         },
         {
-          "start": 151.749,
-          "end": 157.656,
+          "start": 151.157,
+          "end": 156.946,
           "text": "Nothing comes into her text until she reviews it"
         },
         {
-          "start": 157.656,
-          "end": 164.733,
+          "start": 156.946,
+          "end": 164.054,
           "text": "Save brings in what she accepted"
         },
         {
-          "start": 168.503,
-          "end": 177.725,
+          "start": 167.826,
+          "end": 177.044,
           "text": "Alice, an editor, finds Bob's offer under Suggestions"
         },
         {
-          "start": 177.725,
-          "end": 183.484,
+          "start": 177.044,
+          "end": 182.827,
           "text": "Nothing changes until she accepts"
         },
         {
-          "start": 183.484,
-          "end": 186.899,
+          "start": 182.827,
+          "end": 186.217,
           "text": "Save brings it into the shared project"
         }
       ]

@@ -393,7 +393,11 @@ export function ReferenceColumn() {
         })
         .catch((cause: unknown) => {
           operation.end(remoteVerdict(remoteReasonOf(cause)));
-          shell.report(m.workspace_could_not_add_name_reason({ name, reason: describe(cause) }));
+          // A toast, as a help download says it (`kinds/download.ts`): `shell.report` only logs.
+          toasts.error({
+            title: m.download_could_not_download_title({ title: `${name} ${text.title}`.trim() }),
+            message: describe(cause),
+          });
           return false;
         })
         .finally(() => {
