@@ -216,9 +216,11 @@ export const createLifecycle = ({
     // One open at a time: another root waits for the one in flight, so its close finds what that one set.
     const run = (): Promise<void> =>
       openProjectOnce(root).catch((cause: unknown) => {
-        // A defect, not a refusal: without this the phase would say "opening" for good.
-        toasts.error({
-          title: m.shell_could_not_open_root_reason({ root, reason: String(cause) }),
+        // A defect, not a refusal: without this the phase would say "opening" for good. Logged,
+        // not toasted: an open interrupted by a newer one or by a hot reload lands here too, and
+        // the project opens all the same.
+        services.composition.observability.note("project.open", "failed", String(cause), {
+          "project.root": root,
         });
         send({ kind: "refused", root, reason: "Refused" });
       });
