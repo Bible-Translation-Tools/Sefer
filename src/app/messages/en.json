@@ -1876,6 +1876,7 @@
   "find_box_previous": "Previous",
   "find_box_next": "Next",
   "find_box_close": "Close",
+  "find_box_advanced_search": "Advanced search",
   "find_box_replace_refused": "This match runs across markup, so it can't be replaced here. Edit it by hand.",
   "reference_installed": "Installed on device",
   "reference_available": "Available to download",

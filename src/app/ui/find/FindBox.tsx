@@ -1,6 +1,11 @@
 import { useNavigate } from "@tanstack/solid-router";
 import type { BookEditorMount, EditorBook } from "@wycliffeassociates/sefer-editor";
-import type { BookId } from "@wycliffeassociates/sefer-text/book";
+import { identifyBook, type BookId } from "@wycliffeassociates/sefer-text/book";
+import {
+  chaptersAddress,
+  versesAddress,
+  type Address,
+} from "@wycliffeassociates/sefer-text/location/address";
 import { Result } from "effect";
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import ChevronUp from "lucide-solid/icons/chevron-up";
@@ -10,10 +15,12 @@ import { Show, createEffect, createMemo, createSignal, onCleanup, untrack } from
 
 import { m } from "#app/paraglide/messages";
 import { useShell } from "#app/ProjectContext";
-import { createFreshReadings, createReadings, type Readings } from "#core/search/reading";
+import { createReadings, type Readings } from "#core/search/reading";
 import * as Search from "#core/search/search";
 
 import { Button, IconButton, Input } from "../primitives";
+import { bookName } from "../workspace/books";
+import { metadataOf } from "../workspace/project";
 import { findBox } from "./findState";
 import { replaceMatch } from "./replace";
 
@@ -87,37 +94,63 @@ const verseIndex = (text: string): ((offset: number) => number) => {
   };
 };
 
-const escape = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Matches in a source text: its words only, or its markup when the query asks for USFM. */
-const matchesInText = (
-  text: string,
-  query: string,
-  usfm: boolean,
-  readings: Readings,
-  id: BookId,
-): readonly { from: number; to: number }[] => {
-  const pattern = new RegExp(escape(query), "giu");
-  const reading = usfm ? undefined : readings.of({ id, text });
-  const haystack = reading?.text ?? text;
-  const found: { from: number; to: number }[] = [];
-  for (const match of haystack.matchAll(pattern)) {
-    const from = match.index;
-    const to = from + match[0].length;
-    if (reading === undefined) {
-      found.push({ from, to });
+/** Where verse `key` (chapter × 1000 + verse) starts in `text`; its chapter's start when the verse is missing. */
+const verseStart = (text: string, key: number): number => {
+  const want = Math.floor(key / 1000);
+  let chapter = 0;
+  let chapterAt: number | undefined;
+  for (const found of text.matchAll(/\\([cv])\s+(\d+)/g)) {
+    const number = Number(found[2]);
+    if (found[1] === "c") {
+      chapter = number;
+      if (chapter === want) chapterAt = found.index;
+      else if (chapterAt !== undefined) break;
+      if (key === chapter * 1000) return found.index;
       continue;
     }
-    const first = reading.pieces(from, to)[0];
-    if (first !== undefined) found.push(first);
+    if (chapter * 1000 + number === key) return found.index;
   }
-  return found;
+  return chapterAt ?? 0;
 };
+
+/** The markup itself, for a query that asks for USFM: no masking, offsets as they are. */
+const RAW: Readings = {
+  of: ({ id, text, stamp }) => ({
+    bookId: id,
+    stamp,
+    text,
+    toSource: (at) => at,
+    pieces: (from, to) => [{ from, to }],
+  }),
+  forget: () => undefined,
+  size: () => 0,
+};
+
+const queryOf = (text: string): Search.Query => ({
+  text,
+  caseSensitive: false,
+  ignoreAccents: true,
+});
+
+/** A book name that shrinks to an ellipsis beside a chapter and verse that never do. */
+function ButtonPlace(props: { readonly name: string; readonly place: string }) {
+  return (
+    <span class="flex min-w-0 items-baseline gap-1">
+      <Show when={props.name !== ""}>
+        <span class="min-w-0 truncate">{props.name}</span>
+      </Show>
+      <span class="shrink-0 tabular-nums">{props.place}</span>
+    </span>
+  );
+}
 
 /**
  * Find, the Google Docs way: a small box floating over the editor, every
  * match in the project highlighted where it stands, the current one darker.
  * Project-wide whatever the chapter view, starting from the reader's place.
+ * With a source text open beside the book, its matches are searched project-wide
+ * too (every book of it the project has, as /find reads them) and interleaved in
+ * reading order, so the count does not change from book to book.
  * Replace is one match at a time, never all (the product owner's rule).
  */
 export function FindBox(props: {
@@ -145,7 +178,7 @@ export function FindBox(props: {
       const project = shell.project();
       const text = findBox.text();
       if (project === undefined || !Search.longEnough(text)) return [];
-      const query: Search.Query = { text, caseSensitive: false, ignoreAccents: true };
+      const query = queryOf(text);
       const found = asksForUsfm(text)
         ? Search.find(project.books, query)
         : Search.findInReading(readings, project.books, query);
@@ -163,18 +196,51 @@ export function FindBox(props: {
     { name: "findBoxSource" },
   );
 
+  /** Where each library resource lives: a bound reference's books are the files under it. */
+  const [roots, setRoots] = createSignal<ReadonlyMap<string, string>>(new Map(), {
+    name: "findBoxRoots",
+  });
+  void shell.services
+    .run(shell.services.library.resources())
+    .then((list) => setRoots(new Map(list.map((one) => [one.id, one.root]))));
+
+  /** The open source text's books that the project has too, as the project bound them (/find's texts). */
+  const referenceBooks = createMemo(
+    (): ReadonlyMap<BookId, Search.BoundReference> => {
+      const root = roots().get(source()?.resourceId ?? "");
+      const turns = order();
+      const out = new Map<BookId, Search.BoundReference>();
+      if (root === undefined) return out;
+      const prefix = root.endsWith("/") ? root : `${root}/`;
+      const analysis = shell.services.projectAnalysis;
+      for (const id of analysis.references()) {
+        if (!id.startsWith(prefix)) continue;
+        const text = analysis.referenceText(id);
+        if (text === undefined) continue;
+        const book = identifyBook(text, id);
+        if (turns.has(book) && !out.has(book)) out.set(book, { id, text });
+      }
+      return out;
+    },
+    { name: "findBoxReferenceBooks" },
+  );
+
   const sourceHits = createMemo(
-    () => {
-      const held = source();
+    (): readonly { bookId: BookId; from: number; to: number }[] => {
       const text = findBox.text();
-      if (held === undefined || !Search.longEnough(text)) return [];
-      return matchesInText(
-        held.text,
-        text,
-        asksForUsfm(text),
-        createFreshReadings(shell.services.galley),
-        bookId,
+      const books = referenceBooks();
+      if (books.size === 0 || !Search.longEnough(text)) return [];
+      const bookOf = new Map([...books].map(([book, reference]) => [reference.id, book]));
+      const found = Search.findInReferences(
+        asksForUsfm(text) ? RAW : readings,
+        [...books.values()],
+        queryOf(text),
       );
+      if (Result.isFailure(found)) return [];
+      return found.success.flatMap((hit) => {
+        const book = bookOf.get(hit.source);
+        return book === undefined ? [] : [{ bookId: book, from: hit.from, to: hit.to }];
+      });
     },
     { name: "findBoxSourceHits" },
   );
@@ -185,16 +251,21 @@ export function FindBox(props: {
     let lookup = verses.get(text);
     if (lookup === undefined) {
       lookup = verseIndex(text);
-      if (verses.size > 8) verses.clear();
+      // Both texts of every book in a Bible, with room to spare.
+      if (verses.size > 300) verses.clear();
       verses.set(text, lookup);
     }
     return lookup(offset);
   };
   const textOf = (id: BookId): string => shell.project()?.book(id)?.source().text ?? "";
+  /** The text an offset of this match counts in: the book's, or the source text's book. */
+  const textFor = (item: { readonly bookId: BookId; readonly source?: string }): string =>
+    item.source === undefined
+      ? textOf(item.bookId)
+      : (referenceBooks().get(item.bookId)?.text ?? "");
 
   /**
-   * Every match, in reading order: book by book, and inside the open book
-   * verse by verse, the source text's match before the translation's (left
+   * Every match, in reading order: book by book, verse by verse, the source text's match before the translation's (left
    * to right). Replaced matches stay until the box closes.
    */
   const items = createMemo(
@@ -211,14 +282,8 @@ export function FindBox(props: {
       const held = source();
       if (held !== undefined)
         for (const range of sourceHits())
-          found.push({ bookId, ...range, source: held.resourceId, verse: 0 });
-      const keyed = found.map((item) => ({
-        ...item,
-        verse: verseOf(
-          item.source === undefined ? textOf(item.bookId) : (held?.text ?? ""),
-          item.from,
-        ),
-      }));
+          found.push({ ...range, source: held.resourceId, verse: 0 });
+      const keyed = found.map((item) => ({ ...item, verse: verseOf(textFor(item), item.from) }));
       const turns = order();
       return keyed.sort((a, b) => compare(rank(a, turns), rank(b, turns)));
     },
@@ -232,8 +297,7 @@ export function FindBox(props: {
       if (list.length === 0) return -1;
       const at = findBox.at();
       if (at === undefined) return 0;
-      const text = at.source === undefined ? textOf(at.bookId) : (source()?.text ?? "");
-      const here = rank({ ...at, verse: verseOf(text, at.from) }, order());
+      const here = rank({ ...at, verse: verseOf(textFor(at), at.from) }, order());
       const turns = order();
       const found = list.findIndex((item) => compare(rank(item, turns), here) >= 0);
       return found < 0 ? 0 : found;
@@ -255,7 +319,9 @@ export function FindBox(props: {
       });
       const held = untrack(source);
       if (held === undefined) return;
-      const theirs = list.filter((item) => item.source === held.resourceId);
+      const theirs = list.filter(
+        (item) => item.source === held.resourceId && item.bookId === bookId,
+      );
       held.mount.setFindMarks({
         ranges: theirs,
         active: current === undefined ? -1 : theirs.indexOf(current),
@@ -286,25 +352,45 @@ export function FindBox(props: {
     },
   );
 
+  /**
+   * In chapter view, brings up the chapter `offset` (in this book's text) is
+   * in. Answers whether it had to, so the caller scrolls a frame later, once
+   * the editor and the source pane hold that chapter.
+   */
+  const showChapterOf = (offset: number): boolean => {
+    const shown = untrack(shell.chapter);
+    if (shown === null) return false;
+    const at = props.book
+      .structure()
+      .chapters.findIndex((chapter) => chapter.from <= offset && offset < chapter.to);
+    if (at < 0 || at === shown) return false;
+    shell.showChapter(at);
+    return true;
+  };
+
   const goTo = (item: Item): void => {
     findBox.setAt({
       bookId: item.bookId,
       from: item.from,
       ...(item.source === undefined ? {} : { source: item.source }),
     });
-    if (item.source !== undefined) {
-      source()?.mount.showRange(item.from, item.to);
+    // A source text's match: its verse in the translation is where the reader goes.
+    const target =
+      item.source === undefined ? item.from : verseStart(textOf(item.bookId), item.verse);
+    if (item.bookId !== bookId) {
+      shell.aim(item.bookId, target, item.source === undefined ? item.to : undefined, "centre");
+      void navigate({
+        to: "/project/$slug/book/$book",
+        params: { slug: shell.slug(), book: encodeURIComponent(item.bookId) },
+      });
       return;
     }
-    if (item.bookId === bookId) {
-      props.editor.showRange(item.from, item.to);
-      return;
-    }
-    shell.aim(item.bookId, item.from, item.to, "centre");
-    void navigate({
-      to: "/project/$slug/book/$book",
-      params: { slug: shell.slug(), book: encodeURIComponent(item.bookId) },
-    });
+    const show = (): void => {
+      if (item.source === undefined) props.editor.showRange(item.from, item.to);
+      else source()?.mount.showRange(item.from, item.to);
+    };
+    if (showChapterOf(target)) requestAnimationFrame(show);
+    else show();
   };
 
   const step = (delta: 1 | -1): void => {
@@ -388,6 +474,22 @@ export function FindBox(props: {
     });
   };
 
+  /** The /find page, with what was typed: its scopes, switches and result cards. The box closes. */
+  const advanced = (): void => {
+    const text = findBox.text();
+    findBox.setOpen(false);
+    findBox.setAt(undefined);
+    findBox.setReplacing(false);
+    findBox.setReplaced([]);
+    props.editor.setFindMarks(null);
+    source()?.mount.setFindMarks(null);
+    void navigate({
+      to: "/project/$slug/find",
+      params: { slug: shell.slug() },
+      search: text === "" ? {} : { q: text },
+    });
+  };
+
   // Where the box floats: the editor's top-right, until the reader drags it.
   const place = (): { x: number; y: number } => {
     const held = findBox.place();
@@ -438,6 +540,41 @@ export function FindBox(props: {
 
   const count = (): string =>
     items().length === 0 ? "" : m.find_box_count({ at: index() + 1, total: items().length });
+
+  /** Where a match is, in the project's own book names: "Matayo 5:3". */
+  const placeOf = (item: Item | undefined): string => {
+    if (item === undefined) return "";
+    const chapter = Math.floor(item.verse / 1000);
+    const verse = item.verse % 1000;
+    const address: Address =
+      chapter === 0
+        ? { kind: "book", book: item.bookId }
+        : verse === 0
+          ? chaptersAddress(item.bookId, chapter)
+          : versesAddress(item.bookId, { chapter, verse });
+    return shell.location.label(address);
+  };
+
+  /**
+   * A Previous or Next button's words: the book's name only when the match is
+   * in another book than the current one ("Marko 1:1"), else the chapter and
+   * verse alone ("5:4"). The name gives way to an ellipsis, never the verse.
+   */
+  const buttonPlace = (item: Item | undefined): { name: string; place: string } => {
+    const label = placeOf(item);
+    if (item === undefined) return { name: "", place: "" };
+    const name = bookName(item.bookId, metadataOf(shell.project()));
+    if (!label.startsWith(name)) return { name: "", place: label };
+    const place = label.slice(name.length).trim();
+    if (place === "") return { name, place: "" };
+    const current = items()[index()];
+    return { name: current?.bookId === item.bookId ? "" : name, place };
+  };
+  const neighbour = (delta: 1 | -1): Item | undefined => {
+    const list = items();
+    if (list.length === 0) return undefined;
+    return list[(index() + delta + list.length) % list.length];
+  };
 
   const onKeys = (event: KeyboardEvent): void => {
     if (event.key === "Escape") {
@@ -490,8 +627,6 @@ export function FindBox(props: {
           </span>
         </div>
         <Show when={!findBox.replacing()}>
-          <IconButton label={m.find_box_next()} icon={<ChevronDown />} onClick={() => step(1)} />
-          <IconButton label={m.find_box_previous()} icon={<ChevronUp />} onClick={() => step(-1)} />
           <IconButton
             label={m.find_box_replace_title()}
             icon={<MoreVertical />}
@@ -499,6 +634,36 @@ export function FindBox(props: {
           />
         </Show>
       </div>
+
+      {/* Where Previous and Next go, by name: they get their own row, as a place can be long. */}
+      <Show when={!findBox.replacing() && items().length > 0}>
+        <div class="grid grid-cols-2 gap-2">
+          <Button
+            variant="accent"
+            data-testid="find-box-previous"
+            aria-label={`${m.find_box_previous()}: ${placeOf(neighbour(-1))}`}
+            icon={<ChevronUp />}
+            onClick={() => step(-1)}
+          >
+            <ButtonPlace
+              name={buttonPlace(neighbour(-1)).name}
+              place={buttonPlace(neighbour(-1)).place}
+            />
+          </Button>
+          <Button
+            variant="accent"
+            data-testid="find-box-next"
+            aria-label={`${m.find_box_next()}: ${placeOf(neighbour(1))}`}
+            icon={<ChevronDown />}
+            onClick={() => step(1)}
+          >
+            <ButtonPlace
+              name={buttonPlace(neighbour(1)).name}
+              place={buttonPlace(neighbour(1)).place}
+            />
+          </Button>
+        </div>
+      </Show>
 
       <Show when={findBox.replacing()}>
         <label class="flex items-center gap-3">
@@ -526,6 +691,14 @@ export function FindBox(props: {
             {m.find_box_next()}
           </Button>
         </div>
+        <Button
+          variant="tertiary"
+          class="w-full"
+          data-testid="find-box-advanced"
+          onClick={advanced}
+        >
+          {m.find_box_advanced_search()}
+        </Button>
       </Show>
     </div>
   );

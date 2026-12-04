@@ -1686,6 +1686,7 @@
   "find_box_previous": "Précédent",
   "find_box_next": "Suivant",
   "find_box_close": "Fermer",
+  "find_box_advanced_search": "Recherche avancée",
   "find_box_replace_refused": "Cette occurrence traverse un balisage ; elle ne peut pas être remplacée ici. Modifiez-la à la main.",
   "reference_installed": "Installé sur l’appareil",
   "reference_available": "Disponible au téléchargement",

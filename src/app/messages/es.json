@@ -1775,6 +1775,7 @@
   "find_box_previous": "Anterior",
   "find_box_next": "Siguiente",
   "find_box_close": "Cerrar",
+  "find_box_advanced_search": "Búsqueda avanzada",
   "find_box_replace_refused": "Esta coincidencia cruza marcado, así que no se puede reemplazar aquí. Edítela a mano.",
   "reference_installed": "Instalado en el dispositivo",
   "reference_available": "Disponible para descargar",

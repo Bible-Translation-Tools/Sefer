@@ -35,6 +35,8 @@ left out.
 - [Translation Notes](./translation-notes.md): choosing and downloading notes in
   the reference column, notes following the caret. Needs the network.
 - [Find](./find.md): searching the project, and replacing one match per click.
+- [Find box](./find-box.md): Cmd+F over the editor; the count, stepping across
+  books and chapters, and the source text's matches mixed in. The fixture is enough.
 - [Book names](./book-names.md): every book's names in one dialog, edits, missing
   rows, and the names findings. The fixture is enough except for the manifest
   comparison.

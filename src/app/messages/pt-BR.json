@@ -1686,6 +1686,7 @@
   "find_box_previous": "Anterior",
   "find_box_next": "Próximo",
   "find_box_close": "Fechar",
+  "find_box_advanced_search": "Pesquisa avançada",
   "find_box_replace_refused": "Esta ocorrência atravessa marcação, então não pode ser substituída aqui. Edite-a à mão.",
   "reference_installed": "Instalado no dispositivo",
   "reference_available": "Disponível para baixar",
