@@ -1091,6 +1091,8 @@
   "review_brought_in_but_the_suggestion": "Incorporado, mas a sugestão continua aberta no projeto compartilhado",
   "review_updates_received_your_decisions_are": "Atualizações recebidas; suas decisões estão no disco, mas não registradas",
   "review_updates_received_your_decisions_could": "Atualizações recebidas; não foi possível gravar suas decisões",
+  "review_updates_received": "Atualizações recebidas",
+  "review_updates_received_your_decisions_recorded": "Atualizações recebidas; suas decisões estão registradas",
   "review_not_combined": "Não combinado",
   "review_saved_here_not_sent_yet": "Salvo aqui. Ainda não enviado",
   "review_nothing_to_record": "Nada para registrar",

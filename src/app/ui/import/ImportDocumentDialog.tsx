@@ -30,7 +30,16 @@ import { shellKeys } from "../../settings";
 import { exportBookToWord, saveWordTemplate } from "../../wordExport";
 import { BookDiff, changed } from "../diff";
 import { ExcerptReader } from "../excerpts/ExcerptReader";
-import { Button, Dialog, Input, SegmentedControl, Select, Switch, Tooltip } from "../primitives";
+import {
+  Button,
+  Dialog,
+  Input,
+  SegmentedControl,
+  Select,
+  Switch,
+  Tooltip,
+  toasts,
+} from "../primitives";
 import { toLayout } from "../review/reader/helpers";
 import { createMeasure } from "../review/reader/measure";
 import { ViewMenu } from "../review/reader/ReaderToolbar";
@@ -438,11 +447,10 @@ function ImportInto(props: { readonly onClose: () => void }) {
     if (p === undefined || doc === undefined || into === undefined) return;
     const applied = applyImport(p, into);
     if (TextResult.isFailure(applied)) {
-      shell.report(m.import_document_refused({ reason: applied.failure.description }));
+      toasts.error({ title: m.import_document_refused({ reason: applied.failure.description }) });
       return;
     }
     shell.changed({ kind: "book.apply", books: [into.id] });
-    shell.report(m.import_document_done({ chapters: p.replaced.join(", "), file: doc.name }));
     props.onClose();
     // Into a book that is not open: go there, so the result is what you see.
     if (shell.focused()?.id !== into.id)

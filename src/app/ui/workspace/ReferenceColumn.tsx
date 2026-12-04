@@ -337,12 +337,12 @@ export function ReferenceColumn() {
       .then((outcome) => {
         setBusy(false);
         if (Result.isFailure(outcome)) {
-          shell.report(
-            m.workspace_could_not_add_name_reason({
+          toasts.error({
+            title: m.workspace_could_not_add_name_reason({
               name: row.name,
               reason: outcome.failure.description,
             }),
-          );
+          });
           return;
         }
         show(outcome.success);
@@ -393,7 +393,6 @@ export function ReferenceColumn() {
         })
         .catch((cause: unknown) => {
           operation.end(remoteVerdict(remoteReasonOf(cause)));
-          // A toast, as a help download says it (`kinds/download.ts`): `shell.report` only logs.
           toasts.error({
             title: m.download_could_not_download_title({ title: `${name} ${text.title}`.trim() }),
             message: describe(cause),

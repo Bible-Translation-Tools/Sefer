@@ -99,7 +99,9 @@ export function BookScope(props: BookScopeProps) {
         >
           {(row) => (
             <>
-              <span class="flex-1">{row.name}</span>
+              <span class="flex-1" data-keep-case>
+                {row.name}
+              </span>
               <Show when={row.count !== undefined}>
                 <Badge>{row.count}</Badge>
               </Show>

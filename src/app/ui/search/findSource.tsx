@@ -12,7 +12,7 @@ import { shellKeys } from "../../settings";
 import * as Workflows from "../../workflows/references";
 import type { Paired } from "../excerpts";
 import { listProjects, type ProjectSummary } from "../landing/summaries";
-import { MultiSelect } from "../primitives";
+import { MultiSelect, toasts } from "../primitives";
 
 type Held = { readonly kind: "loading" } | { readonly kind: "missing" } | BookText;
 
@@ -158,7 +158,9 @@ export function createFindSource(onBound: () => void) {
       )
       .then((outcome) => {
         if (Result.isFailure(outcome)) {
-          shell.report(m.search_could_not_add_the_source({ reason: outcome.failure.description }));
+          toasts.error({
+            title: m.search_could_not_add_the_source({ reason: outcome.failure.description }),
+          });
           return;
         }
         setTick((held) => held + 1);

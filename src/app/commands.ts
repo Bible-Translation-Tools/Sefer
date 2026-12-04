@@ -33,7 +33,7 @@ import { askForSyncPopover } from "./syncPopover";
 import { syncPreferences } from "./syncSettings";
 import { syncWatch } from "./syncWatch";
 import { openFind } from "./ui/find/findState";
-import type { RowState } from "./ui/primitives";
+import { toasts, type RowState } from "./ui/primitives";
 import { bookName } from "./ui/workspace/books";
 import { metadataOf } from "./ui/workspace/project";
 import { exportBookToWord } from "./wordExport";
@@ -103,7 +103,6 @@ export interface ShellBridge {
   readonly sidebarOpen: () => boolean;
   readonly setSidebarOpen: (open: boolean) => void;
   readonly aim: (bookId: string, from: number, to?: number) => void;
-  readonly report: (message: string) => void;
   readonly changed: (event: ShellEvent) => void;
 }
 
@@ -145,7 +144,7 @@ export const findCommand = (id: string): Command | undefined =>
 
 /**
  * Runs a command and settles when it has finished, for a control that shows
- * it working (the reference panel's ¶ spinner). Failures are reported by the
+ * it working (the reference panel's ¶ spinner). Failures are a toast from the
  * runner, so this never rejects.
  */
 export const runCommandAndWait = (id: string, argument?: unknown): Promise<void> => {
@@ -330,7 +329,7 @@ const saveWithoutReview = async (bridge: ShellBridge, project: Project): Promise
     });
   const named = queuedBookNames(project.root).length > 0;
   if (books.length === 0 && !named) {
-    bridge.report(m.command_nothing_to_save());
+    toasts.info({ title: m.command_nothing_to_save() });
     return;
   }
   const author = Option.getOrUndefined(await services.run(personAuthor()));
@@ -348,7 +347,6 @@ const saveWithoutReview = async (bridge: ShellBridge, project: Project): Promise
   const outcome = await recordVersion(services, project, books, message, author);
   if (outcome.kind === "recorded") {
     bridge.changed({ kind: "book.write", books: outcome.books, recorded: true });
-    bridge.report(m.command_saved_count_books({ count: outcome.books.length }));
     void sendAfterSave(services, project);
     return;
   }
@@ -835,19 +833,18 @@ const formatCommands = (bridge: ShellBridge, h: Helpers) => {
         if (book === undefined) return;
         const previewed = formatBook(bridge.services.galley, book);
         if (Result.isFailure(previewed)) {
-          bridge.report(previewed.failure.description);
+          toasts.error({ title: previewed.failure.description });
           return;
         }
         if (previewed.success.empty) {
-          bridge.report(m.command_book_is_already_formatted({ book: book.id }));
+          toasts.info({ title: m.command_book_is_already_formatted({ book: book.id }) });
           return;
         }
         const applied = applyFormat(previewed.success, book);
-        bridge.report(
-          TextResult.isFailure(applied)
-            ? m.command_format_refused_reason({ reason: applied.failure.description })
-            : m.command_formatted_book({ book: book.id }),
-        );
+        if (TextResult.isFailure(applied))
+          toasts.error({
+            title: m.command_format_refused_reason({ reason: applied.failure.description }),
+          });
         bridge.changed({ kind: "book.apply", books: [book.id] });
       },
     }),
@@ -867,10 +864,10 @@ const formatCommands = (bridge: ShellBridge, h: Helpers) => {
           return previewed.success.changes;
         });
         if (operation === null) {
-          bridge.report(refusal === "" ? m.command_nothing_to_format() : refusal);
+          if (refusal === "") toasts.info({ title: m.command_nothing_to_format() });
+          else toasts.error({ title: refusal });
           return;
         }
-        bridge.report(m.command_formatted_count_books({ count: operation.books.length }));
         bridge.changed({ kind: "book.apply", books: operation.books });
       },
     }),
@@ -913,24 +910,21 @@ const showWhatNeedsText = (
       .filter(
         (hole) => within === undefined || (hole.from >= within.from && hole.from < within.to),
       );
-    if (holes.length === 0) {
-      bridge.report(done);
-      return;
-    }
+    if (holes.length === 0) return;
     const caret = book.selection().head;
     const next = holes.find((hole) => hole.from >= caret) ?? holes[0];
     bridge.aim(book.id, next.from);
     const ghostKey = shellKeys(bridge.services.settings).annotateEmptyParagraphs;
     const wasOff = !bridge.services.settings.get(ghostKey);
     if (wasOff) yield* bridge.services.settings.set(ghostKey, true);
-    bridge.report(
-      wasOff
+    toasts.info({
+      title: wasOff
         ? m.command_blocks_need_text_showing_empty({
             done,
             count: holes.length,
           })
         : m.command_blocks_need_text({ done, count: holes.length }),
-    );
+    });
   });
 
 const overlayFocused = (bridge: ShellBridge, scope: "chapter" | "book") =>
@@ -940,17 +934,17 @@ const overlayFocused = (bridge: ShellBridge, scope: "chapter" | "book") =>
     if (book === undefined || project === undefined) return;
     const chapter = scope === "chapter" ? chapterAtCaret(book) : undefined;
     if (scope === "chapter" && chapter === undefined) {
-      bridge.report(m.command_put_the_cursor_in_a());
+      toasts.info({ title: m.command_put_the_cursor_in_a() });
       return;
     }
     const source = yield* boundSource(bridge, project.root);
     if (source === undefined) {
-      bridge.report(m.command_no_source_text_is_bound());
+      toasts.info({ title: m.command_no_source_text_is_bound() });
       return;
     }
     const text = yield* bridge.services.library.readBook(source.id, book.id);
     if (Option.isNone(text)) {
-      bridge.report(m.command_the_source_has_no_book({ book: book.id }));
+      toasts.info({ title: m.command_the_source_has_no_book({ book: book.id }) });
       return;
     }
     const previewed = overlayBook(
@@ -960,22 +954,23 @@ const overlayFocused = (bridge: ShellBridge, scope: "chapter" | "book") =>
       chapter === undefined ? undefined : { scope: { chapter } },
     );
     if (Result.isFailure(previewed)) {
-      bridge.report(previewed.failure.description);
+      toasts.error({ title: previewed.failure.description });
       return;
     }
     if (previewed.success.empty) {
-      bridge.report(
-        chapter === undefined
-          ? m.command_book_already_matches_the_sources({ book: book.id })
-          : m.command_chapter_chapter_already_matches_the({ chapter }),
-      );
+      toasts.info({
+        title:
+          chapter === undefined
+            ? m.command_book_already_matches_the_sources({ book: book.id })
+            : m.command_chapter_chapter_already_matches_the({ chapter }),
+      });
       return;
     }
     const applied = withoutScrolling(() => applyOverlay(previewed.success, book));
     if (TextResult.isFailure(applied)) {
-      bridge.report(
-        m.command_match_formatting_refused_reason({ reason: applied.failure.description }),
-      );
+      toasts.error({
+        title: m.command_match_formatting_refused_reason({ reason: applied.failure.description }),
+      });
       return;
     }
     bridge.changed({ kind: "book.apply", books: [book.id] });
@@ -1012,17 +1007,16 @@ const overlayProject = (
     if (project === undefined) return;
     const source = yield* overlaySource(bridge, project.root, resourceId);
     if (source === undefined) {
-      bridge.report(m.command_no_source_text_is_bound());
+      toasts.info({ title: m.command_no_source_text_is_bound() });
       return;
     }
-    bridge.report(m.command_reading_source({ source: source.title }));
     const texts = new Map<string, string>();
     for (const book of project.books) {
       const text = yield* bridge.services.library.readBook(source.id, book.id);
       if (Option.isSome(text)) texts.set(book.id, text.value);
     }
     if (texts.size === 0) {
-      bridge.report(m.command_source_has_none_of_this({ source: source.title }));
+      toasts.info({ title: m.command_source_has_none_of_this({ source: source.title }) });
       return;
     }
     let refusal = "";
@@ -1039,11 +1033,11 @@ const overlayProject = (
       }),
     );
     if (operation === null) {
-      bridge.report(
-        refusal === ""
-          ? m.command_every_book_already_matches_source({ source: source.title })
-          : refusal,
-      );
+      if (refusal === "")
+        toasts.info({
+          title: m.command_every_book_already_matches_source({ source: source.title }),
+        });
+      else toasts.error({ title: refusal });
       return;
     }
     bridge.changed({ kind: "book.apply", books: operation.books });
@@ -1054,7 +1048,6 @@ const overlayProject = (
     const focused = bridge.focused();
     if (focused !== undefined && operation.books.includes(focused.id))
       yield* showWhatNeedsText(bridge, focused, done);
-    else bridge.report(done);
   });
 /**
  * The chapter labels dialog's one action: each chosen book's labels made one
@@ -1090,11 +1083,10 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
         return standardize(chapterLabelsOf(held.value.analysis), word.trim());
       });
       if (operation === null) {
-        bridge.report(stale ? m.chapter_labels_stale() : m.chapter_labels_nothing());
+        toasts.info({ title: stale ? m.chapter_labels_stale() : m.chapter_labels_nothing() });
         return;
       }
       bridge.changed({ kind: "book.apply", books: operation.books });
-      bridge.report(m.chapter_labels_done({ count: operation.books.length }));
     },
   }),
   /**
@@ -1139,13 +1131,10 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
         return change === undefined ? null : [change];
       });
       if (operation === null) {
-        bridge.report(stale ? m.chapter_labels_stale() : m.chapter_labels_nothing());
+        toasts.info({ title: stale ? m.chapter_labels_stale() : m.chapter_labels_nothing() });
         return;
       }
       bridge.changed({ kind: "book.apply", books: operation.books });
-      bridge.report(
-        action === "remove" ? m.chapter_labels_removed() : m.chapter_labels_renumbered(),
-      );
     },
   }),
   /**
@@ -1184,11 +1173,10 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
         return kept.map(removed);
       });
       if (operation === null) {
-        bridge.report(stale ? m.chapter_labels_stale() : m.chapter_labels_nothing());
+        toasts.info({ title: stale ? m.chapter_labels_stale() : m.chapter_labels_nothing() });
         return;
       }
       bridge.changed({ kind: "book.apply", books: operation.books });
-      bridge.report(m.chapter_labels_removed_kept({ count }));
     },
   }),
 ];
@@ -1230,11 +1218,10 @@ const bookNameCommands = (bridge: ShellBridge, h: Helpers) => [
         return changes.length === 0 ? null : changes;
       });
       if (operation === null) {
-        bridge.report(stale ? m.book_names_stale() : m.book_names_nothing());
+        toasts.info({ title: stale ? m.book_names_stale() : m.book_names_nothing() });
         return;
       }
       bridge.changed({ kind: "book.apply", books: operation.books });
-      bridge.report(m.book_names_done({ count: operation.books.length }));
     },
   }),
 ];
@@ -1271,7 +1258,7 @@ export const registerShellCommands = (bridge: ShellBridge): (() => void) => {
     services.run(effect).then(
       () => undefined,
       (cause: unknown) => {
-        bridge.report(m.command_failed_cause({ cause: String(cause) }));
+        toasts.error({ title: m.command_failed_cause({ cause: String(cause) }) });
       },
     ),
   );

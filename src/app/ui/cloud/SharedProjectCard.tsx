@@ -145,7 +145,6 @@ const createSharedProject = (account: Account, root: () => string | undefined) =
       if (at === undefined) return;
       account.attempt(async () => {
         await services.run(initAndAttach(at, repo.cloneUrl));
-        shell.report(m.cloud_attached_name({ name: repo.fullName }));
         reread();
       });
     },
@@ -158,7 +157,6 @@ const createSharedProject = (account: Account, root: () => string | undefined) =
         if (staticName === "") return;
         await services.run(initAndPublish(at, staticName));
         setNewName("");
-        shell.report(m.cloud_published_name({ name: staticName }));
         reread();
       });
     },

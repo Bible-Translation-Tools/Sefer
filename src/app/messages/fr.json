@@ -1091,6 +1091,8 @@
   "review_brought_in_but_the_suggestion": "Intégré, mais la suggestion est toujours ouverte sur le projet partagé",
   "review_updates_received_your_decisions_are": "Mises à jour reçues ; vos décisions sont sur le disque, mais non enregistrées",
   "review_updates_received_your_decisions_could": "Mises à jour reçues ; vos décisions n’ont pas pu être écrites",
+  "review_updates_received": "Mises à jour reçues",
+  "review_updates_received_your_decisions_recorded": "Mises à jour reçues ; vos décisions sont enregistrées",
   "review_not_combined": "Non combiné",
   "review_saved_here_not_sent_yet": "Enregistré ici. Pas encore envoyé",
   "review_nothing_to_record": "Rien à enregistrer",

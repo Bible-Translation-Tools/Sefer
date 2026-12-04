@@ -166,7 +166,9 @@ function TestamentSection(props: {
               )}
               onClick={() => props.onSelect(row.book)}
             >
-              <span class="me-auto truncate">{bookName(row.book)}</span>
+              <span class="me-auto truncate" data-keep-case>
+                {bookName(row.book)}
+              </span>
               <Badge tone={props.markOf(row).tone} class="max-w-28 truncate">
                 {props.markOf(row).label}
               </Badge>

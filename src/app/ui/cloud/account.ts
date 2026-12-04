@@ -136,7 +136,6 @@ const makeAccount = (shell: Shell): Account => {
         setSession(held);
         setOtpWanted(false);
         reask(shell);
-        shell.report(m.cloud_signed_in_to_host_as({ host: base, user: held.username }));
       });
     },
     signOut: () => {

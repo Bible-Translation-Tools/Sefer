@@ -76,7 +76,9 @@ export function BookChaptersRow(props: {
         onClick={() => props.onToggle()}
       >
         <BookIcon size={20} aria-hidden="true" class="shrink-0" />
-        <span class="min-w-0 flex-1 truncate">{props.name}</span>
+        <span class="min-w-0 flex-1 truncate" data-keep-case>
+          {props.name}
+        </span>
         <Show when={props.count}>
           {(count) => (
             <Badge tone="muted" class="shrink-0 tabular-nums">

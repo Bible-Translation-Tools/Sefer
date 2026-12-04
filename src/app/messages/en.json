@@ -1174,6 +1174,8 @@
   "review_brought_in_but_the_suggestion": "Brought in, but the suggestion is still open on the shared project",
   "review_updates_received_your_decisions_are": "Updates received; your decisions are on disk, but not recorded",
   "review_updates_received_your_decisions_could": "Updates received; your decisions could not be written",
+  "review_updates_received": "Updates received",
+  "review_updates_received_your_decisions_recorded": "Updates received; your decisions are recorded",
   "review_not_combined": "Not combined",
   "review_saved_here_not_sent_yet": "Saved here. Not sent yet",
   "review_nothing_to_record": "Nothing to record",

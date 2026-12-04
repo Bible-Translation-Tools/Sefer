@@ -697,7 +697,7 @@ function ChangedBooks(props: {
       <For each={props.shown}>
         {(changes) => (
           <span class="flex items-center gap-2" data-diff-book={changes.bookId}>
-            <strong class="text-small font-semibold text-on-surface-primary">
+            <strong class="text-small font-semibold text-on-surface-primary" data-keep-case>
               {props.nameOf(changes.bookId)}
             </strong>
             <Show

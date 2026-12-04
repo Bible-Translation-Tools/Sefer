@@ -11,6 +11,7 @@ import type { Project } from "#core/project/project";
 
 import type { Services } from "../services";
 import type { ShellStores } from "../shellStores";
+import { toasts } from "../ui/primitives";
 import type { Navigate } from "./types";
 
 export interface FindingsNavDeps {
@@ -23,7 +24,6 @@ export interface FindingsNavDeps {
   readonly setCursor: Setter<number>;
   readonly aim: (bookId: Finding["bookId"], from: number) => void;
   readonly slugFor: (root: string) => string;
-  readonly report: (message: string) => void;
 }
 
 export const createFindingsNav = ({
@@ -36,7 +36,6 @@ export const createFindingsNav = ({
   setCursor,
   aim,
   slugFor,
-  report,
 }: FindingsNavDeps) => {
   const { changed, findings } = stores;
 
@@ -48,7 +47,7 @@ export const createFindingsNav = ({
   const stepFinding = (delta: 1 | -1): void => {
     const list = findings();
     if (list.length === 0) {
-      report(m.findings_no_findings());
+      toasts.info({ title: m.findings_no_findings() });
       return;
     }
     const next = (cursor() + delta + list.length) % list.length;
@@ -63,7 +62,6 @@ export const createFindingsNav = ({
       to: "/project/$slug/book/$book",
       params: { slug: slugFor(held_project.root), book: encodeURIComponent(target.bookId) },
     });
-    report(m.findings_code_at_from({ code: held.code, from: target.from }));
   };
 
   const applyFix = (): void => {
@@ -72,20 +70,17 @@ export const createFindingsNav = ({
     if (held === undefined || book === undefined) return;
     const analysis = Option.getOrUndefined(services.projectAnalysis.analysis(held.bookId));
     if (analysis === undefined) {
-      report(m.findings_no_analysis_for_book({ book: held.bookId }));
+      toasts.info({ title: m.findings_no_analysis_for_book({ book: held.bookId }) });
       return;
     }
     const previewed = Fixes.preview(held, book, analysis.analysis);
     if (Result.isFailure(previewed)) {
-      report(m.findings_no_fix_reason({ reason: previewed.failure.reason }));
+      toasts.error({ title: m.findings_no_fix_reason({ reason: previewed.failure.reason }) });
       return;
     }
     const applied = Fixes.applyFix(previewed.success, book);
-    report(
-      TextResult.isSuccess(applied)
-        ? m.findings_applied_label({ label: previewed.success.label })
-        : m.findings_refused_by_rule({ rule: applied.failure.rule }),
-    );
+    if (TextResult.isFailure(applied))
+      toasts.error({ title: m.findings_refused_by_rule({ rule: applied.failure.rule }) });
     changed({ kind: "book.apply", books: [held.bookId] });
   };
 
