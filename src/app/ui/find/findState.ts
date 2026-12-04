@@ -37,7 +37,6 @@ const store = createRoot(() => {
   });
   const [open, setOpen] = createSignal(false, { name: "findBoxOpen" });
   const [text, setText] = createSignal("", { name: "findBoxText" });
-  const [replacing, setReplacing] = createSignal(false, { name: "findBoxReplacing" });
   const [replacement, setReplacement] = createSignal("", { name: "findBoxReplacement" });
   const [origin, setOrigin] = createSignal<FindOrigin | undefined>(undefined, {
     name: "findBoxOrigin",
@@ -66,8 +65,6 @@ const store = createRoot(() => {
     setOpen,
     text,
     setText,
-    replacing,
-    setReplacing,
     replacement,
     setReplacement,
     origin,

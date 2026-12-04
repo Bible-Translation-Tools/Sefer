@@ -4,7 +4,7 @@ import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import { Result } from "effect";
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import ChevronUp from "lucide-solid/icons/chevron-up";
-import MoreVertical from "lucide-solid/icons/more-vertical";
+import SearchIcon from "lucide-solid/icons/search";
 import X from "lucide-solid/icons/x";
 import { Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 
@@ -13,11 +13,11 @@ import { useShell } from "#app/ProjectContext";
 import { createFreshReadings, createReadings, type Readings } from "#core/search/reading";
 import * as Search from "#core/search/search";
 
-import { Button, IconButton, Input } from "../primitives";
+import { Button, IconButton, Input, Tooltip } from "../primitives";
 import { findBox } from "./findState";
 import { replaceMatch } from "./replace";
 
-const WIDTH = 360;
+const WIDTH = 420;
 const MARGIN = 16;
 
 /** A USFM marker in the query: then the search reads the markup, and the editor shows it. */
@@ -208,8 +208,11 @@ export function FindBox(props: {
         .map((hit) => ({ bookId: hit.bookId, from: hit.from, to: hit.to, hit, verse: 0 }));
       for (const one of kept)
         found.push({ bookId: one.bookId, from: one.from, to: one.to, replaced: true, verse: 0 });
+      // The count and Next/Previous are the project's own matches, every book.
+      // Only when the translation has none do they walk the open source text's,
+      // to see how a word there was translated (Thomas, 2026-12-04).
       const held = source();
-      if (held !== undefined)
+      if (found.length === 0 && held !== undefined)
         for (const range of sourceHits())
           found.push({ bookId, ...range, source: held.resourceId, verse: 0 });
       const keyed = found.map((item) => ({
@@ -242,8 +245,8 @@ export function FindBox(props: {
   );
 
   createEffect(
-    () => ({ list: items(), at: index() }),
-    ({ list, at }) => {
+    () => ({ list: items(), at: index(), theirs: sourceHits() }),
+    ({ list, at, theirs }) => {
       const current = list[at];
       const mine = list.filter((item) => item.bookId === bookId && item.source === undefined);
       // The current match's verse stays bright in BOTH texts (only in this book).
@@ -255,10 +258,12 @@ export function FindBox(props: {
       });
       const held = untrack(source);
       if (held === undefined) return;
-      const theirs = list.filter((item) => item.source === held.resourceId);
       held.mount.setFindMarks({
         ranges: theirs,
-        active: current === undefined ? -1 : theirs.indexOf(current),
+        active:
+          current?.source === held.resourceId
+            ? theirs.findIndex((range) => range.from === current.from)
+            : -1,
         ...(verse === undefined ? {} : { verse }),
       });
     },
@@ -363,7 +368,6 @@ export function FindBox(props: {
     const origin = findBox.origin();
     findBox.setOpen(false);
     findBox.setAt(undefined);
-    findBox.setReplacing(false);
     findBox.setReplaced([]);
     props.editor.setFindMarks(null);
     source()?.mount.setFindMarks(null);
@@ -437,93 +441,155 @@ export function FindBox(props: {
   );
 
   const count = (): string =>
-    items().length === 0 ? "" : m.find_box_count({ at: index() + 1, total: items().length });
+    items().length > 0
+      ? m.find_box_count({ at: index() + 1, total: items().length })
+      : Search.longEnough(findBox.text())
+        ? m.find_box_none()
+        : "";
+
+  /** Found in the open source text but nowhere in the project: Next/Previous walk it; nothing to replace. */
+  const onlyInSource = (): boolean =>
+    items().length > 0 && items().every((item) => item.source !== undefined);
 
   const onKeys = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") {
+    // Escape in the options menu closes the menu, not the box.
+    if (
+      event.key === "Escape" &&
+      !(event.target instanceof Element && event.target.closest("[role=menu]"))
+    ) {
       event.preventDefault();
       close();
     }
   };
 
+  /** Where Next or Previous goes, by book code and verse: "GEN 1:1". */
+  const whereTo = (delta: 1 | -1): string | undefined => {
+    const list = items();
+    if (list.length < 2) return undefined;
+    const next = list[(index() + delta + list.length) % list.length];
+    if (next === undefined || next.verse % 1000 === 0) return undefined;
+    // The book's code, not its name: short, and the same in every language.
+    return `${next.bookId} ${Math.floor(next.verse / 1000)}:${next.verse % 1000}`;
+  };
+
+  const advanced = (): void => {
+    const text = untrack(findBox.text);
+    close();
+    void navigate({
+      to: "/project/$slug/find",
+      params: { slug: shell.slug() },
+      search: text === "" ? {} : { q: text },
+    });
+  };
+
+  const replaceField = () => (
+    <label class="flex w-full items-center gap-3">
+      <span class="shrink-0 font-semibold">{m.find_box_replace_with()}</span>
+      <Input
+        data-testid="find-box-replacement"
+        wrapperClass="min-w-0 flex-1"
+        value={findBox.replacement()}
+        disabled={onlyInSource()}
+        onInput={(event) => findBox.setReplacement(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          replace();
+        }}
+      />
+    </label>
+  );
+
   return (
     <div
       role="dialog"
-      aria-label={findBox.replacing() ? m.find_box_replace_title() : m.find_box_title()}
+      aria-label={m.find_box_replace_title()}
       data-testid="find-box"
       class="fixed z-40 space-y-3 rounded-[12px] border border-surface-border bg-surface-primary p-4 text-small text-on-surface-primary shadow-large"
       style={{ left: `${place().x}px`, top: `${place().y}px`, width: `${WIDTH}px` }}
       onKeyDown={onKeys}
     >
       <div
-        class="-mx-4 -mt-4 flex cursor-grab items-center justify-between px-4 pt-2 active:cursor-grabbing"
+        class="-mx-4 -mt-4 flex cursor-grab items-center justify-between gap-1 px-4 pt-2 active:cursor-grabbing"
         onPointerDown={drag}
       >
-        <h2 class="text-h4 font-semibold select-none">
-          {findBox.replacing() ? m.find_box_replace_title() : m.find_box_title()}
-        </h2>
+        <h2 class="me-auto text-h4 font-semibold select-none">{m.find_box_replace_title()}</h2>
+        <IconButton
+          label={m.find_box_advanced_search()}
+          icon={<SearchIcon />}
+          data-testid="find-box-advanced"
+          onClick={advanced}
+        />
         <IconButton label={m.find_box_close()} icon={<X />} onClick={close} />
       </div>
 
-      <div class="flex items-center gap-1">
-        <div class="relative min-w-0 flex-1">
-          <Input
-            ref={setInput}
-            data-testid="find-box-input"
-            wrapperClass="w-full"
-            class="pe-20"
-            aria-label={m.find_box_title()}
-            placeholder={m.find_box_placeholder()}
-            value={findBox.text()}
-            onInput={(event) => findBox.setText(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              event.preventDefault();
-              step(event.shiftKey ? -1 : 1);
-            }}
-          />
-          <span
-            data-testid="find-box-count"
-            class="pointer-events-none absolute inset-y-0 end-3 flex items-center text-small text-on-surface-secondary tabular-nums"
-          >
-            {count()}
-          </span>
-        </div>
-        <Show when={!findBox.replacing()}>
-          <IconButton label={m.find_box_next()} icon={<ChevronDown />} onClick={() => step(1)} />
-          <IconButton label={m.find_box_previous()} icon={<ChevronUp />} onClick={() => step(-1)} />
-          <IconButton
-            label={m.find_box_replace_title()}
-            icon={<MoreVertical />}
-            onClick={() => findBox.setReplacing(true)}
-          />
-        </Show>
+      <div class="relative min-w-0">
+        <Input
+          ref={setInput}
+          data-testid="find-box-input"
+          wrapperClass="w-full"
+          class="pe-20"
+          aria-label={m.find_box_title()}
+          placeholder={m.find_box_placeholder()}
+          value={findBox.text()}
+          onInput={(event) => findBox.setText(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            step(event.shiftKey ? -1 : 1);
+          }}
+        />
+        <span
+          data-testid="find-box-count"
+          class="pointer-events-none absolute inset-y-0 end-3 flex items-center text-small text-on-surface-secondary tabular-nums"
+        >
+          {count()}
+        </span>
       </div>
 
-      <Show when={findBox.replacing()}>
-        <label class="flex items-center gap-3">
-          <span class="shrink-0 font-semibold">{m.find_box_replace_with()}</span>
-          <Input
-            data-testid="find-box-replacement"
-            wrapperClass="min-w-0 flex-1"
-            value={findBox.replacement()}
-            onInput={(event) => findBox.setReplacement(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              event.preventDefault();
-              replace();
-            }}
-          />
-        </label>
-        <div class="grid grid-cols-3 gap-2">
-          <Button variant="accent" disabled={!replaceable()} onClick={replace}>
-            {m.find_box_replace()}
+      {/* Only the search field until something is typed; then replace and the way through. */}
+      <Show when={findBox.text() !== ""}>
+        {/* Greyed when the matches are only in the source text; the tooltip says why. */}
+        <Show when={onlyInSource()} fallback={replaceField()}>
+          <Tooltip label={m.find_box_only_in_source()} side="bottom" block>
+            {replaceField()}
+          </Tooltip>
+        </Show>
+        <div
+          class={
+            findBox.replacement() === "" || onlyInSource()
+              ? "grid grid-cols-2 gap-2"
+              : "grid grid-cols-3 gap-2"
+          }
+        >
+          {/* Replace only once there is something to put in. */}
+          <Show when={findBox.replacement() !== "" && !onlyInSource()}>
+            <Button variant="accent" disabled={!replaceable()} onClick={replace}>
+              {m.find_box_replace()}
+            </Button>
+          </Show>
+          {/* Each says where it goes: "Gen 1:1 ⌃". */}
+          <Button
+            variant="accent"
+            icon={<ChevronUp />}
+            title={m.find_box_previous()}
+            aria-label={m.find_box_previous()}
+            data-testid="find-box-previous"
+            disabled={items().length === 0}
+            onClick={() => step(-1)}
+          >
+            <span class="truncate">{whereTo(-1) ?? m.find_box_previous()}</span>
           </Button>
-          <Button variant="accent" icon={<ChevronUp />} onClick={() => step(-1)}>
-            {m.find_box_previous()}
-          </Button>
-          <Button variant="primary" icon={<ChevronDown />} onClick={() => step(1)}>
-            {m.find_box_next()}
+          <Button
+            variant="primary"
+            icon={<ChevronDown />}
+            title={m.find_box_next()}
+            aria-label={m.find_box_next()}
+            data-testid="find-box-next"
+            disabled={items().length === 0}
+            onClick={() => step(1)}
+          >
+            <span class="truncate">{whereTo(1) ?? m.find_box_next()}</span>
           </Button>
         </div>
       </Show>
