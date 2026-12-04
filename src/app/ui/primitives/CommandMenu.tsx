@@ -26,6 +26,8 @@ export interface RowOption {
   readonly icon?: Component<{ readonly size?: number }>;
   /** A diff palette (`data-diff-palette`) whose two colours are drawn instead of the label. */
   readonly swatch?: string;
+  /** On a page of actions, the chord that runs this one elsewhere (`Mod-Shift-v`). */
+  readonly keys?: string;
 }
 
 /**
@@ -42,11 +44,15 @@ export type RowState =
       readonly value: () => string;
       readonly choose: (value: string) => void;
     }
-  /** The current value at the row's end; choosing the row opens a page listing the options. */
+  /**
+   * The current value at the row's end; choosing the row opens a page listing the options.
+   * Without a `value` the page is actions, not a choice (Format, then which books): no tick,
+   * each option's shortcut at its end.
+   */
   | {
       readonly kind: "page";
       readonly options: () => readonly RowOption[];
-      readonly value: () => string;
+      readonly value?: () => string;
       readonly choose: (value: string) => void;
     };
 
@@ -84,8 +90,11 @@ const shortcutOf = (keys: string): string => keys.toLowerCase().replaceAll("-", 
 /** A page option's value: its row's value, then the option's. No row value has "::". */
 const OPTION = "::";
 
-const labelOf = (state: RowState & { readonly kind: "segments" | "page" }): string =>
-  state.options().find((option) => option.value === state.value())?.label ?? state.value();
+const labelOf = (state: RowState & { readonly kind: "segments" | "page" }): string => {
+  const value = state.value?.();
+  if (value === undefined) return "";
+  return state.options().find((option) => option.value === value)?.label ?? value;
+};
 
 /** The two colours of a diff palette, removed then added, whatever the app's own palette. */
 function Swatch(props: { readonly palette: string }) {
@@ -165,6 +174,8 @@ function RowEnd(props: { readonly row: CommandRow }) {
 const nameOf = (row: CommandRow, withValue: CommandMenuProps["withValue"]): string | undefined => {
   const state = row.state;
   if (state === undefined || state.kind === "switch") return undefined;
+  // A page of actions holds no value to read out: its title is its name.
+  if (state.kind === "page" && state.value === undefined) return undefined;
   return withValue(row.title, labelOf(state));
 };
 
@@ -318,15 +329,33 @@ export function CommandMenu(props: CommandMenuProps) {
                           <CommandItem
                             value={`${row.value}${OPTION}${option.value}`}
                             label={option.label}
-                            aria-checked={option.value === state().value() ? "true" : "false"}
+                            aria-checked={
+                              state().value === undefined
+                                ? undefined
+                                : option.value === state().value?.()
+                                  ? "true"
+                                  : "false"
+                            }
                             class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-start text-small text-on-surface-primary data-highlighted:bg-surface-secondary"
                           >
-                            <span class="flex size-4 shrink-0 items-center" aria-hidden="true">
-                              <Show when={option.value === state().value()}>
-                                <Check size={16} class="text-brand" />
-                              </Show>
-                            </span>
+                            <Show when={state().value !== undefined}>
+                              <span class="flex size-4 shrink-0 items-center" aria-hidden="true">
+                                <Show when={option.value === state().value?.()}>
+                                  <Check size={16} class="text-brand" />
+                                </Show>
+                              </span>
+                            </Show>
                             <span class="min-w-0 truncate">{option.label}</span>
+                            <Show when={option.keys}>
+                              {(keys) => (
+                                <span class="ms-auto flex shrink-0 items-center">
+                                  <CommandShortcut
+                                    shortcut={shortcutOf(keys())}
+                                    class={KBD_CLASS}
+                                  />
+                                </span>
+                              )}
+                            </Show>
                           </CommandItem>
                         )}
                       </For>

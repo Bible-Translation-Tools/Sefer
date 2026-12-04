@@ -370,13 +370,14 @@ const shellHelpers = (bridge: ShellBridge): Helpers => {
     title: Message,
     keys: string | undefined,
     action: EditorAction,
-    palette?: false,
+    palette: false | "typed" = "typed",
   ) =>
     registerCommand({
       id,
       title,
       ...(keys === undefined ? {} : { keys }),
-      ...(palette === undefined ? {} : { palette }),
+      // Listed under Insert (`actionPages`); typing its name still finds it.
+      ...(palette === false ? { palette } : { hiddenUntilTyped: true }),
       when: () => seated() !== undefined,
       run: () => {
         seated()?.perform(action);
@@ -570,6 +571,7 @@ const searchCommands = (bridge: ShellBridge, h: Helpers) => {
   return [
     registerCommand({
       id: "find.box",
+      hiddenUntilTyped: true,
       title: m.find_box_title,
       keys: "Mod-f",
       when: hasBook,
@@ -583,6 +585,7 @@ const searchCommands = (bridge: ShellBridge, h: Helpers) => {
     }),
     registerCommand({
       id: "search.open",
+      hiddenUntilTyped: true,
       title: m.common_find_in_project,
       keys: "Mod-Shift-f",
       when: hasProject,
@@ -826,6 +829,7 @@ const formatCommands = (bridge: ShellBridge, h: Helpers) => {
   return [
     registerCommand({
       id: "format.book",
+      hiddenUntilTyped: true,
       title: m.common_format_book,
       when: hasBook,
       run: () => {
@@ -851,6 +855,7 @@ const formatCommands = (bridge: ShellBridge, h: Helpers) => {
 
     registerCommand({
       id: "format.project",
+      hiddenUntilTyped: true,
       title: m.command_format_every_book,
       when: hasProject,
       run: () => {
@@ -1231,18 +1236,21 @@ const overlayCommands = (bridge: ShellBridge, h: Helpers) => {
   return [
     registerCommand({
       id: "overlay.chapter",
+      hiddenUntilTyped: true,
       title: m.command_match_formatting_from_source_this,
       when: hasBook,
       run: () => overlayFocused(bridge, "chapter"),
     }),
     registerCommand({
       id: "overlay.book",
+      hiddenUntilTyped: true,
       title: m.command_match_formatting_from_source_this_book,
       when: hasBook,
       run: () => overlayFocused(bridge, "book"),
     }),
     registerCommand({
       id: "overlay.project",
+      hiddenUntilTyped: true,
       title: m.command_match_formatting_from_source_every,
       when: hasProject,
       run: (argument) =>
@@ -1250,6 +1258,62 @@ const overlayCommands = (bridge: ShellBridge, h: Helpers) => {
     }),
   ];
 };
+
+/**
+ * A palette row that opens a page of actions: an action first, then what it reaches (Format,
+ * then this book or every book; Insert, then a verse or a footnote). The options are commands
+ * of their own, kept off the list until typed, so their shortcuts and `runCommand` work as
+ * ever; a page lists only the ones available now.
+ */
+const actionPage = (
+  id: string,
+  title: Message,
+  options: readonly { readonly command: string; readonly label: Message }[],
+) => {
+  const available = () =>
+    options.filter((option) => findCommand(option.command)?.available() === true);
+  return registerCommand({
+    id,
+    title,
+    when: () => available().length > 0,
+    run: () => undefined,
+    state: () => ({
+      kind: "page",
+      options: () =>
+        available().map((option) => {
+          const keys = findCommand(option.command)?.keys;
+          return {
+            value: option.command,
+            label: option.label(),
+            ...(keys === undefined ? {} : { keys }),
+          };
+        }),
+      choose: (command) => runCommand(command),
+    }),
+  });
+};
+
+const actionPages = () => [
+  actionPage("palette.find", m.palette_find, [
+    { command: "find.box", label: m.palette_find_in_this_book },
+    { command: "search.open", label: m.palette_find_in_the_project },
+  ]),
+  actionPage("palette.format", m.palette_format, [
+    { command: "format.book", label: m.palette_this_book },
+    { command: "format.project", label: m.palette_every_book },
+  ]),
+  actionPage("palette.overlay", m.palette_match_formatting, [
+    { command: "overlay.chapter", label: m.palette_this_chapter },
+    { command: "overlay.book", label: m.palette_this_book },
+    { command: "overlay.project", label: m.palette_every_book },
+  ]),
+  actionPage("palette.insert", m.palette_insert, [
+    { command: "editor.insert.verse", label: m.palette_insert_verse },
+    { command: "editor.insert.paragraph", label: m.palette_insert_paragraph },
+    { command: "editor.insert.poetry", label: m.palette_insert_poetry_line },
+    { command: "editor.insert.footnote", label: m.palette_insert_footnote },
+  ]),
+];
 
 export const registerShellCommands = (bridge: ShellBridge): (() => void) => {
   const { services } = bridge;
@@ -1278,6 +1342,7 @@ export const registerShellCommands = (bridge: ShellBridge): (() => void) => {
     ...overlayCommands(bridge, h),
     ...chapterLabelCommands(bridge, h),
     ...bookNameCommands(bridge, h),
+    ...actionPages(),
   ];
 
   return () => {
