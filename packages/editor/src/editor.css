@@ -1755,30 +1755,18 @@
   overflow-y: auto;
 }
 
-/* One diagnostic. The severity is the left rule; the row itself keeps the
-   tooltip's surface so several rows read as one card. */
+/* One diagnostic, on the tooltip's surface so several rows read as one card;
+   no severity rule at the side (Thomas, 2026-12-04). */
 .cm-host .cm-editor .cm-diagnostic {
   display: block;
   margin: 0;
-  padding: 8px 12px 8px 11px;
-  border-left: 3px solid var(--on-surface-tertiary);
+  padding: 10px 12px;
   white-space: pre-wrap;
   color: var(--on-surface-primary);
 }
 .cm-host .cm-editor .cm-diagnostic + .cm-diagnostic {
   border-top: 1px solid var(--surface-border);
 }
-.cm-host .cm-editor .cm-diagnostic-error {
-  border-left-color: var(--on-surface-error);
-}
-.cm-host .cm-editor .cm-diagnostic-warning {
-  border-left-color: var(--on-surface-warning);
-}
-.cm-host .cm-editor .cm-diagnostic-info,
-.cm-host .cm-editor .cm-diagnostic-hint {
-  border-left-color: var(--brand-base);
-}
-
 .cm-host .cm-editor .cm-diagnosticText {
   display: block;
   font-size: 12px;
@@ -1786,14 +1774,10 @@
   color: var(--on-surface-primary);
 }
 
-/* Which producer said so — `onion/<code>` or `sous/<code>`. Mono, quiet, and
-   below the message, because it is provenance rather than the point. */
+/* No producer line (`sous/convention.doubled`): the tooltip says only why the
+   words are underlined (Thomas, 2026-12-04). */
 .cm-host .cm-editor .cm-diagnosticSource {
-  margin-top: 5px;
-  font: 400 10px/1.4 var(--font-mono);
-  letter-spacing: 0.02em;
-  color: var(--on-surface-tertiary);
-  opacity: 1;
+  display: none;
 }
 
 /* The fix button. A real button, not a chip: it writes to the document. */
@@ -1858,28 +1842,6 @@
 .cm-host .cm-editor .cm-lintRange-active {
   background-color: color-mix(in srgb, var(--brand-base) 20%, transparent);
   border-radius: 2px;
-}
-
-/* A finding's mark at the left edge, level with its row (recipes/findingMarks):
-   colour and shape (circle, triangle, square) for scanning; a finding is acted
-   on where it is drawn. */
-.cm-host .cm-editor .cm-finding-dots {
-  pointer-events: none;
-}
-.cm-host .cm-editor .cm-finding-dot {
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: contain;
-  background-color: var(--brand-base);
-  mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="6" fill="black"/></svg>');
-}
-.cm-host .cm-editor .cm-finding-dot-error {
-  background-color: var(--on-surface-error);
-  mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="black"/></svg>');
-}
-.cm-host .cm-editor .cm-finding-dot-warning {
-  background-color: var(--on-surface-warning);
-  mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 3 L38 36 L2 36 Z" fill="black"/></svg>');
 }
 
 /* The lint panel (the `F8`/"open diagnostics" list at the bottom). */
@@ -2496,6 +2458,9 @@
 .usfm-find {
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warning-80), var(--warning-30) 40%);
   border-radius: 2px;
+}
+.usfm-find-line {
+  box-shadow: inset 3px 0 0 var(--warning-80);
 }
 .usfm-find-active {
   background: var(--warning-80);

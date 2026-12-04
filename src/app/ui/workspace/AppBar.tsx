@@ -198,7 +198,12 @@ function MainMenu() {
         icon={<BookType />}
       />
       <MenuSeparator />
-      <CommandItem id="findings.open" testId="menu-alerts" label={m.menu_alerts()} icon={<Bell />}>
+      <CommandItem
+        id="findings.open"
+        testId="menu-alerts"
+        label={m.common_findings()}
+        icon={<Bell />}
+      >
         <Show when={attention() > 0}>
           <span class="min-w-6 rounded-full bg-surface-error px-1.5 text-center text-smallest leading-5 font-semibold text-on-surface-error">
             {attention() > 999 ? "999+" : attention()}

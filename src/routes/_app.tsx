@@ -87,8 +87,10 @@ function Workspace() {
         <div class={cx("flex h-full flex-col", !showing() && "bg-surface-canvas")}>
           <Show when={rail()}>
             <div
+              // 36px down: Hide books' middle lines up with the editor bar's
+              // (the page's 24px, then the bar's 12px) and the resource picker's.
               class={cx(
-                "shrink-0 px-4 pt-4",
+                "shrink-0 px-4 pt-9",
                 showing() && "border-e border-sidebar-border bg-surface-primary",
               )}
             >

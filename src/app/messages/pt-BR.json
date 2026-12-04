@@ -1703,5 +1703,6 @@
   "findings_issue_actions": "Mais para este problema",
   "findings_resize_columns": "Redimensionar o texto e a lista",
   "findings_nothing_left": "Nada a revisar",
-  "findings_filter_row": "{label} ({count})"
+  "findings_filter_row": "{label} ({count})",
+  "findings_ignore": "Ignorar"
 }

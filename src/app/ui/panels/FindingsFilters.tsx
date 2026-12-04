@@ -4,8 +4,8 @@ import { For, Show } from "solid-js";
 import { m } from "#app/paraglide/messages";
 import type { Facets, FindingsFilter } from "#core/findings/filter";
 
-import { Popover, Switch } from "../primitives";
-import { codeLabel } from "./findingLabels";
+import { Popover, Switch, Tooltip } from "../primitives";
+import { codeHelp, codeLabel } from "./findingLabels";
 import { chosen, type FindingsFilterState } from "./findingsFilter";
 
 /**
@@ -31,13 +31,14 @@ export function FindingsFilters(props: {
       <Popover
         label={m.findings_filter()}
         align="start"
-        class="w-80"
+        // Capped, so a short window scrolls the list instead of running off the screen.
+        class="flex max-h-[min(28rem,70vh)] w-80 flex-col"
         trigger={
           <button
             type="button"
             data-filter-group="code"
             data-narrowed={filter().codes !== null ? "" : undefined}
-            class="inline-flex min-h-12 cursor-pointer items-center gap-1.5 rounded-md border border-surface-border bg-surface-primary px-3 text-small font-medium text-on-surface-secondary transition-colors hover:bg-surface-secondary hover:text-on-surface-primary"
+            class="inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-1.5 rounded-md whitespace-nowrap border border-surface-border bg-surface-primary px-3 text-small font-medium text-on-surface-secondary transition-colors hover:bg-surface-secondary hover:text-on-surface-primary"
           >
             {m.findings_filter()}
             <span class="text-on-surface-tertiary">
@@ -47,12 +48,15 @@ export function FindingsFilters(props: {
           </button>
         }
       >
-        <ul class="-my-1 flex flex-col" data-findings-filter-switches>
+        <ul
+          class="scrollbar-subtle -mx-2 -my-1 flex min-h-0 flex-col overflow-y-auto"
+          data-findings-filter-switches
+        >
           <For each={props.facets.codes}>
-            {(facet) => (
-              <li>
+            {(facet) => {
+              const row = (
                 <Switch
-                  class="min-h-12 w-full justify-between gap-3 text-start"
+                  class="min-h-12 w-full justify-between gap-3 rounded-md px-2 text-start transition-colors hover:bg-surface-secondary"
                   labelFirst
                   label={m.findings_filter_row({
                     label: codeLabel(facet.value),
@@ -61,8 +65,19 @@ export function FindingsFilters(props: {
                   checked={chosen(filter().codes, facet.value)}
                   onChange={(on) => turn(facet.value, on)}
                 />
-              </li>
-            )}
+              );
+              return (
+                <li>
+                  <Show when={codeHelp(facet.value)} fallback={row}>
+                    {(help) => (
+                      <Tooltip label={help()} side="left" block>
+                        {row}
+                      </Tooltip>
+                    )}
+                  </Show>
+                </li>
+              );
+            }}
           </For>
         </ul>
       </Popover>

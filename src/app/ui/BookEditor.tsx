@@ -23,9 +23,10 @@ import { reportEdits } from "../editReports";
 import { textDirection } from "../language";
 import { useShell } from "../ProjectContext";
 import { shellKeys } from "../settings";
-import { allow, checkLabel, fineHere, flaggedText, turnOff } from "../suppressAnswers";
+import { fineHere } from "../suppressAnswers";
 import { FindBox } from "./find/FindBox";
 import { findBox } from "./find/findState";
+import { heldMark } from "./heldMark";
 import { LineMenu, type LineMenuAt } from "./LineMenu";
 import { sousSentenceNode } from "./panels/SousSentence";
 import { toasts } from "./primitives";
@@ -108,24 +109,12 @@ function watchCorpus(
   book: EditorBook,
   openLabels: () => void,
 ) {
-  const answersTo = (finding: Finding): readonly CorpusAction[] | undefined => {
-    if (finding.producer !== "sous") return undefined;
-    const check = checkLabel(finding);
-    return [
-      { name: m.common_fine_here(), run: () => fineHere(shell, finding) },
-      ...(finding.pattern === undefined
-        ? []
-        : [
-            {
-              name: m.common_always_allow_text({ text: flaggedText(shell, finding) }),
-              run: () => allow(shell, finding),
-            },
-          ]),
-      ...(check === undefined
-        ? []
-        : [{ name: m.common_turn_off_check({ check }), run: () => turnOff(shell, finding) }]),
-    ];
-  };
+  // The underline's tooltip says why it is there and offers one way out:
+  // Ignore. Always allow and Turn off check live on the Findings card's menu.
+  const answersTo = (finding: Finding): readonly CorpusAction[] | undefined =>
+    finding.producer === "sous"
+      ? [{ name: m.findings_ignore(), run: () => fineHere(shell, finding) }]
+      : undefined;
   const corpus = (): void => {
     const list: CorpusFinding[] = [];
     for (const finding of shell.services.projectAnalysis.crossBookOf(book.id))
@@ -342,6 +331,21 @@ export function BookEditor(props: BookEditorProps) {
   createEffect(
     () => ({ editor: bound(), expected: expectedVersesFor(bookId) }),
     ({ editor, expected }) => editor?.setExpectedVerses(expected ?? new Map()),
+  );
+
+  // A range another screen part holds lit (Findings' active card), while the
+  // Find box, which draws with the same highlight, is closed.
+  createEffect(
+    () => ({ editor: bound(), held: heldMark(), finding: findBox.open() }),
+    ({ editor, held, finding }) => {
+      if (editor === undefined || finding) return;
+      if (held === undefined || held.bookId !== bookId) {
+        editor.setFindMarks(null);
+        return;
+      }
+      editor.setFindMarks({ ranges: [{ from: held.from, to: held.to }], active: 0, line: true });
+      return () => editor.setFindMarks(null);
+    },
   );
 
   createEffect(
