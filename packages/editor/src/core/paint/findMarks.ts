@@ -19,6 +19,11 @@ export interface FindMarks {
    * look across and find the same verse in the other text.
    */
   readonly verse?: number;
+  /**
+   * Also mark the active match's line(s) at the edge, so a match on a hidden
+   * marker (an empty paragraph marker) still shows where it is.
+   */
+  readonly line?: boolean;
 }
 
 export const setFindMarks = StateEffect.define<FindMarks | null>();
@@ -27,6 +32,16 @@ const MATCH = Decoration.mark({ class: "usfm-find" });
 const ACTIVE = Decoration.mark({ class: "usfm-find usfm-find-active" });
 /** Everything outside the active match's verse, greyed so the reader's eye lands on it. */
 const DIM = Decoration.mark({ class: "usfm-find-dim" });
+const LINE = Decoration.line({ class: "usfm-find-line" });
+
+const linesOf = (state: EditorState, range: { from: number; to: number }) => {
+  const out = [];
+  for (let at = state.doc.lineAt(range.from); ; at = state.doc.line(at.number + 1)) {
+    out.push(LINE.range(at.from));
+    if (at.to >= range.to || at.number >= state.doc.lines) break;
+  }
+  return out;
+};
 
 /** The verse keyed chapter × 1000 + verse (a bridge holds each of its numbers), or undefined. */
 export const verseRangeOf = (
@@ -70,7 +85,12 @@ const build = (marks: FindMarks | null, state: EditorState): DecorationSet => {
     .map((range) => (range.active ? ACTIVE : MATCH).range(range.from, range.to));
   const verse = marks.verse === undefined ? undefined : verseRangeOf(state, marks.verse);
   const dim = verse === undefined ? [] : dimOutside(state, verse);
-  return Decoration.set([...drawn, ...dim], true);
+  const current = marks.ranges[marks.active];
+  const lines =
+    marks.line === true && current !== undefined && current.to <= length
+      ? linesOf(state, current)
+      : [];
+  return Decoration.set([...drawn, ...dim, ...lines], true);
 };
 
 export const findMarks = StateField.define<DecorationSet>({

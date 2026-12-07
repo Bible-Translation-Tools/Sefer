@@ -125,3 +125,117 @@ export const codeLabel = (code: string): string => {
       : lookup(SOUS, SOUS_SPELLING[sous] ?? sous);
   return label === undefined ? code : label();
 };
+
+/** What each check looks for, said plainly (about a 5th-grade reading level), with an example where one helps. */
+const ONION_HELP = {
+  "unclosed-note": m.finding_unclosed_note_help,
+  "unclosed-char": m.finding_unclosed_char_help,
+  "unclosed-at-eof": m.finding_unclosed_at_eof_help,
+  "unterminated-container": m.finding_unterminated_container_help,
+  "unterminated-milestone": m.finding_unterminated_milestone_help,
+  "orphan-closer": m.finding_orphan_closer_help,
+  "orphan-terminator": m.finding_orphan_terminator_help,
+  "orphan-container-end": m.finding_orphan_container_end_help,
+  "content-outside-sidebar-rule": m.finding_content_outside_sidebar_rule_help,
+  "unknown-marker": m.finding_unknown_marker_help,
+  "nested-spelling-misuse": m.finding_nested_spelling_misuse_help,
+  "missing-paragraph": m.finding_missing_paragraph_help,
+  "designator-malformed": m.finding_designator_malformed_help,
+  "chapter-duplicate": m.finding_chapter_duplicate_help,
+  "chapter-out-of-order": m.finding_chapter_out_of_order_help,
+  "chapter-gap": m.finding_chapter_gap_help,
+  "verse-duplicate": m.finding_verse_duplicate_help,
+  "verse-out-of-order": m.finding_verse_out_of_order_help,
+  "verse-gap": m.finding_verse_gap_help,
+  "missing-verse-one": m.finding_missing_verse_one_help,
+  "chapter-ends-early": m.finding_chapter_ends_early_help,
+  "verse-beyond-scheme": m.finding_verse_beyond_scheme_help,
+  "verse-before-first-chapter": m.finding_verse_before_first_chapter_help,
+  "missing-chapter": m.finding_missing_chapter_help,
+  "missing-id": m.finding_missing_id_help,
+  "book-code-unknown": m.finding_book_code_unknown_help,
+  "book-code-not-uppercase": m.finding_book_code_not_uppercase_help,
+  "chapter-without-designator": m.finding_chapter_without_designator_help,
+  "verse-without-designator": m.finding_verse_without_designator_help,
+  "ca-cp-placement": m.finding_ca_cp_placement_help,
+  "va-vp-placement": m.finding_va_vp_placement_help,
+  "caller-shape": m.finding_caller_shape_help,
+  "numbering-mix": m.finding_numbering_mix_help,
+  "marker-not-ws-preceded": m.finding_marker_not_ws_preceded_help,
+  "delimiter-shape": m.finding_delimiter_shape_help,
+  "empty-paragraph": m.finding_empty_paragraph_help,
+  "attr-trailing-form-deprecated": m.finding_attr_trailing_form_deprecated_help,
+  "attr-both-lists": m.finding_attr_both_lists_help,
+  "attr-terminator-mismatch": m.finding_attr_terminator_mismatch_help,
+  "attr-pipe-hint": m.finding_attr_pipe_hint_help,
+  "attr-unknown-name": m.finding_attr_unknown_name_help,
+  "attr-malformed": m.finding_attr_malformed_help,
+  "attr-required-if": m.finding_attr_required_if_help,
+  "deprecated-marker": m.finding_deprecated_marker_help,
+  "deprecated-attribute": m.finding_deprecated_attribute_help,
+  "marker-out-of-band": m.finding_marker_out_of_band_help,
+  "duplicate-id": m.finding_duplicate_id_help,
+  "paragraph-before-first-chapter": m.finding_paragraph_before_first_chapter_help,
+  "delimiter-surplus": m.finding_delimiter_surplus_help,
+  "duplicate-usfm": m.finding_duplicate_usfm_help,
+  "remove-marker": m.finding_remove_marker_help,
+  "bridge-empty-verses": m.finding_bridge_empty_verses_help,
+  "dedupe-verse-number": m.finding_dedupe_verse_number_help,
+  "block-marker-own-line": m.finding_block_marker_own_line_help,
+  "char-marker-line-join": m.finding_char_marker_line_join_help,
+  "collapse-blank-lines": m.finding_collapse_blank_lines_help,
+  "normalize-newlines": m.finding_normalize_newlines_help,
+  "trim-text-edges": m.finding_trim_text_edges_help,
+  "delimiter-single": m.finding_delimiter_single_help,
+  "designator-ws-single": m.finding_designator_ws_single_help,
+  "marker-ws-at-line-start": m.finding_marker_ws_at_line_start_help,
+} satisfies Record<DiagnosticName, Message>;
+
+const SOUS_HELP = {
+  "hygiene.C0Control": m.finding_hygiene_c0control_help,
+  "hygiene.Delete": m.finding_hygiene_delete_help,
+  "hygiene.C1Control": m.finding_hygiene_c0control_help,
+  "hygiene.ReplacementChar": m.finding_hygiene_replacementchar_help,
+  "hygiene.StrayCarriageReturn": m.finding_hygiene_straycarriagereturn_help,
+  "hygiene.StrandedBackslash": m.finding_hygiene_strandedbackslash_help,
+  "hygiene.ConflictMarker": m.finding_hygiene_conflictmarker_help,
+  "hygiene.FreeCombiningMark": m.finding_hygiene_freecombiningmark_help,
+  "hygiene.MisplacedFormat": m.finding_hygiene_misplacedformat_help,
+  "hygiene.NoBreakSpace": m.finding_hygiene_nobreakspace_help,
+  "hygiene.Noncharacter": m.finding_hygiene_noncharacter_help,
+  "presence.Missing": m.finding_presence_missing_help,
+  "presence.Extra": m.finding_presence_extra_help,
+  "presence.Empty": m.finding_presence_empty_help,
+  "convention.ExactNeighbor": m.finding_convention_exactneighbor_help,
+  "convention.PooledNeighbor": m.finding_convention_pooledneighbor_help,
+  "convention.RunShape": m.finding_convention_runshape_help,
+  "convention.Placement": m.finding_convention_placement_help,
+  "convention.Rarity": m.finding_convention_rarity_help,
+  "convention.Casing": m.finding_convention_casing_help,
+  "convention.WordLength": m.finding_convention_wordlength_help,
+  "convention.Doubled": m.finding_convention_doubled_help,
+  "convention.LetterRun": m.finding_convention_letterrun_help,
+  "convention.SentenceStart": m.finding_convention_sentencestart_help,
+  "convention.BookRate": m.finding_convention_bookrate_help,
+  sourceCopy: m.finding_sourcecopy_help,
+  lengthProportionality: m.finding_lengthproportionality_help,
+} satisfies Record<SousCode, Message>;
+
+const PROJECT_HELP: Readonly<Record<string, Message>> = {
+  "chapterLabel.word": m.chapter_labels_help,
+  "chapterLabel.number": m.chapter_labels_help,
+  "chapterLabels.differ": m.chapter_labels_help,
+  "bookName.manifest": m.book_names_help,
+  "bookName.missing": m.book_names_help,
+  "bookNames.differ": m.book_names_help,
+};
+
+/** The plain explanation of a check, or undefined when there is none. */
+export const codeHelp = (code: string): string | undefined => {
+  const sous = code.startsWith("sous.") ? code.slice("sous.".length) : undefined;
+  const help =
+    sous === undefined
+      ? (lookup(ONION_HELP, code) ?? lookup(PROJECT_HELP, code))
+      : lookup(SOUS_HELP, SOUS_SPELLING[sous] ?? sous);
+  return help?.();
+};

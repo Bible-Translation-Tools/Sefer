@@ -10,6 +10,9 @@ const field = variants({
     "w-full border border-surface-border bg-surface-primary",
     "text-on-surface-primary placeholder:text-on-surface-tertiary",
     "transition-colors hover:border-brand/40 focus:border-brand",
+    // Disabled: the box greyed, and no hover.
+    "disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-on-surface-tertiary",
+    "disabled:transition-none disabled:hover:border-surface-border",
   ].join(" "),
   variants: {
     size: {

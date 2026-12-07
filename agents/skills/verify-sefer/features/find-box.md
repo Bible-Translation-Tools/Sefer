@@ -4,14 +4,18 @@ A small box floating over the editor. It finds every match in the project,
 counts them, and steps through them one at a time. With a source text open
 beside the book, that text's matches are searched across the whole project
 too, mixed in reading order (book, verse, then the source's match before the
-translation's). The Previous and Next buttons say where they go: the chapter
-and verse ("5:4"), with the project's book name in front only when the match
-is in another book ("2 Thessalo… 1:2"; the name is cut, never the verse).
+translation's). It opens as the search field alone; the replace field and
+Previous/Next appear once something is typed, and Replace once there is a
+replacement. Previous and Next say where they go by book code: "PHM 1:3". When
+every match is in the source text, the replace field is greyed with a tooltip
+saying why. The search icon in the header opens /find with the words.
 
 ## Sub-features
 
 - `count`: "n of total". The total stays the same while stepping from book to book.
-- `step`: Previous and Next, labelled with where they go; a book name only when it changes.
+- `step`: Previous and Next, labelled with where they go by book code ("3JN 1:6").
+- `replace`: the field greyed when only the source text has the word; Replace shown once there is a replacement.
+- `advanced`: the header's search icon opens /find with the query.
 - `source`: the open source text's matches, interleaved project-wide.
 - `chapter`: in chapter view, stepping to a match in another chapter shows that chapter.
 
@@ -36,7 +40,7 @@ Preconditions:
   `[data-testid=find-box-count]` reads `1 of 38` (both texts, Philemon, 3 John and Jude).
 - **Step.** Click `[data-testid=find-box-next]` about ten times. The page goes
   from PHM to 3JN and the total stays `38`. The buttons' text names the
-  neighbouring places.
+  neighbouring places by book code.
 - **Chapter.** In Psalms, search "blessed" and click Next: the header goes
   "Psalms 1" → "Psalms 2" → "Psalms 1".
 - **Proof.** Screenshots before and after crossing a book, the count on each

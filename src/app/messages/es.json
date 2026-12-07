@@ -1741,7 +1741,6 @@
   "menu_review_and_publish": "Revisar y publicar",
   "menu_nothing_new_since_last_version": "Nada ha cambiado desde tu última versión",
   "menu_share_project": "Compartir proyecto…",
-  "menu_alerts": "Alertas",
   "account_sign_in_button": "Iniciar sesión…",
   "account_view": "Ver cuenta",
   "sync_status_connection": "Conexión",
@@ -1811,5 +1810,6 @@
   "findings_issue_actions": "Más opciones para este problema",
   "findings_resize_columns": "Cambiar el ancho del texto y la lista",
   "findings_nothing_left": "Nada que revisar",
-  "findings_filter_row": "{label} ({count})"
+  "findings_filter_row": "{label} ({count})",
+  "findings_ignore": "Ignorar"
 }

@@ -9,6 +9,8 @@ export interface TooltipProps {
   readonly children: JSX.Element;
   /** Held open (true) or shut (false) by its owner, as Save Changes does to answer a click; otherwise hover decides. */
   readonly open?: boolean;
+  /** Stretch the trigger to its row (`flex` rather than `inline-flex`): a whole list row is the target. */
+  readonly block?: boolean;
 }
 
 /**
@@ -32,7 +34,7 @@ export function Tooltip(props: TooltipProps) {
     <UiTooltip delay={250} closeDelay={80} closeOnPress={false} type="label" open={props.open}>
       <TooltipTrigger
         render={(trigger) => (
-          <span {...trigger} class="inline-flex">
+          <span {...trigger} class={props.block === true ? "flex w-full" : "inline-flex"}>
             {props.children}
             <TooltipContent
               side={props.side ?? "top"}

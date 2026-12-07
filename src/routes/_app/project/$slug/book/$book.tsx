@@ -4,7 +4,7 @@ import { Show, createEffect, untrack } from "solid-js";
 import { m } from "#app/paraglide/messages";
 import { useShell } from "#app/ProjectContext";
 import { REFERENCE_WIDTH } from "#app/settings";
-import { DelayedSpinner, Resizable } from "#app/ui/primitives";
+import { DelayedSpinner, Resizable, cx } from "#app/ui/primitives";
 import { AlignedProvider } from "#app/ui/workspace/aligned";
 import { EditorPanel } from "#app/ui/workspace/EditorPanel";
 import { ReferenceColumn } from "#app/ui/workspace/ReferenceColumn";
@@ -24,7 +24,11 @@ function BookPage(props: { readonly root: string; readonly bookId: string }) {
   );
 
   return (
-    <main class="flex h-full min-h-0 min-w-0 flex-col gap-3 bg-surface-canvas p-6">
+    <main
+      // No bottom padding on the page: the reference, bare on it, scrolls to the
+      // window's edge rather than stopping short; the editor card keeps its 24px.
+      class="flex h-full min-h-0 min-w-0 flex-col gap-3 bg-surface-canvas px-6 pt-6"
+    >
       <Show
         when={shell.focused()}
         fallback={
@@ -44,7 +48,7 @@ function BookPage(props: { readonly root: string; readonly bookId: string }) {
                 — the caret's paired-verse reveal in each pane. Provided as
                 `null`: none, said explicitly. */}
             <AlignedProvider value={null}>
-              <div class="flex min-h-0 w-full flex-1">
+              <div class={cx("flex min-h-0 w-full flex-1", !shell.referenceSplit() && "pb-6")}>
                 <Show when={shell.referenceSplit()} fallback={<EditorPanel book={book()} />}>
                   <Resizable.Root
                     class="min-h-0 min-w-0 flex-1"
@@ -54,15 +58,15 @@ function BookPage(props: { readonly root: string; readonly bookId: string }) {
                     }}
                   >
                     {/* The reference: no border, no surface, straight on the
-                        page — only the editor beside it is a panel. 14px down:
-                        the editor's 2px outline and 12px padding, so the two
-                        control rows share a line. */}
+                        page — only the editor beside it is a panel. 12px down,
+                        the editor bar's own padding (its 2px rule is under it),
+                        so the picker, the bar and Hide books share a middle. */}
                     <Resizable.Panel
                       initialSize={referenceInitial}
                       minSize={REFERENCE_WIDTH.min}
                       maxSize={REFERENCE_WIDTH.max}
                       maxPixels={referenceCeiling}
-                      class="flex min-w-0 flex-col pe-6 pt-3.5"
+                      class="flex min-w-0 flex-col pe-6 pt-3"
                     >
                       <ReferenceColumn />
                     </Resizable.Panel>
@@ -74,7 +78,7 @@ function BookPage(props: { readonly root: string; readonly bookId: string }) {
                       class="translate-x-px"
                       label={m.refine_resize_reference()}
                     />
-                    <Resizable.Panel class="flex min-w-0 flex-col" minPixels={editorFloor}>
+                    <Resizable.Panel class="flex min-w-0 flex-col pb-6" minPixels={editorFloor}>
                       <EditorPanel book={book()} split />
                     </Resizable.Panel>
                   </Resizable.Root>

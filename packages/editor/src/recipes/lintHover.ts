@@ -22,12 +22,17 @@ class HoverGrace {
   #pointer: { x: number; y: number } | null = null;
   #anchor: DOMRect | null = null;
   #locked = false;
+  #dragging = false;
   #closing: ReturnType<typeof setTimeout> | undefined;
   readonly #move: (event: MouseEvent) => void;
 
   constructor(view: EditorView) {
     this.#view = view;
     this.#move = (event) => {
+      // A drag is a selection being made: the popover is not reopened or
+      // closed under it, since each of those is a dispatch mid-drag.
+      this.#dragging = event.buttons !== 0;
+      if (this.#dragging) return;
       this.#pointer = { x: event.clientX, y: event.clientY };
       this.#reconsider();
     };
@@ -42,7 +47,7 @@ class HoverGrace {
       this.#cancel();
       return;
     }
-    if (this.#locked) return;
+    if (this.#locked || this.#dragging) return;
     const pointer = this.#pointer;
     if (pointer === null) return;
     this.#locked = true;

@@ -1,6 +1,9 @@
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
+import ChevronDown from "lucide-solid/icons/chevron-down";
+import ChevronUp from "lucide-solid/icons/chevron-up";
 import CircleCheck from "lucide-solid/icons/circle-check";
 import Ellipsis from "lucide-solid/icons/ellipsis";
+import EyeOff from "lucide-solid/icons/eye-off";
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -11,9 +14,11 @@ import * as Findings from "#core/findings/findings";
 import { useShell, type Shell } from "../../ProjectContext";
 import { REVIEW_CARDS_WIDTH } from "../../settings";
 import { checkSwitchOf } from "../../sousSettings";
-import { allow, checkLabel, flaggedText, turnOff } from "../../suppressAnswers";
+import { allow, checkLabel, fineHere, flaggedText, turnOff } from "../../suppressAnswers";
+import { setHeldMark } from "../heldMark";
 import {
   Badge,
+  Button,
   DelayedSpinner,
   EmptyState,
   IconButton,
@@ -26,6 +31,7 @@ import { findingMessage } from "../rules/labelMessages";
 import { SearchDialog } from "../search/SearchDialog";
 import { EditorPanel } from "../workspace/EditorPanel";
 import { claimSidebar } from "../workspace/sidebarSlot";
+import { codeHelp, codeLabel } from "./findingLabels";
 import { createFindingsFeed, foldRuns, type FindingsRow } from "./findingsFeed";
 import { createFindingsFilter, type FindingsFilterState } from "./findingsFilter";
 import { FindingsFilters } from "./FindingsFilters";
@@ -150,15 +156,26 @@ function IssueRow(props: {
   readonly active: boolean;
   readonly onPick: () => void;
 }) {
+  const shell = useShell();
+  const [why, setWhy] = createSignal(false, { name: "issueWhy" });
+  // The finding's own sentence already says what is wrong here, so after it
+  // the check's help adds only its example; without one, the help says it all.
+  const help = (): string | undefined => {
+    const text = codeHelp(props.issue.finding.code);
+    if (text === undefined || props.issue.finding.described === undefined) return text;
+    const example = text.indexOf("Example:");
+    return example === -1 ? undefined : text.slice(example);
+  };
+  const ignorable = (): boolean => props.issue.finding.suppression !== undefined;
   return (
     <li
       data-finding={props.issue.finding.id}
       data-code={props.issue.finding.code}
       data-severity={props.issue.finding.severity}
       data-active={props.active ? "" : undefined}
-      class="relative flex items-start gap-2 rounded-xl bg-surface-primary py-3 ps-4 pe-2 transition-shadow data-active:shadow-medium"
+      class="relative flex flex-col gap-3 rounded-xl bg-surface-primary py-3 ps-4 pe-2 transition-shadow data-active:shadow-medium"
     >
-      {/* The whole row picks it: a real button laid over it; the menu sits above (`relative`). */}
+      {/* The whole card picks it: a real button laid over it; the controls sit above (`relative`). */}
       <button
         type="button"
         aria-label={placeOf(props.issue.row)}
@@ -166,24 +183,69 @@ function IssueRow(props: {
         data-issue-pick
         onClick={() => props.onPick()}
       />
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <div class="flex min-w-0 flex-col gap-1 pe-2">
         <div class="flex min-w-0 items-center gap-2">
           <span class="min-w-0 truncate text-small font-semibold text-on-surface-primary">
             {placeOf(props.issue.row)}
           </span>
           <Show when={props.issue.finding.severity === "error"}>
-            <Badge tone="warning" data-issue-warning>
-              {m.findings_warning()}
-            </Badge>
+            <Badge tone="warning">{m.findings_warning()}</Badge>
           </Show>
         </div>
-        <p class="text-small text-on-surface-secondary">
-          <Show when={props.issue.finding.described} fallback={findingMessage(props.issue.finding)}>
-            {(described) => <SousSentence message={described()} tier="headline" />}
+        {/* The check that flagged it, by name, with its why folded in beside it. */}
+        <div class="flex min-w-0 items-center justify-between gap-2">
+          <span class="min-w-0 text-small text-on-surface-secondary" data-issue-rule>
+            {codeLabel(props.issue.finding.code)}
+          </span>
+          <Show when={props.active}>
+            <button
+              type="button"
+              aria-expanded={why() ? "true" : "false"}
+              class="relative -me-1 inline-flex shrink-0 w-fit cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-small font-medium text-on-surface-secondary hover:bg-surface-secondary"
+              data-issue-why
+              onClick={() => setWhy((open) => !open)}
+            >
+              {m.findings_why()}
+              <Show when={why()} fallback={<ChevronDown size={16} aria-hidden="true" />}>
+                <ChevronUp size={16} aria-hidden="true" />
+              </Show>
+            </button>
           </Show>
-        </p>
+        </div>
+        <Show when={props.active}>
+          <Show when={why()}>
+            {/* What was found here, then what the check looks for: one short paragraph. */}
+            <p class="text-small text-on-surface-secondary" data-issue-why-text>
+              <Show
+                when={props.issue.finding.described}
+                fallback={help() ?? findingMessage(props.issue.finding)}
+              >
+                {(described) => <SousSentence message={described()} tier="headline" />}
+              </Show>
+              <Show when={props.issue.finding.described !== undefined && help()}>
+                {(text) => <> {text()}</>}
+              </Show>
+            </p>
+          </Show>
+        </Show>
       </div>
-      <IssueMenu finding={props.issue.finding} />
+      <Show when={props.active}>
+        <div class="relative flex items-center gap-2">
+          <Show when={ignorable()}>
+            <Button
+              size="md"
+              variant="secondary"
+              icon={<EyeOff />}
+              title={m.findings_hide_this_one_it_comes()}
+              data-issue-ignore
+              onClick={() => fineHere(shell, props.issue.finding)}
+            >
+              {m.findings_ignore()}
+            </Button>
+          </Show>
+          <IssueMenu finding={props.issue.finding} />
+        </div>
+      </Show>
     </li>
   );
 }
@@ -216,9 +278,21 @@ export function FindingsPanel() {
     name: "findingsActive",
   });
 
+  onCleanup(() => setHeldMark(undefined));
+  // The active issue fixed or ignored: its card is gone, and so is its highlight.
+  createEffect(
+    () => active() !== undefined && !issues().some((issue) => issue.key === active()),
+    (gone) => {
+      if (!gone) return;
+      setActive(undefined);
+      setHeldMark(undefined);
+    },
+  );
+
   const pick = (issue: Issue): void => {
     setActive(issue.key);
     const { bookId, from, to } = issue.finding;
+    setHeldMark({ bookId, from, to: Math.max(to, from + 1) });
     void shell.focus(bookId).then(() => shell.aim(bookId, from, to));
   };
 
@@ -274,15 +348,10 @@ export function FindingsPanel() {
           class="flex min-h-0 flex-col"
         >
           <aside class="flex min-h-0 w-full flex-1 flex-col" data-findings={summary().shown}>
-            <div class="flex flex-col gap-3 px-3 pt-3 pb-2">
+            {/* The title and its one filter share a row. */}
+            <div class="flex items-center justify-between gap-3 px-3 pt-3 pb-2">
               <h1 class="text-h3 font-semibold text-on-surface-primary">{m.common_findings()}</h1>
-              <div class="flex items-center gap-2">
-                <FindingsFilters
-                  state={filters}
-                  facets={summary().facets}
-                  shown={issues().length}
-                />
-              </div>
+              <FindingsFilters state={filters} facets={summary().facets} shown={issues().length} />
             </div>
             <div
               ref={(element) => {

@@ -1727,5 +1727,6 @@
   "findings_issue_actions": "Plus pour ce problème",
   "findings_resize_columns": "Redimensionner le texte et la liste",
   "findings_nothing_left": "Rien à corriger",
-  "findings_filter_row": "{label} ({count})"
+  "findings_filter_row": "{label} ({count})",
+  "findings_ignore": "Ignorer"
 }
