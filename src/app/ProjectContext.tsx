@@ -132,7 +132,6 @@ export interface Shell {
 
   readonly changed: (event: ShellEvent) => void;
 
-  readonly report: (message: string) => void;
   readonly paletteOpen: Accessor<boolean>;
   readonly setPaletteOpen: (open: boolean) => void;
   readonly importOpen: Accessor<boolean>;
@@ -270,10 +269,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
   const layout = createLayoutPreferences({ services, keys });
   const { updateAvailable } = createUpdateCheck(services);
 
-  const report = (message: string): void => {
-    services.composition.observability.note("shell.report", "consumed", message);
-  };
-
   const stores = makeShellStores({ services, open: () => live });
   const {
     changed,
@@ -327,7 +322,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     stampOf,
     live: liveProject,
     persist: layout.persist,
-    report,
     slug,
     slugFor,
   });
@@ -347,7 +341,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setFocused,
     setCursor,
     live: liveProject,
-    report,
     lastLocation: reader.lastLocation,
     startInDefaultMode: () => {
       const start = services.settings.get(keys.startMode);
@@ -366,7 +359,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setCursor,
     aim,
     slugFor,
-    report,
   });
 
   const shell: Shell = {
@@ -416,7 +408,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     suppress: (target, rung) => suppressions.suppress(target, rung),
     unsuppress: (id) => suppressions.unsuppress(id),
     suppressedBy: (target) => suppressions.rungOf(target),
-    report,
     paletteOpen,
     setPaletteOpen: (open) => {
       setPaletteOpen(open);
@@ -490,7 +481,6 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     sidebarOpen: shell.sidebarOpen,
     setSidebarOpen: shell.setSidebarOpen,
     aim,
-    report,
     changed,
   };
 

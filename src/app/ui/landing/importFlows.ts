@@ -7,7 +7,13 @@ import { remoteVerdict } from "#core/remote/remote";
 import { classify, commit, stage } from "#core/resources/import";
 import type { Dropped } from "#platform/web/intake";
 
-import { AlreadyHeld, announceSourceTexts, arrivalRoot, cloneArrival } from "../../arrival";
+import {
+  AlreadyHeld,
+  announceSourceTexts,
+  arrivalRoot,
+  cloneArrival,
+  offerSourceTexts,
+} from "../../arrival";
 import { APP_AUTHOR } from "../../author";
 import { describe, reasonOf, remoteReasonOf } from "../../describe";
 import type { Message } from "../../i18n";
@@ -180,7 +186,7 @@ const classifyAndCommit = async (
     tone: "success",
   });
   await run(rememberProject(services.projectsRoot, into, undefined));
-  void announceSourceTexts(services, into);
+  void offerSourceTexts(services, into);
   operation.end("passed", { "import.phase": "complete" });
   flow.context.onImported();
 };

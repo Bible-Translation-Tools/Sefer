@@ -513,6 +513,8 @@ function HistoryRow(props: {
     <button
       type="button"
       data-commit={props.commit.id}
+      // The note, its author and when: the person's words and data, not a label to Title Case.
+      data-keep-case
       aria-current={props.selected === props.commit.id ? "true" : undefined}
       class={ROW}
       onClick={() => props.onChoose(props.commit.id)}
@@ -695,7 +697,7 @@ function ChangedBooks(props: {
       <For each={props.shown}>
         {(changes) => (
           <span class="flex items-center gap-2" data-diff-book={changes.bookId}>
-            <strong class="text-small font-semibold text-on-surface-primary">
+            <strong class="text-small font-semibold text-on-surface-primary" data-keep-case>
               {props.nameOf(changes.bookId)}
             </strong>
             <Show
@@ -847,7 +849,12 @@ export function HistoryPanel() {
   return (
     <main class="flex h-full min-w-0 flex-col gap-4 p-6" data-history>
       <PanelHeader
-        title={selectedCommit()?.message ?? m.common_history()}
+        title={
+          <Show when={selectedCommit()} fallback={m.common_history()}>
+            {/* A version's note is the person's words: no Title Case. */}
+            {(commit) => <span data-keep-case>{commit().message}</span>}
+          </Show>
+        }
         subtitle={
           <Show when={selectedCommit()}>{(commit) => <CommitSubtitle commit={commit()} />}</Show>
         }

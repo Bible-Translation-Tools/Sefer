@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:03.314 --> 00:00:06.164
+Click in a verse and type, like any document
+
+00:00:06.164 --> 00:00:10.876
+Sefer saves to this device as you type
+
+00:00:10.876 --> 00:00:13.837
+Undo takes a change back
+
+00:00:13.837 --> 00:00:18.306
+Redo, in the menu, brings it back
+
+00:00:19.010 --> 00:00:21.616
+Right-click a line to see what it can become
+
+00:00:21.616 --> 00:00:24.695
+Make it poetry, a heading, or another kind of line
+
+00:00:24.695 --> 00:00:31.657
+Add paragraph starts a new paragraph at that point
+
+00:00:31.657 --> 00:00:34.060
+No backslash markers needed; Undo takes either back
+
+00:00:34.764 --> 00:00:37.144
+Right-click where the footnote belongs
+
+00:00:37.144 --> 00:00:44.908
+Choose Footnote, type the note, and add it
+
+00:00:44.908 --> 00:00:48.931
+Its mark now sits in the verse, where you put it
+
+00:00:53.103 --> 00:00:56.521
+Here verse 5 is written twice
+
+00:00:56.521 --> 00:00:58.815
+Click a verse number to change it
+
+00:00:58.815 --> 00:01:02.644
+Type the right number and press Enter
+
+00:01:02.644 --> 00:01:05.051
+Backspace never deletes a verse number by accident
+
+00:01:05.753 --> 00:01:09.976
+Ctrl+K and a reference goes straight there
+
+00:01:09.976 --> 00:01:13.554
+Verse 5 has no number: it runs into verse 4
+
+00:01:13.554 --> 00:01:15.138
+Put the cursor where the verse starts
+
+00:01:15.138 --> 00:01:19.776
+In the command palette, run Insert verse
+
+00:01:19.776 --> 00:01:23.616
+Sefer gives it the next number
+
+00:01:27.785 --> 00:01:32.199
+USFM markers can be typed straight into the text
+
+00:01:32.199 --> 00:01:38.786
+Sefer offers USFM mode, which shows every marker
+
+00:01:38.786 --> 00:01:46.619
+The book's menu switches back to formatted text

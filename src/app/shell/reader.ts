@@ -22,6 +22,7 @@ import type { Location } from "../location";
 import type { Services } from "../services";
 import type { LastLocation, LastLocations, shellKeys } from "../settings";
 import type { ShellStores } from "../shellStores";
+import { toasts } from "../ui/primitives";
 import type { Navigate, LiveProject, Reveal, RevealAt, RevealCaret } from "./types";
 
 export interface ReaderDeps {
@@ -45,7 +46,6 @@ export interface ReaderDeps {
   readonly stampOf: ShellStores["stampOf"];
   readonly live: LiveProject;
   readonly persist: <S>(key: SettingKey<S>, value: S) => void;
-  readonly report: (message: string) => void;
   readonly slug: () => string;
   readonly slugFor: (root: string) => string;
 }
@@ -171,12 +171,12 @@ const createPlace = ({
 const arriveAt = (
   held: EditorBook,
   want: Address,
-  steps: Pick<ReaderDeps, "location" | "report"> & {
+  steps: Pick<ReaderDeps, "location"> & {
     readonly showChapter: (ordinal: number) => void;
     readonly aim: (bookId: BookId, from: number, to?: number, at?: RevealAt) => void;
   },
 ): void => {
-  const { location, report, showChapter, aim } = steps;
+  const { location, showChapter, aim } = steps;
   const analysis = held.structure().analysis;
   if (analysis == null) return;
   const place = (): string => location.label(want);
@@ -198,7 +198,7 @@ const arriveAt = (
           const at = ordinalAt(found.within.from);
           if (at >= 0) showChapter(at);
         }
-        report(m.reader_place_is_not_in_this({ place: place() }));
+        toasts.info({ title: m.reader_place_is_not_in_this({ place: place() }) });
         return;
       }
       case "ambiguous": {
@@ -208,7 +208,7 @@ const arriveAt = (
           if (at >= 0) showChapter(at);
           if (want.kind === "verses") aim(held.id, first.from, undefined, "top");
         }
-        report(m.reader_place_appears_more_than_once({ place: place() }));
+        toasts.info({ title: m.reader_place_appears_more_than_once({ place: place() }) });
         return;
       }
     }
@@ -236,7 +236,6 @@ export const createReader = ({
   stampOf,
   live,
   persist,
-  report,
   slug,
   slugFor,
 }: ReaderDeps) => {
@@ -295,7 +294,7 @@ export const createReader = ({
     );
     const editing = seated === undefined ? undefined : services.seated(bookId);
     if (editing === undefined) {
-      report(m.common_could_not_open_book_book({ book: bookId }));
+      toasts.error({ title: m.common_could_not_open_book_book({ book: bookId }) });
       return;
     }
     setFocused(editing);
@@ -375,11 +374,11 @@ export const createReader = ({
   const showReference = (address: Address): void => {
     if (project() === undefined) return;
     if (!location.holds(address.book)) {
-      report(
-        m.reader_this_project_has_no_book({
+      toasts.info({
+        title: m.reader_this_project_has_no_book({
           book: location.label({ kind: "book", book: address.book }),
         }),
-      );
+      });
       return;
     }
     if (address.kind !== "book") setPendingPlace(address);
@@ -409,7 +408,7 @@ export const createReader = ({
     ({ held, want }) => {
       if (want === undefined || held === undefined || held.id !== want.book) return;
       setPendingPlace(undefined);
-      arriveAt(held, want, { location, report, showChapter, aim });
+      arriveAt(held, want, { location, showChapter, aim });
     },
   );
 

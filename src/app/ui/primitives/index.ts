@@ -27,3 +27,4 @@ export { Coachmark } from "./Coachmark";
 export * as toasts from "./toasts";
 export { BookScope, scopeBooks, type BookScopeKind } from "./BookScope";
 export { createHeld } from "./held";
+export { useShortcut } from "./shortcuts";

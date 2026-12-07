@@ -1,5 +1,5 @@
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
-import { Data, Effect, type FileSystem, Option } from "effect";
+import { Data, Effect, FileSystem, Option } from "effect";
 
 import type { Galley } from "../galley";
 import { Git, type CommitId } from "../git/git";
@@ -53,6 +53,9 @@ const reviewRefusal = (review: readonly BookFacts[]) =>
     `both sides changed ${review.map((book) => book.bookId).join(", ")}`,
     review.map((book) => book.bookId),
   );
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
+  a.length === b.length && a.every((byte, index) => byte === b[index]);
 
 const fromPort = (error: {
   readonly reason: string;
@@ -155,7 +158,23 @@ const program = (options: ReceiveOptions) =>
 
     const status = yield* Effect.mapError(git.status(repo), fromPort);
     const theirs = new Set(changed.map((entry) => entry.path));
-    const unrecorded = status.changed.map((entry) => entry.path).filter((path) => theirs.has(path));
+    // A file that already reads as the incoming version is no change of this device's: it is
+    // what Review wrote when the person accepted theirs, and autosave kept. Recording it first
+    // would put a copy of their commit on this side and turn a fast-forward into a merge.
+    const fileSystem = yield* FileSystem.FileSystem;
+    const alreadyTheirs = (path: string) =>
+      Effect.orElseSucceed(
+        Effect.gen(function* () {
+          const here = yield* fileSystem.readFile(`${repo.root}/${path}`);
+          const incoming = yield* git.show(repo, tip, path);
+          return sameBytes(here, incoming);
+        }),
+        () => false,
+      );
+    const unrecorded: string[] = [];
+    for (const entry of status.changed)
+      if (theirs.has(entry.path) && !(yield* alreadyTheirs(entry.path)))
+        unrecorded.push(entry.path);
     if (unrecorded.length > 0)
       return yield* Effect.fail(
         refuse("unrecorded", `changes here no version holds: ${unrecorded.join(", ")}`),

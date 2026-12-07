@@ -1,792 +1,859 @@
 {
-  "clips": [
+  "videos": [
     {
-      "name": "open-a-project",
-      "title": "Opening a project",
-      "tryAt": "/projects",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:08:16.394Z",
-      "captions": [
+      "name": "getting-started",
+      "title": "Getting started",
+      "commit": "8a9ac981b963c5c2b26683a80123540d1118b8d7-dirty",
+      "recorded": "2026-12-03T23:48:55.777Z",
+      "length": 146.788,
+      "chapters": [
         {
-          "start": 0.001,
-          "text": "Projects already on this device are listed here",
-          "end": 3.639
-        },
-        {
-          "start": 3.639,
-          "text": "Open one to start working on it",
-          "end": 6.596
-        },
-        {
-          "start": 6.596,
-          "text": "The books are on the left, the text beside them",
-          "end": 10.195
-        },
-        {
-          "start": 10.195,
-          "text": "Pick a chapter to go straight to it",
-          "end": 13.311
-        }
-      ]
-    },
-    {
-      "name": "interface-language",
-      "title": "Interface language",
-      "tryAt": "/project/small-nt",
-      "commit": "a58c77eae3069e52ea124d1b941063419d79103c-dirty",
-      "recorded": "2026-12-01T23:47:00.899Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Choose the language of Sefer's menus and buttons",
-          "end": 6.52
-        },
-        {
-          "start": 6.52,
-          "text": "It changes at once; your project's text does not",
-          "end": 13.656
-        },
-        {
-          "start": 13.656,
-          "text": "Change it back the same way",
-          "end": 21.019
-        }
-      ]
-    },
-    {
-      "name": "wacs-sign-in",
-      "title": "Signing in to WACS",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:21:43.309Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Sign in with your WACS account to share your work",
-          "end": 2.377
-        },
-        {
-          "start": 2.377,
-          "text": "Your username or email, and your password",
-          "end": 9.415
-        },
-        {
-          "start": 9.415,
-          "text": "The account button shows who is signed in",
-          "end": 13.047
-        }
-      ]
-    },
-    {
-      "name": "wacs-download",
-      "title": "Downloading a project from WACS",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:22:04.076Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Projects on WACS are listed here; search by language",
-          "end": 3.636
-        },
-        {
-          "start": 3.636,
-          "text": "Or paste the link a teammate sent you",
-          "end": 12.115
-        },
-        {
-          "start": 12.116,
-          "text": "It is now on this device, ready to open",
-          "end": 15.733
-        }
-      ]
-    },
-    {
-      "name": "import-a-zip",
-      "title": "Importing a project from a zip",
-      "tryAt": "/projects",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:09:53.449Z",
-      "captions": [
-        {
-          "start": 0.517,
-          "text": "A project in a zip file comes in from your computer",
-          "end": 3.954
-        },
-        {
-          "start": 3.954,
-          "text": "Choose the zip; no internet is needed",
-          "end": 8.229
-        },
-        {
-          "start": 8.229,
-          "text": "Sefer reads it and adds it to your projects",
-          "end": 13.987
-        }
-      ]
-    },
-    {
-      "name": "move-around",
-      "title": "Moving around a project",
-      "tryAt": "/project/en-ulb-seeded/book/MRK",
-      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
-      "recorded": "2026-12-01T22:40:58.522Z",
-      "captions": [
-        {
-          "start": 0.002,
-          "text": "Open a book, then pick one of its chapters",
-          "end": 4.863
-        },
-        {
-          "start": 4.863,
-          "text": "Or type a book's name to find it",
-          "end": 12.102
-        },
-        {
-          "start": 12.102,
-          "text": "Ctrl+K opens the command palette; type a reference",
-          "end": 17.631
-        },
-        {
-          "start": 17.631,
-          "text": "Hide the book list to give the text more room",
-          "end": 22.922
-        }
-      ]
-    },
-    {
-      "name": "edit-a-verse",
-      "title": "Changing a verse",
-      "tryAt": "/project/small-nt",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:10:46.051Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Click in a verse and type, like any document",
-          "end": 2.858
-        },
-        {
-          "start": 2.858,
-          "text": "Sefer saves to this device as you type",
-          "end": 7.558
-        },
-        {
-          "start": 7.558,
-          "text": "Undo takes a change back",
-          "end": 10.525
-        },
-        {
-          "start": 10.525,
-          "text": "Redo, in the menu, brings it back",
-          "end": 15.015
-        }
-      ]
-    },
-    {
-      "name": "line-types",
-      "title": "Changing a line's type",
-      "tryAt": "/project/small-nt/book/PHM",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:11:07.811Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Right-click a line to see what it can become",
-          "end": 2.636
-        },
-        {
-          "start": 2.636,
-          "text": "Make it poetry, a heading, or another kind of line",
-          "end": 5.732
-        },
-        {
-          "start": 5.732,
-          "text": "Add paragraph starts a new paragraph at that point",
-          "end": 12.712
-        },
-        {
-          "start": 12.712,
-          "text": "No backslash markers needed; Undo takes either back",
-          "end": 15.115
-        }
-      ]
-    },
-    {
-      "name": "add-a-footnote",
-      "title": "Adding a footnote",
-      "tryAt": "/project/small-nt/book/PHM",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:11:28.766Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Right-click where the footnote belongs",
-          "end": 2.427
-        },
-        {
-          "start": 2.427,
-          "text": "Choose Footnote, type the note, and add it",
-          "end": 10.238
-        },
-        {
-          "start": 10.238,
-          "text": "Its mark now sits in the verse, where you put it",
-          "end": 14.269
-        }
-      ]
-    },
-    {
-      "name": "verse-numbers",
-      "title": "Correcting a verse number",
-      "tryAt": "/project/en-ulb-seeded/book/2TH",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:11:49.494Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Here verse 5 is written twice",
-          "end": 3.388
-        },
-        {
-          "start": 3.388,
-          "text": "Click a verse number to change it",
-          "end": 5.699
-        },
-        {
-          "start": 5.699,
-          "text": "Type the right number and press Enter",
-          "end": 9.531
-        },
-        {
-          "start": 9.531,
-          "text": "Backspace never deletes a verse number by accident",
-          "end": 11.935
-        }
-      ]
-    },
-    {
-      "name": "insert-a-verse",
-      "title": "Inserting a missing verse",
-      "tryAt": "/project/en-ulb-seeded/book/PHP",
-      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
-      "recorded": "2026-12-01T22:41:21.174Z",
-      "captions": [
-        {
-          "start": 0.002,
-          "text": "Verse 5 has no number: it runs into verse 4",
-          "end": 3.589
-        },
-        {
-          "start": 3.589,
-          "text": "Put the cursor where the verse starts",
-          "end": 5.171
-        },
-        {
-          "start": 5.171,
-          "text": "In the command palette, run Insert verse",
-          "end": 10.171
-        },
-        {
-          "start": 10.171,
-          "text": "Sefer gives it the next number",
-          "end": 14.022
-        }
-      ]
-    },
-    {
-      "name": "usfm-mode",
-      "title": "Working in USFM",
-      "tryAt": "/project/small-nt/book/PHM",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:12:42.728Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "USFM markers can be typed straight into the text",
-          "end": 4.553
-        },
-        {
-          "start": 4.553,
-          "text": "Sefer offers USFM mode, which shows every marker",
-          "end": 11.134
-        },
-        {
-          "start": 11.134,
-          "text": "The book's menu switches back to formatted text",
-          "end": 18.987
-        }
-      ]
-    },
-    {
-      "name": "word-round-trip",
-      "title": "Editing a book in Word",
-      "tryAt": "/project/small-nt/book/PHM",
-      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
-      "recorded": "2026-12-01T22:41:47.015Z",
-      "captions": [
-        {
-          "start": 0.002,
-          "text": "Export a book to Word to work on it there",
-          "end": 5.11
-        },
-        {
-          "start": 5.11,
-          "text": "Bring it back with Import from Word or LibreOffice",
-          "end": 11.942
-        },
-        {
-          "start": 11.942,
-          "text": "Changes shows what the import will do to the book",
-          "end": 15.645
-        },
-        {
-          "start": 15.645,
-          "text": "Import, and one Undo takes it all back",
-          "end": 18.934
-        }
-      ]
-    },
-    {
-      "name": "word-template",
-      "title": "A Word template for a new book",
-      "tryAt": "/project/small-nt",
-      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
-      "recorded": "2026-12-01T22:42:04.409Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Writing a new book in Word? Start from the template",
-          "end": 4.902
-        },
-        {
-          "start": 4.902,
-          "text": "Its styles carry every marker, so nothing is guessed",
-          "end": 8.889
-        },
-        {
-          "start": 8.889,
-          "text": "The book you have open can be exported the same way",
-          "end": 12.473
-        }
-      ]
-    },
-    {
-      "name": "save-and-review",
-      "title": "Saving and recording a version",
-      "tryAt": "/project/small-nt",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:14:13.675Z",
-      "captions": [
-        {
+          "title": "A first look",
           "start": 0,
-          "text": "Your edits are saved on this device as you type",
-          "end": 4.653
+          "end": 30.544,
+          "clips": [
+            {
+              "name": "first-look",
+              "title": "Sefer the first time",
+              "start": 0,
+              "end": 11.455
+            },
+            {
+              "name": "interface-language",
+              "title": "Interface language",
+              "start": 11.455,
+              "end": 30.544
+            }
+          ]
         },
         {
-          "start": 4.653,
-          "text": "Save shows every change since your last version",
-          "end": 7.804
+          "title": "A project from WACS",
+          "start": 30.544,
+          "end": 65.737,
+          "clips": [
+            {
+              "name": "wacs-sign-in",
+              "title": "Signing in to WACS",
+              "start": 30.544,
+              "end": 47.155
+            },
+            {
+              "name": "wacs-download",
+              "title": "Downloading a project from WACS",
+              "start": 47.155,
+              "end": 65.737
+            }
+          ]
         },
         {
-          "start": 7.804,
-          "text": "Keep each change, or take back the old wording",
-          "end": 11.187
+          "title": "A project from a zip",
+          "start": 65.737,
+          "end": 83.061,
+          "clips": [
+            {
+              "name": "import-a-zip",
+              "title": "Importing a project from a zip",
+              "start": 65.737,
+              "end": 83.061
+            }
+          ]
         },
         {
-          "start": 11.187,
-          "text": "Save records a version, with your name and a note",
-          "end": 20.218
+          "title": "Moving around",
+          "start": 83.061,
+          "end": 111.976,
+          "clips": [
+            {
+              "name": "move-around",
+              "title": "Moving around a project",
+              "start": 83.061,
+              "end": 111.976
+            }
+          ]
         },
         {
-          "start": 20.218,
-          "text": "The version is kept in History",
-          "end": 25.409
+          "title": "Settings",
+          "start": 111.976,
+          "end": 146.788,
+          "clips": [
+            {
+              "name": "settings-from-the-palette",
+              "title": "Settings from the command palette",
+              "start": 111.976,
+              "end": 146.788
+            }
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "start": 2.905,
+          "end": 6.737,
+          "text": "The first time, Sefer has no projects in it yet"
+        },
+        {
+          "start": 6.737,
+          "end": 10.755,
+          "text": "Bring one in from WACS, or from a zip or folder on your computer"
+        },
+        {
+          "start": 11.455,
+          "end": 17.659,
+          "text": "Choose the language of Sefer's menus and buttons"
+        },
+        {
+          "start": 17.659,
+          "end": 22.688,
+          "text": "It changes at once; your projects' text never does"
+        },
+        {
+          "start": 22.688,
+          "end": 29.688,
+          "text": "Change it back the same way"
+        },
+        {
+          "start": 33.451,
+          "end": 35.792,
+          "text": "Sign in with your WACS account to share your work"
+        },
+        {
+          "start": 35.792,
+          "end": 42.818,
+          "text": "Your username or email, and your password"
+        },
+        {
+          "start": 42.818,
+          "end": 46.453,
+          "text": "The account button shows who is signed in"
+        },
+        {
+          "start": 47.155,
+          "end": 50.785,
+          "text": "Projects on WACS are listed here; search by language"
+        },
+        {
+          "start": 50.785,
+          "end": 59.266,
+          "text": "Or paste the link a teammate sent you"
+        },
+        {
+          "start": 59.266,
+          "end": 62.884,
+          "text": "It is now on this device, ready to open"
+        },
+        {
+          "start": 68.642,
+          "end": 72.073,
+          "text": "No internet? A zip brings a project in from your computer"
+        },
+        {
+          "start": 72.073,
+          "end": 76.45,
+          "text": "Choose the zip a teammate gave you"
+        },
+        {
+          "start": 76.45,
+          "end": 82.207,
+          "text": "Sefer reads it and adds it to your projects"
+        },
+        {
+          "start": 85.963,
+          "end": 88.895,
+          "text": "Open a project to start reading"
+        },
+        {
+          "start": 88.895,
+          "end": 93.69,
+          "text": "Open a book, then pick one of its chapters"
+        },
+        {
+          "start": 93.69,
+          "end": 100.86,
+          "text": "Or type a book's name to find it"
+        },
+        {
+          "start": 100.86,
+          "end": 105.89,
+          "text": "Ctrl+K opens the command palette; type a reference"
+        },
+        {
+          "start": 105.89,
+          "end": 111.121,
+          "text": "Hide the book list to give the text more room"
+        },
+        {
+          "start": 114.879,
+          "end": 118.882,
+          "text": "Any setting can be changed from the command palette"
+        },
+        {
+          "start": 118.882,
+          "end": 121.89,
+          "text": "The palette stays open; the arrow keys move the choice"
+        },
+        {
+          "start": 121.89,
+          "end": 126.402,
+          "text": "A switch flips where it is"
+        },
+        {
+          "start": 126.402,
+          "end": 129.584,
+          "text": "A longer choice opens a list of its own"
+        },
+        {
+          "start": 129.584,
+          "end": 131.214,
+          "text": "Backspace goes back"
+        },
+        {
+          "start": 131.214,
+          "end": 137.941,
+          "text": "One chapter at a time is always in the list"
+        },
+        {
+          "start": 137.941,
+          "end": 143.026,
+          "text": "Every setting is also in Settings, in the menu"
+        },
+        {
+          "start": 143.026,
+          "end": 146.086,
+          "text": "Display mode goes back to light here"
         }
       ]
     },
     {
-      "name": "history",
-      "title": "History",
-      "tryAt": "/project/small-nt",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:14:44.543Z",
-      "captions": [
+      "name": "editing",
+      "title": "Editing",
+      "commit": "8a9ac981b963c5c2b26683a80123540d1118b8d7-dirty",
+      "recorded": "2026-12-03T23:51:23.219Z",
+      "length": 107.321,
+      "chapters": [
         {
-          "start": 0.001,
-          "text": "History lists every version recorded, newest first",
-          "end": 4.562
-        },
-        {
-          "start": 4.562,
-          "text": "Choose a version to see what changed in it",
-          "end": 8.068
-        },
-        {
-          "start": 8.068,
-          "text": "Yours differs shows your text now beside it",
-          "end": 11.764
-        },
-        {
-          "start": 11.764,
-          "text": "Adopt brings that version's wording back",
-          "end": 15.368
-        }
-      ]
-    },
-    {
-      "name": "find-across-books",
-      "title": "Finding a word across books",
-      "tryAt": "/project/en-ulb-seeded/find",
-      "commit": "f900e38f4d5cd401c84564c08b56670c97b13b20",
-      "recorded": "2026-12-01T22:42:28.486Z",
-      "captions": [
-        {
+          "title": "Changing the text",
           "start": 0,
-          "text": "Find in project searches every book at once",
-          "end": 8.105
+          "end": 49.787,
+          "clips": [
+            {
+              "name": "edit-a-verse",
+              "title": "Changing a verse",
+              "start": 0,
+              "end": 19.01
+            },
+            {
+              "name": "line-types",
+              "title": "Changing a line's type",
+              "start": 19.01,
+              "end": 34.764
+            },
+            {
+              "name": "add-a-footnote",
+              "title": "Adding a footnote",
+              "start": 34.764,
+              "end": 49.787
+            }
+          ]
         },
         {
-          "start": 8.105,
-          "text": "Each result is a verse card, grouped by book",
-          "end": 11.674
+          "title": "Verse numbers",
+          "start": 49.787,
+          "end": 84.473,
+          "clips": [
+            {
+              "name": "verse-numbers",
+              "title": "Correcting a verse number",
+              "start": 49.787,
+              "end": 65.753
+            },
+            {
+              "name": "insert-a-verse",
+              "title": "Inserting a missing verse",
+              "start": 65.753,
+              "end": 84.473
+            }
+          ]
         },
         {
-          "start": 11.674,
-          "text": "Show more of the text around a result",
-          "end": 14.847
+          "title": "Working in USFM",
+          "start": 84.473,
+          "end": 107.321,
+          "clips": [
+            {
+              "name": "usfm-mode",
+              "title": "Working in USFM",
+              "start": 84.473,
+              "end": 107.321
+            }
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "start": 3.314,
+          "end": 6.164,
+          "text": "Click in a verse and type, like any document"
         },
         {
-          "start": 14.847,
-          "text": "Click the reference to open that verse in the book",
-          "end": 18.433
+          "start": 6.164,
+          "end": 10.876,
+          "text": "Sefer saves to this device as you type"
+        },
+        {
+          "start": 10.876,
+          "end": 13.837,
+          "text": "Undo takes a change back"
+        },
+        {
+          "start": 13.837,
+          "end": 18.306,
+          "text": "Redo, in the menu, brings it back"
+        },
+        {
+          "start": 19.01,
+          "end": 21.616,
+          "text": "Right-click a line to see what it can become"
+        },
+        {
+          "start": 21.616,
+          "end": 24.695,
+          "text": "Make it poetry, a heading, or another kind of line"
+        },
+        {
+          "start": 24.695,
+          "end": 31.657,
+          "text": "Add paragraph starts a new paragraph at that point"
+        },
+        {
+          "start": 31.657,
+          "end": 34.06,
+          "text": "No backslash markers needed; Undo takes either back"
+        },
+        {
+          "start": 34.764,
+          "end": 37.144,
+          "text": "Right-click where the footnote belongs"
+        },
+        {
+          "start": 37.144,
+          "end": 44.908,
+          "text": "Choose Footnote, type the note, and add it"
+        },
+        {
+          "start": 44.908,
+          "end": 48.931,
+          "text": "Its mark now sits in the verse, where you put it"
+        },
+        {
+          "start": 53.103,
+          "end": 56.521,
+          "text": "Here verse 5 is written twice"
+        },
+        {
+          "start": 56.521,
+          "end": 58.815,
+          "text": "Click a verse number to change it"
+        },
+        {
+          "start": 58.815,
+          "end": 62.644,
+          "text": "Type the right number and press Enter"
+        },
+        {
+          "start": 62.644,
+          "end": 65.051,
+          "text": "Backspace never deletes a verse number by accident"
+        },
+        {
+          "start": 65.753,
+          "end": 69.976,
+          "text": "Ctrl+K and a reference goes straight there"
+        },
+        {
+          "start": 69.976,
+          "end": 73.554,
+          "text": "Verse 5 has no number: it runs into verse 4"
+        },
+        {
+          "start": 73.554,
+          "end": 75.138,
+          "text": "Put the cursor where the verse starts"
+        },
+        {
+          "start": 75.138,
+          "end": 79.776,
+          "text": "In the command palette, run Insert verse"
+        },
+        {
+          "start": 79.776,
+          "end": 83.616,
+          "text": "Sefer gives it the next number"
+        },
+        {
+          "start": 87.785,
+          "end": 92.199,
+          "text": "USFM markers can be typed straight into the text"
+        },
+        {
+          "start": 92.199,
+          "end": 98.786,
+          "text": "Sefer offers USFM mode, which shows every marker"
+        },
+        {
+          "start": 98.786,
+          "end": 106.619,
+          "text": "The book's menu switches back to formatted text"
         }
       ]
     },
     {
-      "name": "find-and-replace",
-      "title": "Replacing one match at a time",
-      "tryAt": "/project/small-nt/book/JUD",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:15:43.261Z",
-      "captions": [
+      "name": "search-and-sources",
+      "title": "Search, source texts and notes",
+      "commit": "9c950f868e74ab67bd59fb7793e6dbb4196e3a78-dirty",
+      "recorded": "2026-12-04T00:12:28.296Z",
+      "length": 86.189,
+      "chapters": [
         {
-          "start": 0.001,
-          "text": "Type a word to find, and what should replace it",
-          "end": 15.496
-        },
-        {
-          "start": 15.496,
-          "text": "Each click of Replace changes one match, no more",
-          "end": 17.595
-        },
-        {
-          "start": 17.595,
-          "text": "Changed your mind? Undo on the message puts it back",
-          "end": 23.339
-        }
-      ]
-    },
-    {
-      "name": "key-terms",
-      "title": "Spiritual terms",
-      "tryAt": "/project/en-ulb-seeded/terms",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:16:02.106Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Spiritual terms lists the key terms to check",
-          "end": 3.161
-        },
-        {
-          "start": 3.161,
-          "text": "Choose a term: each verse it is in is a card",
-          "end": 6.575
-        },
-        {
-          "start": 6.575,
-          "text": "Read your verse beside the guide, then approve it",
-          "end": 9.717
-        },
-        {
-          "start": 9.717,
-          "text": "The count shows how many of its verses are approved",
-          "end": 13.38
-        }
-      ]
-    },
-    {
-      "name": "proofreading-marks",
-      "title": "Proofreading marks in the text",
-      "tryAt": "/project/en-ulb-seeded/book/ROM",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:16:24.636Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Sefer underlines what may be a mistake",
-          "end": 3.574
-        },
-        {
-          "start": 3.574,
-          "text": "A dot at the left edge marks the line too",
-          "end": 5.377
-        },
-        {
-          "start": 5.377,
-          "text": "Rest the mouse on it to see why",
-          "end": 9.267
-        },
-        {
-          "start": 9.267,
-          "text": "Correct the text, and the mark goes away",
-          "end": 13.663
-        }
-      ]
-    },
-    {
-      "name": "fine-here",
-      "title": "Marking a finding fine",
-      "tryAt": "/project/en-ulb-seeded/book/MAT",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:16:42.868Z",
-      "captions": [
-        {
+          "title": "Finding across books",
           "start": 0,
-          "text": "Not every mark is a mistake",
-          "end": 3.93
+          "end": 40.006,
+          "clips": [
+            {
+              "name": "find-across-books",
+              "title": "Finding a word across books",
+              "start": 0,
+              "end": 21.673
+            },
+            {
+              "name": "find-and-replace",
+              "title": "Replacing one match at a time",
+              "start": 21.673,
+              "end": 40.006
+            }
+          ]
         },
         {
-          "start": 3.93,
-          "text": "Fine here hides it in this one place",
-          "end": 7.059
+          "title": "Source texts",
+          "start": 40.006,
+          "end": 65.448,
+          "clips": [
+            {
+              "name": "source-text",
+              "title": "A source text beside yours",
+              "start": 40.006,
+              "end": 65.448
+            }
+          ]
         },
         {
-          "start": 7.059,
-          "text": "It comes back if the text there changes",
-          "end": 9.661
+          "title": "Translation Notes",
+          "start": 65.448,
+          "end": 86.189,
+          "clips": [
+            {
+              "name": "translation-notes",
+              "title": "Translation Notes",
+              "start": 65.448,
+              "end": 86.189
+            }
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "start": 3.315,
+          "end": 10.733,
+          "text": "Find in project searches every book at once"
+        },
+        {
+          "start": 10.733,
+          "end": 14.309,
+          "text": "Each result is a verse card, grouped by book"
+        },
+        {
+          "start": 14.309,
+          "end": 17.427,
+          "text": "Show more of the text around a result"
+        },
+        {
+          "start": 17.427,
+          "end": 20.97,
+          "text": "Click the reference to open that verse in the book"
+        },
+        {
+          "start": 21.674,
+          "end": 31.309,
+          "text": "Type a word to find, and what should replace it"
+        },
+        {
+          "start": 31.309,
+          "end": 33.378,
+          "text": "Each click of Replace changes one match, no more"
+        },
+        {
+          "start": 33.378,
+          "end": 39.147,
+          "text": "Changed your mind? Undo on the message puts it back"
+        },
+        {
+          "start": 43.317,
+          "end": 45.825,
+          "text": "Show resources opens a column beside your text"
+        },
+        {
+          "start": 45.825,
+          "end": 51.398,
+          "text": "Choose a language to download its ULB"
+        },
+        {
+          "start": 51.398,
+          "end": 57.815,
+          "text": "It downloads once, and stays on this device"
+        },
+        {
+          "start": 57.815,
+          "end": 61.405,
+          "text": "Now the source reads beside your translation"
+        },
+        {
+          "start": 61.405,
+          "end": 64.589,
+          "text": "Click in a verse, and the source follows it"
+        },
+        {
+          "start": 68.356,
+          "end": 71.9,
+          "text": "Translation Notes come from the same list"
+        },
+        {
+          "start": 71.9,
+          "end": 78.735,
+          "text": "A bar shows the download running"
+        },
+        {
+          "start": 78.735,
+          "end": 85.486,
+          "text": "The notes follow the verse your cursor is in"
         }
       ]
     },
     {
-      "name": "findings-list",
-      "title": "The Findings list",
-      "tryAt": "/project/en-ulb-seeded/findings",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:17:12.503Z",
-      "captions": [
+      "name": "checking",
+      "title": "Checking",
+      "commit": "8a9ac981b963c5c2b26683a80123540d1118b8d7-dirty",
+      "recorded": "2026-12-03T23:18:50.218Z",
+      "length": 77.854,
+      "chapters": [
         {
-          "start": 0.001,
-          "text": "Alerts lists every finding in the project",
-          "end": 4.546
-        },
-        {
-          "start": 4.546,
-          "text": "Pick a book on the left to go to its findings",
-          "end": 7.684
-        },
-        {
-          "start": 7.684,
-          "text": "Hide the notes, to see errors and warnings only",
-          "end": 11.265
-        },
-        {
-          "start": 11.265,
-          "text": "Or list them by the kind of problem",
-          "end": 14.976
-        },
-        {
-          "start": 14.976,
-          "text": "Codes picks which kinds to show; Clear all, then tick one",
-          "end": 23.823
-        }
-      ]
-    },
-    {
-      "name": "apply-a-fix",
-      "title": "Applying a fix",
-      "tryAt": "/project/en-ulb-seeded/findings",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:17:32.760Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Type in the filter to find one kind of finding",
-          "end": 4.237
-        },
-        {
-          "start": 4.237,
-          "text": "Where Sefer knows the answer, it offers a fix",
-          "end": 10.405
-        },
-        {
-          "start": 10.405,
-          "text": "It says what it will do; Apply does it",
-          "end": 14.067
-        }
-      ]
-    },
-    {
-      "name": "findings-why",
-      "title": "Comparing with the rest of the project",
-      "tryAt": "/project/en-ulb-seeded/findings",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:17:47.761Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Some marks compare this place with the whole project",
-          "end": 3.792
-        },
-        {
-          "start": 3.792,
-          "text": "The magnifying glass shows where each spelling is used",
-          "end": 9.062
-        }
-      ]
-    },
-    {
-      "name": "wacs-put-online",
-      "title": "Putting a project on WACS",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:22:26.493Z",
-      "captions": [
-        {
+          "title": "Spiritual terms",
           "start": 0,
-          "text": "This project is only on this device so far",
-          "end": 3.582
+          "end": 17.34,
+          "clips": [
+            {
+              "name": "key-terms",
+              "title": "Spiritual terms",
+              "start": 0,
+              "end": 17.34
+            }
+          ]
         },
         {
-          "start": 3.582,
-          "text": "Review and upload puts it in your WACS account",
-          "end": 7.668
+          "title": "Proofreading in the text",
+          "start": 17.34,
+          "end": 49.639,
+          "clips": [
+            {
+              "name": "proofreading-marks",
+              "title": "Proofreading marks in the text",
+              "start": 17.34,
+              "end": 34.966
+            },
+            {
+              "name": "fine-here",
+              "title": "Marking a finding fine",
+              "start": 34.966,
+              "end": 49.639
+            }
+          ]
         },
         {
-          "start": 7.668,
-          "text": "Now it is on WACS, at this address",
-          "end": 11.452
+          "title": "The Findings list",
+          "start": 49.639,
+          "end": 77.854,
+          "clips": [
+            {
+              "name": "findings-list",
+              "title": "The Findings list",
+              "start": 49.639,
+              "end": 77.854
+            }
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "start": 3.313,
+          "end": 6.393,
+          "text": "Spiritual terms lists the key terms to check"
+        },
+        {
+          "start": 6.393,
+          "end": 9.736,
+          "text": "Choose a term: each verse it is in is a card"
+        },
+        {
+          "start": 9.736,
+          "end": 12.859,
+          "text": "Read your verse beside the guide, then approve it"
+        },
+        {
+          "start": 12.859,
+          "end": 16.479,
+          "text": "The count shows how many of its verses are approved"
+        },
+        {
+          "start": 20.657,
+          "end": 24.238,
+          "text": "Sefer underlines what may be a mistake"
+        },
+        {
+          "start": 24.238,
+          "end": 26.04,
+          "text": "A dot at the left edge marks the line too"
+        },
+        {
+          "start": 26.04,
+          "end": 29.915,
+          "text": "Rest the mouse on it to see why"
+        },
+        {
+          "start": 29.915,
+          "end": 34.262,
+          "text": "Correct the text, and the mark goes away"
+        },
+        {
+          "start": 39.234,
+          "end": 43.078,
+          "text": "Not every mark is a mistake"
+        },
+        {
+          "start": 43.078,
+          "end": 46.181,
+          "text": "Fine here hides it in this one place"
+        },
+        {
+          "start": 46.181,
+          "end": 48.782,
+          "text": "It comes back if the text there changes"
+        },
+        {
+          "start": 52.951,
+          "end": 57.416,
+          "text": "Alerts lists every finding, with the text beside it"
+        },
+        {
+          "start": 57.416,
+          "end": 62.984,
+          "text": "Filter turns each kind of finding on or off"
+        },
+        {
+          "start": 62.984,
+          "end": 66.314,
+          "text": "Pick one to go to that place in your text"
+        },
+        {
+          "start": 66.314,
+          "end": 73.618,
+          "text": "The menu compares it with the rest of the project"
+        },
+        {
+          "start": 73.618,
+          "end": 77.152,
+          "text": "It can also allow a word, or turn a check off"
         }
       ]
     },
     {
-      "name": "wacs-upload",
-      "title": "Uploading your work",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:22:55.699Z",
-      "captions": [
+      "name": "saving-and-team",
+      "title": "Saving and working with a team",
+      "commit": "9c950f868e74ab67bd59fb7793e6dbb4196e3a78-dirty",
+      "recorded": "2026-12-04T00:09:42.777Z",
+      "length": 186.921,
+      "chapters": [
         {
-          "start": 0.001,
-          "text": "Record a version of your work as usual",
-          "end": 10.32
-        },
-        {
-          "start": 10.32,
-          "text": "It is kept on this device; Send now uploads it",
-          "end": 16.295
-        },
-        {
-          "start": 16.295,
-          "text": "The connection chip says what is on WACS",
-          "end": 19.988
-        }
-      ]
-    },
-    {
-      "name": "wacs-receive-updates",
-      "title": "Receiving a teammate's work",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:23:25.159Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "Sefer checks WACS for your team's work",
-          "end": 6.559
-        },
-        {
-          "start": 6.559,
-          "text": "Review the update before it comes into your text",
-          "end": 10.281
-        },
-        {
-          "start": 10.281,
-          "text": "Each change is yours to take or leave",
-          "end": 13.877
-        },
-        {
-          "start": 13.877,
-          "text": "Save brings in what you took",
-          "end": 20.269
-        }
-      ]
-    },
-    {
-      "name": "wacs-suggestion",
-      "title": "Reviewing a suggestion",
-      "commit": "b8e2587c0e6741f2cb4c1e7af26de5b0a0dd013a",
-      "recorded": "2026-12-01T22:23:48.402Z",
-      "captions": [
-        {
-          "start": 0.001,
-          "text": "A teammate working in their own copy offered changes",
-          "end": 9.066
-        },
-        {
-          "start": 9.066,
-          "text": "Review it; nothing changes until an editor accepts",
-          "end": 12.957
-        },
-        {
-          "start": 12.957,
-          "text": "Take each change, or keep what the project has",
-          "end": 16.745
-        }
-      ]
-    },
-    {
-      "name": "settings-from-the-palette",
-      "title": "Settings from the command palette",
-      "tryAt": "/project/small-nt",
-      "commit": "a58c77eae3069e52ea124d1b941063419d79103c-dirty",
-      "recorded": "2026-12-01T23:47:40.084Z",
-      "captions": [
-        {
+          "title": "Saving your work",
           "start": 0,
-          "text": "Any setting can be changed from the command palette",
-          "end": 4.163
+          "end": 30.886,
+          "clips": [
+            {
+              "name": "team-save",
+              "title": "Saving and recording a version",
+              "start": 0,
+              "end": 30.886
+            }
+          ]
         },
         {
-          "start": 4.163,
-          "text": "The palette stays open; the arrow keys move the choice",
-          "end": 7.184
+          "title": "History",
+          "start": 30.886,
+          "end": 45.624,
+          "clips": [
+            {
+              "name": "team-history",
+              "title": "History",
+              "start": 30.886,
+              "end": 45.624
+            }
+          ]
         },
         {
-          "start": 7.184,
-          "text": "A switch flips where it is",
-          "end": 11.828
+          "title": "A teammate",
+          "start": 45.624,
+          "end": 73.771,
+          "clips": [
+            {
+              "name": "team-teammate",
+              "title": "A teammate's work",
+              "start": 45.624,
+              "end": 73.771
+            }
+          ]
         },
         {
-          "start": 11.828,
-          "text": "A longer choice opens a list of its own",
-          "end": 15.089
+          "title": "Your own copy",
+          "start": 73.771,
+          "end": 140.038,
+          "clips": [
+            {
+              "name": "team-own-copy",
+              "title": "Offering changes from your own copy",
+              "start": 73.771,
+              "end": 140.038
+            }
+          ]
         },
         {
-          "start": 15.089,
-          "text": "Backspace goes back",
-          "end": 16.786
+          "title": "Receiving updates",
+          "start": 140.038,
+          "end": 164.914,
+          "clips": [
+            {
+              "name": "team-receive",
+              "title": "Receiving a teammate's work",
+              "start": 140.038,
+              "end": 164.914
+            }
+          ]
         },
         {
-          "start": 16.786,
-          "text": "One chapter at a time is always in the list",
-          "end": 23.818
+          "title": "Reviewing a suggestion",
+          "start": 164.914,
+          "end": 186.921,
+          "clips": [
+            {
+              "name": "team-suggestion",
+              "title": "Reviewing a suggestion",
+              "start": 164.914,
+              "end": 186.921
+            }
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "start": 3.315,
+          "end": 10.199,
+          "text": "Alice edits a verse; Sefer saves it on this device as she types"
         },
         {
-          "start": 23.818,
-          "text": "Every setting is also in Settings, in the menu",
-          "end": 28.933
+          "start": 10.199,
+          "end": 15.525,
+          "text": "Review and publish shows what changed since her last version"
         },
         {
-          "start": 28.933,
-          "text": "Display mode goes back to light here",
-          "end": 32.021
+          "start": 15.525,
+          "end": 17.819,
+          "text": "She accepts each change she means to keep"
+        },
+        {
+          "start": 17.819,
+          "end": 22.262,
+          "text": "Save keeps them as a version, with a note for the team"
+        },
+        {
+          "start": 22.262,
+          "end": 30.021,
+          "text": "And sends it to the shared project on WACS"
+        },
+        {
+          "start": 33.799,
+          "end": 38.875,
+          "text": "History lists every version, newest first"
+        },
+        {
+          "start": 38.875,
+          "end": 42.749,
+          "text": "Choose one to see what changed in it, and who changed it"
+        },
+        {
+          "start": 48.939,
+          "end": 52.533,
+          "text": "Bob, on his own computer, downloaded the same project"
+        },
+        {
+          "start": 52.533,
+          "end": 56.001,
+          "text": "Alice's change is already there. He edits another verse"
+        },
+        {
+          "start": 56.001,
+          "end": 72.906,
+          "text": "And reviews, saves and sends it the same way"
+        },
+        {
+          "start": 107.294,
+          "end": 115.081,
+          "text": "Bob can also work in his own copy, and offer changes"
+        },
+        {
+          "start": 115.081,
+          "end": 133.745,
+          "text": "He edits, then saves to his copy"
+        },
+        {
+          "start": 133.745,
+          "end": 139.334,
+          "text": "When it is ready, he offers it to the shared project"
+        },
+        {
+          "start": 145.642,
+          "end": 151.157,
+          "text": "Back on Alice's computer, the connection chip says there is an update"
+        },
+        {
+          "start": 151.157,
+          "end": 156.946,
+          "text": "Nothing comes into her text until she reviews it"
+        },
+        {
+          "start": 156.946,
+          "end": 164.054,
+          "text": "Save brings in what she accepted"
+        },
+        {
+          "start": 167.826,
+          "end": 177.044,
+          "text": "Alice, an editor, finds Bob's offer under Suggestions"
+        },
+        {
+          "start": 177.044,
+          "end": 182.827,
+          "text": "Nothing changes until she accepts"
+        },
+        {
+          "start": 182.827,
+          "end": 186.217,
+          "text": "Save brings it into the shared project"
         }
       ]
     }

@@ -25,6 +25,7 @@ import type { SuppressionStore } from "../suppressions";
 import { checkForChanges } from "../syncActions";
 import { syncPreferences } from "../syncSettings";
 import { syncWatch } from "../syncWatch";
+import { toasts } from "../ui/primitives";
 import * as Workflows from "../workflows/references";
 import type { LiveProject } from "./types";
 
@@ -38,7 +39,6 @@ export interface LifecycleDeps {
   readonly setFocused: Setter<EditorBook | undefined>;
   readonly setCursor: Setter<number>;
   readonly live: LiveProject;
-  readonly report: (message: string) => void;
   readonly lastLocation: (root: string) => LastLocation | undefined;
   /** Puts the view in the mode Settings names as the default, as a project opens. */
   readonly startInDefaultMode: () => void;
@@ -164,7 +164,6 @@ export const createLifecycle = ({
   setFocused,
   setCursor,
   live,
-  report,
   lastLocation,
   startInDefaultMode,
 }: LifecycleDeps) => {
@@ -217,8 +216,12 @@ export const createLifecycle = ({
     // One open at a time: another root waits for the one in flight, so its close finds what that one set.
     const run = (): Promise<void> =>
       openProjectOnce(root).catch((cause: unknown) => {
-        // A defect, not a refusal: without this the phase would say "opening" for good.
-        report(m.shell_could_not_open_root_reason({ root, reason: String(cause) }));
+        // A defect, not a refusal: without this the phase would say "opening" for good. Logged,
+        // not toasted: an open interrupted by a newer one or by a hot reload lands here too, and
+        // the project opens all the same.
+        services.composition.observability.note("project.open", "failed", String(cause), {
+          "project.root": root,
+        });
         send({ kind: "refused", root, reason: "Refused" });
       });
     const mine = { root, done: (opening?.done ?? Promise.resolve()).then(run, run) };
@@ -261,7 +264,9 @@ export const createLifecycle = ({
     );
     if (Result.isFailure(opened)) {
       gesture.end("failed", { "project.error": opened.failure.reason });
-      report(m.shell_could_not_open_root_reason({ root, reason: opened.failure.reason }));
+      toasts.error({
+        title: m.shell_could_not_open_root_reason({ root, reason: opened.failure.reason }),
+      });
       send({ kind: "refused", root, reason: opened.failure.reason });
       return;
     }
@@ -296,7 +301,6 @@ export const createLifecycle = ({
       if (live.get() === ready && bound.ids.length > 0 && first !== undefined)
         services.projectAnalysis.invalidate(first);
     });
-    report(m.shell_opened_name_count_books({ name: ready.root, count: ready.books.length }));
   };
 
   return { phase, closeProject, openProject };

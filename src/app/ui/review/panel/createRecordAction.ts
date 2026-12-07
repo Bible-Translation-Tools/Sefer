@@ -144,7 +144,16 @@ function reportReceived(
         project.books.map((book) => book.id),
         true,
       );
-      setRecordedLine(combinedLine(settling));
+      // A receive moves this device up to the shared project; nothing is combined.
+      setRecordedLine({
+        tone: "success",
+        title:
+          outcome.recorded.kind === "recorded"
+            ? m.review_updates_received_your_decisions_recorded()
+            : m.review_updates_received(),
+        // The note names a version only when one was recorded.
+        detail: outcome.recorded.kind === "recorded" ? settling.staticMessage : undefined,
+      });
       follow(outcome.sending);
       void outcome.sending?.then((sent) => markTaken(sent.kind === "sent"));
       settledDone(inputs);

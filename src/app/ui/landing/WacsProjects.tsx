@@ -55,7 +55,7 @@ import { RegionIcon } from "./RegionIcon";
 import { formatDate, listProjects, projectIndexRevision } from "./summaries";
 
 const COLUMNS =
-  "grid grid-cols-[var(--code-column)_minmax(0,1fr)_8rem_8rem_9rem] items-center gap-x-8 px-8 text-body";
+  "grid grid-cols-[min(var(--code-column),5rem)_minmax(0,1fr)_8rem_8rem_9rem] items-center gap-x-8 px-8 text-body";
 
 const HOLE = "\u0000";
 
@@ -367,12 +367,15 @@ const CatalogueRowView = (props: {
       "border-b border-surface-border py-4 transition-colors hover:bg-surface-secondary",
     )}
   >
-    <div role="cell" class="whitespace-nowrap text-on-surface-secondary">
+    <div role="cell" class="truncate text-on-surface-secondary" title={props.item.entry.code}>
       {props.item.entry.code}
     </div>
-    <div role="cell" class="min-w-0">
+    {/* A single word longer than the column breaks rather than running into Region. */}
+    <div role="cell" class="min-w-0 break-words">
       <strong class="font-medium text-on-surface-primary">{props.item.name}</strong>
       <Show when={props.item.english !== ""}>
+        {/* The gap is a margin, not a space: without this the two names are one unbreakable run. */}
+        <wbr />
         <span class="ms-2 text-on-surface-tertiary">{props.item.english}</span>
       </Show>
 

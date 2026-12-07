@@ -219,7 +219,8 @@ function HitRow(props: HitRowProps) {
         onClick={() => props.onGo()}
       >
         <span class="text-smallest font-medium text-on-surface-secondary">{props.place}</span>
-        <span class="min-w-0 text-small break-words">
+        {/* Scripture as written: the button's Title Case would hide a lowercase "jesus". */}
+        <span class="min-w-0 text-small break-words" data-keep-case>
           {props.hit.preview.slice(0, props.hit.previewMatch.from)}
           <mark class="rounded-xs bg-surface-highlight px-0.5 text-on-surface-highlight">
             {props.hit.preview.slice(props.hit.previewMatch.from, props.hit.previewMatch.to)}

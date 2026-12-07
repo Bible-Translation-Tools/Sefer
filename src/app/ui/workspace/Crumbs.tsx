@@ -89,7 +89,8 @@ function BookCrumb(props: {
       onOpenChange={props.onOpenChange}
       trigger={
         <button type="button" data-testid="location-book" class={crumb}>
-          {props.crumbs.book}
+          {/* A book's name is the translator's (or canon's): never Title Cased. */}
+          <span data-keep-case>{props.crumbs.book}</span>
         </button>
       }
     >
@@ -117,7 +118,9 @@ function BookCrumb(props: {
             <span class="w-9 shrink-0 font-mono text-smallest text-on-surface-tertiary">
               {book.id}
             </span>
-            <span class="truncate">{book.name}</span>
+            <span class="truncate" data-keep-case>
+              {book.name}
+            </span>
             <Count count={book.count} />
           </>
         )}
