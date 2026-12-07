@@ -5,7 +5,7 @@ kind: plan
 status: in-progress
 created: 2026-12-07
 updated: 2026-12-07
-sha: de480ce3
+sha: bb732699
 tags: [review, history]
 related: [0e9c7e36-faea-4b9c-af7b-c0fb853d4ffd]
 ---
@@ -31,9 +31,15 @@ sidebar (`ChangesHistorySidebar`), and what is picked there is drawn the same wa
   instead of Review's whole model, and History draws through it (`HistoryInline.tsx`). Walked on
   the fixture: two versions, the inline History with its cards, Adopt before then Adopt this
   version, and verse by verse falling back to the cards. `review.md`, "One layout, two screens".
+- `bb732699`, from Will's walk-through on en-ulb: one book picker instead of a badge per book,
+  the view's ⋯ on its row; a quiet way back on the title row; "Reading this version…" instead of
+  the last version's changes while the next one is read; your text compared per book on first
+  ask, not for all forty at once; the cached version list shown at once; no tooltip on Adopt.
 
 ## Left
 
 - Suggestions: the screen and the `/review?against=shared&pull=N` hand-off already match the
   rulings in code; not walked against a server (`pnpm wacs:up`).
-- The header's close button sits on its own row in the narrow cards column: the designer's call.
+- Reading a forty-book version (`changesOfVersion`, one book after another) is not measured on
+  en-ulb; the reading state hides the wait, it does not shorten it.
+- A merge commit reads "This version changed only project files": left as it is.
