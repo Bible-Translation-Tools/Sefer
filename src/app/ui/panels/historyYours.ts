@@ -81,25 +81,38 @@ export const createYours = (
     return analyze(text);
   };
 
+  // Lazy: a book is compared with your text the first time a card asks, not every book of the
+  // version at once (forty books was eighty whole-book diffs on the main thread; Will, 2026-12-07).
   return createMemo(
-    (): ReadonlyMap<BookId, Yours> => {
-      const out = new Map<BookId, Yours>();
-      if (selected() === "") return out;
-      const held = shown().filter((changes) => changes.firstTime !== true);
-      for (const changes of held) void shell.stampOf(changes.bookId)?.revision;
-      return untrack(() => {
-        for (const changes of held) {
-          const mine = yoursFor(shell, changes, yoursAnalysis);
-          if (mine !== undefined) out.set(changes.bookId, mine);
-        }
-        return out;
-      });
+    (): YoursMap => {
+      const held = new Map<BookId, BookChanges>();
+      if (selected() !== "")
+        for (const changes of shown())
+          if (changes.firstTime !== true) held.set(changes.bookId, changes);
+      // Your text changing in any of them starts the answers over.
+      for (const bookId of held.keys()) void shell.stampOf(bookId)?.revision;
+      const answers = new Map<BookId, Yours | undefined>();
+      return {
+        get: (bookId) => {
+          if (answers.has(bookId)) return answers.get(bookId);
+          const changes = held.get(bookId);
+          const mine =
+            changes === undefined
+              ? undefined
+              : untrack(() => yoursFor(shell, changes, yoursAnalysis));
+          answers.set(bookId, mine);
+          return mine;
+        },
+      };
     },
     { name: "historyYours" },
   );
 };
 
-export type YoursMap = ReadonlyMap<BookId, Yours>;
+/** Your text against the version, a book at a time, worked out when first asked for. */
+export interface YoursMap {
+  readonly get: (bookId: BookId) => Yours | undefined;
+}
 
 export const yoursAt = (
   yours: YoursMap,

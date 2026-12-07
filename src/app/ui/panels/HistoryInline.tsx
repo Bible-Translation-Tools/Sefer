@@ -1,11 +1,19 @@
 import type { JSX } from "@solidjs/web";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import Ellipsis from "lucide-solid/icons/ellipsis";
-import { Show, createMemo, untrack, type Accessor } from "solid-js";
+import { For, Show, createMemo, untrack, type Accessor } from "solid-js";
 
 import { m } from "../../paraglide/messages";
 import type { Shell } from "../../ProjectContext";
-import { Button, IconButton, Menu, VirtualList, type VirtualSection } from "../primitives";
+import {
+  Badge,
+  Button,
+  IconButton,
+  Menu,
+  Select,
+  VirtualList,
+  type VirtualSection,
+} from "../primitives";
 import { ChangeCard } from "../review/inline/ChangeCard";
 import { createInlineItems, itemKey, type Item } from "../review/inline/createInlineItems";
 import { createInlineNav } from "../review/inline/createInlineNav";
@@ -65,6 +73,21 @@ export function HistoryInline(props: {
     { name: "historyInlineRows" },
   );
 
+  /** Each book's cards, in the version's book order: the picker's options. */
+  const perBook = createMemo(
+    (): readonly { readonly book: ReviewBook; readonly count: number }[] =>
+      props.books.map((book) => ({
+        book,
+        count: items().filter((item) => item.book.bookId === book.bookId).length,
+      })),
+    { name: "historyInlinePerBook" },
+  );
+  /** Picking a book goes to its first change. */
+  const showBook = (bookId: string): void => {
+    const first = items().find((item) => item.book.bookId === bookId);
+    if (first !== undefined) nav.pick(first.key);
+  };
+
   /** Adopt this version, and Adopt before it: each only where your text reads otherwise. */
   const actionsOf = (item: Item): JSX.Element => {
     const spot: Spot = { bookId: item.book.bookId, units: [item.unit] };
@@ -80,7 +103,6 @@ export function HistoryInline(props: {
           <Button
             size="md"
             variant="secondary"
-            title={m.history_write_this_wording_into_your()}
             data-history-adopt="current"
             onClick={(event: MouseEvent) => {
               event.stopPropagation();
@@ -94,7 +116,6 @@ export function HistoryInline(props: {
           <Button
             size="md"
             variant="secondary"
-            title={m.history_write_this_wording_into_your()}
             data-history-adopt="baseline"
             onClick={(event: MouseEvent) => {
               event.stopPropagation();
@@ -134,7 +155,47 @@ export function HistoryInline(props: {
       header={
         <>
           {props.header}
-          <div class="flex items-center justify-end">
+          {/* Which book, as one control rather than a badge per book (Will, 2026-12-07); the view's ⋯ on the same row. */}
+          <div class="flex min-w-0 items-center gap-2" data-history-book>
+            <Show
+              when={perBook().length > 1}
+              fallback={
+                <Show when={perBook()[0]}>
+                  {(one) => (
+                    <span class="flex min-w-0 flex-1 items-center gap-2">
+                      <strong
+                        class="truncate text-small font-semibold text-on-surface-primary"
+                        data-keep-case
+                      >
+                        {one().book.name}
+                      </strong>
+                      <Badge tone="warning">{m.common_count_changes({ count: one().count })}</Badge>
+                    </span>
+                  )}
+                </Show>
+              }
+            >
+              <Select
+                size="sm"
+                wrapperClass="min-w-0 flex-1"
+                class="w-full"
+                aria-label={m.history_book()}
+                value={nav.bookId() ?? ""}
+                data-history-book-pick
+                onChange={(event) => showBook(event.currentTarget.value)}
+              >
+                <For each={perBook()}>
+                  {(entry) => (
+                    <option value={entry.book.bookId}>
+                      {m.history_book_with_changes({
+                        book: entry.book.name,
+                        changes: m.common_count_changes({ count: entry.count }),
+                      })}
+                    </option>
+                  )}
+                </For>
+              </Select>
+            </Show>
             {/* How this view draws: the defaults are in Settings, this changes them. */}
             <Menu
               label={m.review_more_actions()}

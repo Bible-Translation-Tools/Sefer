@@ -584,7 +584,11 @@ Review adds the decisions on top: Save and Cancel, Show final, Hide decided, Acc
 Decide all. History adds none of those; its active card offers Adopt this version and Adopt before
 (`ChangeCard`'s `actions`), each only where adopting would change your text, and says "Yours
 differs" when your text reads otherwise now. The cards layout hides Adopt the same way rather than
-disabling it.
+disabling it. Above History's cards: the version's title with a quiet way back on its row, then
+one book picker (a badge per book was a wall on a forty-book version) with the view's ⋯ beside it.
+While a picked version's changes are read the screen says so rather than showing the last
+version's, and your text is compared with the version a book at a time, when a card first asks
+(`createYours` in `panels/historyYours.ts`).
 
 `src/app/ui/review/InlineReview.tsx` is Review's screen; its parts are in `review/inline/`:
 `createInlineItems.ts` (one item per changed verse, its outcome, the pending and decided lists),

@@ -36,6 +36,7 @@ import type { CardAction } from "../multibuffer/CardAction";
 import { Badge, Button, DelayedSpinner, EmptyState, IconButton, PanelHeader } from "../primitives";
 import { followSetting } from "../review/followSetting";
 import { ReviewReader, type ReviewBook } from "../review/ReviewReader";
+import { BackToEditor } from "../workspace/BackToEditor";
 import { bookName } from "../workspace/books";
 import { ChangesHistorySidebar } from "../workspace/ChangesHistorySidebar";
 import { metadataOf } from "../workspace/project";
@@ -177,6 +178,12 @@ const createTimelineLoader = (shell: Shell, state: HistoryState) => {
   const load = (fresh = false): void => {
     const project = shell.project();
     if (project === undefined) return;
+    // The list read earlier this session shows at once; the read below checks it is still current
+    // (it waits its turn in the repository's lane, behind a Review's compare say).
+    const known = fresh ? undefined : timelines.get(project.root);
+    // A microtask later: `load` runs while the screen is set up, where Solid 2 refuses writes.
+    if (known !== undefined)
+      queueMicrotask(() => settleTimeline(state, project, known.timeline, loadOlder));
     void shell.services
       .run(readTimeline(project, fresh))
       .then((answer) => settleTimeline(state, project, answer, loadOlder));
@@ -257,7 +264,7 @@ const createShownChanges = (
   shell: Shell,
   selected: Accessor<string>,
   versions: Accessor<VersionMap>,
-  setShown: (shown: readonly BookChanges[]) => void,
+  setShown: (shown: readonly BookChanges[], version: string) => void,
 ): void => {
   let asked = 0;
   const recompute = async (): Promise<void> => {
@@ -266,7 +273,7 @@ const createShownChanges = (
     const project = shell.project();
     const id = selected();
     if (project === undefined || id === "") {
-      setShown([]);
+      setShown([], id);
       return;
     }
     const out: BookChanges[] = [];
@@ -275,7 +282,7 @@ const createShownChanges = (
       if (changes !== undefined) out.push(changes);
     }
     // A version chosen since has its own answer coming.
-    if (mine === asked) setShown(out);
+    if (mine === asked) setShown(out, id);
   };
 
   createEffect(
@@ -306,7 +313,6 @@ const adoptAction = (
           id,
           emphasis: "tertiary",
           label,
-          title: m.history_write_this_wording_into_your(),
           onPress: () => adopt(shell, yours, hunk, side),
         },
       ];
@@ -545,6 +551,23 @@ function CommitSubtitle(props: { readonly commit: Commit }) {
   );
 }
 
+/** While a version's changes are read: its title is already up, its old neighbour's text is not. */
+function ReadingVersion() {
+  return (
+    <div
+      class="flex items-center justify-center gap-2 py-10 text-small text-on-surface-secondary"
+      role="status"
+      data-history-reading
+    >
+      <span
+        aria-hidden="true"
+        class="size-4 animate-spin rounded-full border-2 border-on-surface-tertiary border-t-transparent"
+      />
+      {m.history_reading_this_version()}
+    </div>
+  );
+}
+
 function HistoryProblem(props: { readonly problem: string; readonly onReview: () => void }) {
   return (
     <Show
@@ -619,7 +642,15 @@ export function HistoryPanel() {
     name: "gitVersions",
   });
   const [problem, setProblem] = createSignal("");
-  const [shown, setShown] = createSignal<readonly BookChanges[]>([], { name: "shownDiff" });
+  const [shown, setShownBooks] = createSignal<readonly BookChanges[]>([], { name: "shownDiff" });
+  /** The version `shown` was read for: until it is the picked one, the screen says it is reading. */
+  const [shownFor, setShownFor] = createSignal<string | undefined>(undefined, {
+    name: "shownFor",
+  });
+  const setShown = (books: readonly BookChanges[], version: string): void => {
+    setShownBooks(books);
+    setShownFor(version);
+  };
   const [shared, setShared] = createSignal<ReadonlySet<string> | undefined>(undefined, {
     name: "historyShared",
   });
@@ -736,8 +767,11 @@ export function HistoryPanel() {
     shellKeys(shell.services.settings).reviewView,
     "historyView",
   );
+  /** The picked version's changes are still being read: what `shown` holds is another version's. */
+  const reading = (): boolean => selected() !== "" && shownFor() !== selected();
   const inline = (): boolean =>
     view() === "inline" &&
+    !reading() &&
     shell.project() !== undefined &&
     problem() === "" &&
     reviewBooks().length > 0;
@@ -777,37 +811,41 @@ export function HistoryPanel() {
               when={problem() === ""}
               fallback={<HistoryProblem problem={problem()} onReview={review} />}
             >
-              <Show when={shown().length > 0} fallback={<EmptyState title={emptyTitle()} />}>
-                <ChangedBooks shown={shown()} nameOf={nameOf} />
+              <Show when={!reading()} fallback={<ReadingVersion />}>
+                <Show when={shown().length > 0} fallback={<EmptyState title={emptyTitle()} />}>
+                  <ChangedBooks shown={shown()} nameOf={nameOf} />
 
-                <Show when={reviewBooks().length > 0}>
-                  <div class="flex min-h-0 flex-1 flex-col" data-history-reader>
-                    <ReviewReader
-                      books={reviewBooks()}
-                      decision={() => undefined}
-                      decide={() => {}}
-                      decidable={false}
-                      sides={sidesOf}
-                      usfm={markup()}
-                      onUsfm={setMarkup}
-                      currentLabel={m.history_this_version_when({
-                        when: dated(selectedCommit()?.at ?? Date.now()),
-                      })}
-                      baselineLabel={(bookId) => {
-                        const before = previousOf(versions(), bookId, selected());
-                        return before === undefined
-                          ? m.history_before_it()
-                          : m.history_before_it_when({ when: dated(before.commit.at) });
-                      }}
-                      currentShort={m.history_this_version()}
-                      baselineShort={m.history_before()}
-                      selected={focusBook()}
-                      onSelect={setFocusBook}
-                      seat={seatBook}
-                      onEdited={(bookId) => shell.changed({ kind: "book.apply", books: [bookId] })}
-                      currentFirst={false}
-                    />
-                  </div>
+                  <Show when={reviewBooks().length > 0}>
+                    <div class="flex min-h-0 flex-1 flex-col" data-history-reader>
+                      <ReviewReader
+                        books={reviewBooks()}
+                        decision={() => undefined}
+                        decide={() => {}}
+                        decidable={false}
+                        sides={sidesOf}
+                        usfm={markup()}
+                        onUsfm={setMarkup}
+                        currentLabel={m.history_this_version_when({
+                          when: dated(selectedCommit()?.at ?? Date.now()),
+                        })}
+                        baselineLabel={(bookId) => {
+                          const before = previousOf(versions(), bookId, selected());
+                          return before === undefined
+                            ? m.history_before_it()
+                            : m.history_before_it_when({ when: dated(before.commit.at) });
+                        }}
+                        currentShort={m.history_this_version()}
+                        baselineShort={m.history_before()}
+                        selected={focusBook()}
+                        onSelect={setFocusBook}
+                        seat={seatBook}
+                        onEdited={(bookId) =>
+                          shell.changed({ kind: "book.apply", books: [bookId] })
+                        }
+                        currentFirst={false}
+                      />
+                    </div>
+                  </Show>
                 </Show>
               </Show>
             </Show>
@@ -829,10 +867,24 @@ export function HistoryPanel() {
               author={selectedCommit()?.author.name ?? ""}
               yours={yours}
               header={
-                <>
-                  {header()}
-                  <ChangedBooks shown={shown()} nameOf={nameOf} />
-                </>
+                /* The title's row holds the way back, quiet: in a column this narrow a boxed X took a row of its own. */
+                <div class="flex items-start gap-2">
+                  <PanelHeader
+                    class="min-w-0 flex-1"
+                    door={false}
+                    title={
+                      <Show when={selectedCommit()} fallback={m.common_history()}>
+                        {(commit) => <span data-keep-case>{commit().message}</span>}
+                      </Show>
+                    }
+                    subtitle={
+                      <Show when={selectedCommit()}>
+                        {(commit) => <CommitSubtitle commit={commit()} />}
+                      </Show>
+                    }
+                  />
+                  <BackToEditor quiet />
+                </div>
               }
             />
           </main>
