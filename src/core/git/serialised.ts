@@ -40,6 +40,8 @@ export const serialiseGit = (git: GitService, repositories: RepositoriesService)
     show: (repo, rev, path) => read(repo.root, git.show(repo, rev, path)),
     previousVersions: (repo, path) => read(repo.root, git.previousVersions(repo, path)),
     timeline: (repo, paths, shared) => read(repo.root, git.timeline(repo, paths, shared)),
+    againstFirstParent: (repo, id, paths) =>
+      read(repo.root, git.againstFirstParent(repo, id, paths)),
   };
 };
 

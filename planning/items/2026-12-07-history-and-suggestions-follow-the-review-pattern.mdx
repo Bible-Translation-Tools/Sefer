@@ -36,10 +36,16 @@ sidebar (`ChangesHistorySidebar`), and what is picked there is drawn the same wa
   the last version's changes while the next one is read; your text compared per book on first
   ask, not for all forty at once; the cached version list shown at once; no tooltip on Adopt.
 
+- Walked against the local WACS (2026-12-07): Alice sees Bob's two suggestions with who and
+  when; Review opens Changes on one (`?against=shared&pull=4`); Accept and Save closes it as
+  brought in. Bob, in his own copy, sees only his, the brought-in one with Alice's note, and
+  Withdraw closes the waiting one on the server. The walk found History showing that accepted
+  suggestion as "changed only project files": History now reads a version against its first
+  parent (`Git.againstFirstParent`), merges included. Suggestions and History's cards layout
+  have the quiet way back too.
+
 ## Left
 
-- Suggestions: the screen and the `/review?against=shared&pull=N` hand-off already match the
-  rulings in code; not walked against a server (`pnpm wacs:up`).
 - Reading a forty-book version (`changesOfVersion`, one book after another) is not measured on
   en-ulb; the reading state hides the wait, it does not shorten it.
 - A merge commit reads "This version changed only project files": left as it is.

@@ -29,6 +29,7 @@ import {
 } from "#core/git/git";
 import {
   bookHistoryFrom,
+  commitIn,
   entryIn,
   isIndexedBook,
   reachableFrom,
@@ -241,7 +242,7 @@ const makeWebGit = (
       });
   };
 
-  const service: Omit<GitService, "timeline"> = {
+  const service: Omit<GitService, "timeline" | "againstFirstParent"> = {
     objectReader,
     open: (root) =>
       Effect.gen(function* () {
@@ -433,7 +434,35 @@ const makeWebGit = (
       };
     });
 
-  return { ...service, timeline };
+  /** Root books from the book index; a book elsewhere (a Burrito's) or a commit it lacks walks the trees. */
+  const againstFirstParent: GitService["againstFirstParent"] = (repo, id, paths) =>
+    Effect.gen(function* () {
+      const wanted = new Set(paths);
+      const built = yield* Effect.result(indexOf(repo));
+      const held = built._tag === "Success" ? commitIn(built.success, id) : undefined;
+      if (held !== undefined && paths.every(isIndexedBook)) {
+        const parent = held.parents[0];
+        return {
+          parent: Option.fromNullishOr(parent),
+          paths:
+            parent === undefined
+              ? []
+              : (held.changes[0] ?? []).map(([book]) => book).filter((book) => wanted.has(book)),
+        };
+      }
+      const { commit } = yield* attempt("Conflict", () =>
+        git.readCommit({ fs: objects(), dir: repo.root, oid: id }),
+      );
+      const parent = commit.parent[0];
+      if (parent === undefined) return { parent: Option.none<string>(), paths: [] };
+      const changed = yield* service.changedPathsBetween(repo, parent, id);
+      return {
+        parent: Option.some(parent),
+        paths: changed.map((entry) => entry.path).filter((path) => wanted.has(path)),
+      };
+    });
+
+  return { ...service, timeline, againstFirstParent };
 };
 
 export const WebGitLive: Layer.Layer<Git, never, FileSystem.FileSystem> = Layer.effect(

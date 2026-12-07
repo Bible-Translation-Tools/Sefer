@@ -590,6 +590,12 @@ While a picked version's changes are read the screen says so rather than showing
 version's, and your text is compared with the version a book at a time, when a card first asks
 (`createYours` in `panels/historyYours.ts`).
 
+"Its parent" is the first parent, read through `Git.againstFirstParent` (the Web answers from the
+book index, git2 from `<id>^`). A book's own history cannot answer it: like `git log -- <path>`,
+it leaves out a merge whose book matches one of its parents, so an accepted suggestion (a merge
+that took the suggester's side) used to show "changed only project files". The books' own
+histories answer only for a version with no parent here, the first or the edge of a shallow clone.
+
 `src/app/ui/review/InlineReview.tsx` is Review's screen; its parts are in `review/inline/`:
 `createInlineItems.ts` (one item per changed verse, its outcome, the pending and decided lists),
 `describeChange.ts` (what a card says a change does, markup-only changes in words),

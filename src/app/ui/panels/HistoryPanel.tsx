@@ -260,11 +260,56 @@ const changesOfVersion = async (
   return changes.firstTime === true || changeCount(changes) > 0 ? changes : undefined;
 };
 
+const sourceAt = (repo: Repo, rev: string, path: string) =>
+  Effect.gen(function* () {
+    const git = yield* Git;
+    const bytes = yield* Effect.result(git.show(repo, rev, path));
+    if (Result.isFailure(bytes)) return undefined;
+    const decoded = decode(bytes.success);
+    return TextResult.isFailure(decoded) ? undefined : decoded.success;
+  });
+
+/**
+ * A version against its first parent, as Will ruled (2026-12-07): a merge included, which a
+ * book's own history leaves out when the book matches the side merged in (an accepted
+ * suggestion, say). Undefined for a version with no parent here (the first, or the edge of a
+ * shallow clone): the books' own histories answer those.
+ */
+const againstParent = (project: Project, id: string) =>
+  Effect.gen(function* () {
+    const git = yield* Git;
+    const repo = yield* git.open(project.root);
+    const paths = new Map<string, BookId>();
+    for (const book of project.books) {
+      const inside = repositoryPath(project.root, book.path);
+      if (Option.isSome(inside)) paths.set(inside.value, book.id);
+    }
+    const found = yield* git.againstFirstParent(repo, id, [...paths.keys()]);
+    if (Option.isNone(found.parent)) return undefined;
+    const parent = found.parent.value;
+    const out: {
+      readonly bookId: BookId;
+      readonly before: Source | undefined;
+      readonly after: Source;
+      readonly book: NonNullable<ReturnType<Project["book"]>>;
+    }[] = [];
+    for (const path of found.paths) {
+      const bookId = paths.get(path);
+      const book = bookId === undefined ? undefined : project.book(bookId);
+      if (bookId === undefined || book === undefined) continue;
+      const after = yield* sourceAt(repo, id, path);
+      if (after === undefined) continue;
+      const before = yield* sourceAt(repo, parent, path);
+      out.push({ bookId, before, after, book });
+    }
+    return { parent, out };
+  });
+
 const createShownChanges = (
   shell: Shell,
   selected: Accessor<string>,
   versions: Accessor<VersionMap>,
-  setShown: (shown: readonly BookChanges[], version: string) => void,
+  setShown: (shown: readonly BookChanges[], version: string, parent?: string) => void,
 ): void => {
   let asked = 0;
   const recompute = async (): Promise<void> => {
@@ -276,13 +321,26 @@ const createShownChanges = (
       setShown([], id);
       return;
     }
+    const read = await shell.services.run(Effect.result(againstParent(project, id)));
+    const parentWise = Result.isSuccess(read) ? read.success : undefined;
     const out: BookChanges[] = [];
-    for (const bookId of booksIn(versions(), id)) {
-      const changes = await changesOfVersion(shell, project, versions(), bookId, id);
-      if (changes !== undefined) out.push(changes);
-    }
+    if (parentWise !== undefined)
+      for (const { bookId, before, after, book } of parentWise.out) {
+        const changes = versionChanges(
+          shell.services.galley,
+          book,
+          before === undefined ? undefined : { bookId, stamp: before.stamp, text: before.text },
+          { bookId, stamp: after.stamp, text: after.text },
+        );
+        if (changes.firstTime === true || changeCount(changes) > 0) out.push(changes);
+      }
+    else
+      for (const bookId of booksIn(versions(), id)) {
+        const changes = await changesOfVersion(shell, project, versions(), bookId, id);
+        if (changes !== undefined) out.push(changes);
+      }
     // A version chosen since has its own answer coming.
-    if (mine === asked) setShown(out, id);
+    if (mine === asked) setShown(out, id, parentWise?.parent);
   };
 
   createEffect(
@@ -647,8 +705,13 @@ export function HistoryPanel() {
   const [shownFor, setShownFor] = createSignal<string | undefined>(undefined, {
     name: "shownFor",
   });
-  const setShown = (books: readonly BookChanges[], version: string): void => {
+  /** The commit `shown` is against: the first parent, or none where the books' histories answered. */
+  const [shownParent, setShownParent] = createSignal<string | undefined>(undefined, {
+    name: "shownParent",
+  });
+  const setShown = (books: readonly BookChanges[], version: string, parent?: string): void => {
     setShownBooks(books);
+    setShownParent(parent);
     setShownFor(version);
   };
   const [shared, setShared] = createSignal<ReadonlySet<string> | undefined>(undefined, {
@@ -787,6 +850,9 @@ export function HistoryPanel() {
       subtitle={
         <Show when={selectedCommit()}>{(commit) => <CommitSubtitle commit={commit()} />}</Show>
       }
+      door={false}
+      // The quiet way back, as on the inline layout (Will, 2026-12-07: the boxed X is ugly).
+      actions={<BackToEditor quiet />}
     />
   );
 
@@ -829,10 +895,14 @@ export function HistoryPanel() {
                           when: dated(selectedCommit()?.at ?? Date.now()),
                         })}
                         baselineLabel={(bookId) => {
-                          const before = previousOf(versions(), bookId, selected());
-                          return before === undefined
+                          const parent = shownParent();
+                          const at =
+                            parent === undefined
+                              ? previousOf(versions(), bookId, selected())?.commit.at
+                              : log()?.find((commit) => commit.id === parent)?.at;
+                          return at === undefined
                             ? m.history_before_it()
-                            : m.history_before_it_when({ when: dated(before.commit.at) });
+                            : m.history_before_it_when({ when: dated(at) });
                         }}
                         currentShort={m.history_this_version()}
                         baselineShort={m.history_before()}
