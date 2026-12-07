@@ -147,7 +147,7 @@ own.
 
 - **Whose it is.** Side by side, a line above the cards (`SuggestionLine`): who offered it, its
   title, when — with **Decline…**, a note box, on that line. Inline, the cards name the author
-  (below) and **Decline…** sits beside Save and Cancel (`SuggestionDecline`, the same form and the
+  (below) and **Decline…** sits beside Save and Back to editor (`SuggestionDecline`, the same form and the
   same `declineSuggestion`); pressed, its note box takes the toolbar's next row. The rest of the
   side-by-side's notices stay out of the inline layout on purpose (the plan item, "The surface").
   The suggestion's side explains itself as its author's copy, as they last sent it, not as the
@@ -213,7 +213,7 @@ own.
 - **Nothing to show is not "No differences".** When the editor already reads everything the
   suggestion offers — its author reviewing their own, or a reviewer who took it already — the
   screen says so, and that Save brings it into the shared project and closes it. The inline layout
-  says it too (`SuggestionHere`), with Save and Cancel under it, since it has no cards to sit beside.
+  says it too (`SuggestionHere`), with Save and Back to editor under it, since it has no cards to sit beside.
 - **Save always sends**, to the shared project whatever the reviewer's own mode, even when the
   fast-forward left nothing new to record: the versions it brought are what the shared project lacks.
 - **The dialog's switch, "Close the suggestion as brought in"**, on by default: off keeps it open
@@ -324,7 +324,7 @@ the shared project · from Ana, Dec 2", "A suggestion for your project". The way
 in already chose the two sides, so the pickers (From, To) wait behind "Compare
 something else…". A pairing picked by hand keeps the chip of the two names
 ("Last version → In the editor"). **Save** is the header's one primary
-button, with Cancel, the way back (`useBackToEditor`), beside it; it opens a
+button, with Back to editor, the way back (`useBackToEditor`; not "Cancel": leaving undoes nothing, Reject does the undoing, Will 2026-12-07), beside it; it opens a
 dialog for its message, and the dialog stays
 open on its receipt: a line for this device and a line for the shared
 project ([sync](sync.md), "One reading for every surface"). That dialog is one machine,
@@ -585,7 +585,7 @@ change the engine calls whitespace-only goes into the book's `hidden` set, so it
 mark and is never asked about; undecided, it takes its default (kept against your own work). The
 band washes the verse's own text, not its line: in the reading view one line is a whole paragraph,
 an empty `\s5` hidden inside it, and a line wash shaded every verse of it.
-Review adds the decisions on top: Save and Cancel, Show final, Hide decided, Accept and Reject,
+Review adds the decisions on top: Save and Back to editor, Show final, Hide decided, Accept and Reject,
 Decide all. History adds none of those; its active card offers Adopt this version and Adopt before
 (`ChangeCard`'s `actions`), each only where adopting would change your text, and says "Yours
 differs" when your text reads otherwise now. The cards layout hides Adopt the same way rather than

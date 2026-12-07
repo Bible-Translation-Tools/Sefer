@@ -270,7 +270,8 @@ function HeaderActions(props: { readonly header: ReviewHeaderProps }) {
             title={door().label}
             onClick={() => door().go()}
           >
-            {m.common_cancel()}
+            {/* Not "Cancel": leaving undoes nothing; Reject did whatever undoing there is (Will, 2026-12-07). */}
+            {m.review_back_to_editor()}
           </Button>
         )}
       </Show>
