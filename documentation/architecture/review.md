@@ -369,7 +369,8 @@ design tweak, and both layouts read and write the same decisions (`PanelModel`,
 The verse-by-verse reading's own toolbar is the second row, every
 control one size: the kind filter, a View menu (layout, USFM markup),
 Decide all, and next and previous. On `/review` it is the cards only (`ReviewReader`'s `scope`
-prop); the whole book is the inline layout's. History and the Writer migration still offer
+prop); the whole book is the inline layout's. History follows `review.view` as Review does (the
+inline layout, below); in verse by verse, it and the Writer migration still offer
 both scopes, Changes / Whole book, remembered in `review.scope`. Whole book adds the editor's location strip
 above its two texts (`LocationStrip`, `Crumbs`): Book · Chapter listing only the
 books and chapters with changes and how many, picking one going to its first
@@ -571,7 +572,21 @@ The designer's layout, as Google Docs and Notion draw suggested edits, and
 here — it runs at Publish — is ruled in
 `planning/items/2026-12-02-inline-review-becomes-review-at-publish.mdx`.
 
-`src/app/ui/review/InlineReview.tsx` is the screen; its parts are in `review/inline/`:
+**One layout, two screens.** The inline layout is not Review's alone: History draws a version
+against its parent with it too, under the same `review.view` setting (Will, 2026-12-07). What the
+layout reads is `InlineSource` (`review/inline/source.ts`): the books, whether the text is editable,
+decisions and origins, and who made a change. Review fills it from its `PanelModel`
+(`reviewSource.ts`); History from the version's books, with nothing decided and the text
+read-only (`src/app/ui/panels/HistoryInline.tsx`). The shared parts are `InlineFrame.tsx` (the text
+beside the cards, the width remembered), `createInlineNav.ts` (the active card, the book on show,
+Next and Previous change) and `createInlineView.tsx` (band, fold, USFM and their ⋯ menu items).
+Review adds the decisions on top: Save and Cancel, Show final, Hide decided, Accept and Reject,
+Decide all. History adds none of those; its active card offers Adopt this version and Adopt before
+(`ChangeCard`'s `actions`), each only where adopting would change your text, and says "Yours
+differs" when your text reads otherwise now. The cards layout hides Adopt the same way rather than
+disabling it.
+
+`src/app/ui/review/InlineReview.tsx` is Review's screen; its parts are in `review/inline/`:
 `createInlineItems.ts` (one item per changed verse, its outcome, the pending and decided lists),
 `describeChange.ts` (what a card says a change does, markup-only changes in words),
 `ChangeCard.tsx`, `InlineText.tsx` (the one buffer), `ChangePopup.tsx` and `createWritten.ts`. A

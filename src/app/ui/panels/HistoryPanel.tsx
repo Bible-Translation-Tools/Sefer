@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import type { EditorBook } from "@wycliffeassociates/sefer-editor";
-import type { Book, BookId } from "@wycliffeassociates/sefer-text/book";
+import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import * as TextResult from "@wycliffeassociates/sefer-text/result";
 import { decode, type Source } from "@wycliffeassociates/sefer-text/source";
 import { Effect, Option, Result } from "effect";
@@ -18,8 +18,7 @@ import {
 } from "solid-js";
 
 import { diffSkeleton } from "#core/diff/skeleton";
-import { revertUnits, type UnitChanges } from "#core/diff/units";
-import type { Analysis, DecisionUnit } from "#core/galley";
+import type { DecisionUnit } from "#core/galley";
 import type { Commit, Repo, Version } from "#core/git/git";
 import { Git, repositoryPath } from "#core/git/git";
 import type { Project } from "#core/project/project";
@@ -29,32 +28,22 @@ import { trackingRef } from "#core/sync";
 import { remoteReasonOf } from "../../describe";
 import { m } from "../../paraglide/messages";
 import { useShell, type Shell } from "../../ProjectContext";
+import { shellKeys } from "../../settings";
 import { syncStatus } from "../../syncStatus";
 import type { DiffSides } from "../diff/DiffCard";
-import { hunksOf, type Hunk, type Range } from "../diff/hunks";
+import { hunksOf, type Hunk } from "../diff/hunks";
 import type { CardAction } from "../multibuffer/CardAction";
-import {
-  Badge,
-  Button,
-  DelayedSpinner,
-  EmptyState,
-  IconButton,
-  PanelHeader,
-  toasts,
-} from "../primitives";
+import { Badge, Button, DelayedSpinner, EmptyState, IconButton, PanelHeader } from "../primitives";
+import { followSetting } from "../review/followSetting";
 import { ReviewReader, type ReviewBook } from "../review/ReviewReader";
 import { bookName } from "../workspace/books";
 import { ChangesHistorySidebar } from "../workspace/ChangesHistorySidebar";
 import { metadataOf } from "../workspace/project";
 import { claimSidebar } from "../workspace/sidebarSlot";
-import {
-  changeCount,
-  changesOf,
-  unsavedChanges,
-  versionChanges,
-  type BookChanges,
-} from "./changes";
+import { changeCount, unsavedChanges, versionChanges, type BookChanges } from "./changes";
 import { ago, dated, exact } from "./format";
+import { HistoryInline } from "./HistoryInline";
+import { adopt, createYours, yoursAt, type YoursMap } from "./historyYours";
 import { YoursRow } from "./YoursRow";
 
 const ROW = [
@@ -63,20 +52,6 @@ const ROW = [
   "aria-[current=true]:bg-brand-light",
   "aria-[current=true]:shadow-[inset_0.1875rem_0_0_0_var(--brand-base)]",
 ].join(" ");
-
-interface Yours {
-  readonly book: Book;
-  readonly version: UnitChanges | undefined;
-  readonly before: UnitChanges | undefined;
-  readonly sides: DiffSides | undefined;
-}
-
-const point = (at: number): Range => ({ from: at, to: at });
-
-const overlaps = (a: Range, b: Range): boolean =>
-  a.from === a.to || b.from === b.to
-    ? a.from <= b.to && b.from <= a.to
-    : a.from < b.to && b.from < a.to;
 
 const HISTORY_STEP = 10;
 
@@ -314,104 +289,6 @@ const createShownChanges = (
   );
 };
 
-const yoursFor = (
-  shell: Shell,
-  changes: BookChanges,
-  analysis: (role: "version" | "yours", bookId: BookId, text: string) => Analysis,
-): Yours | undefined => {
-  const galley = shell.services.galley;
-  const texts = changes.changes;
-  const book = shell.project()?.book(changes.bookId);
-  if (texts === undefined || book === undefined) return undefined;
-  const stamp = book.source().stamp;
-  const against = (text: string): UnitChanges | undefined =>
-    changesOf(galley, book, { bookId: changes.bookId, stamp, text }).changes;
-  const version = against(texts.workingText);
-  const before = against(texts.baselineText);
-  const sides: DiffSides | undefined =
-    version === undefined
-      ? undefined
-      : {
-          bookId: changes.bookId,
-          baselineText: version.baselineText,
-          currentText: version.workingText,
-          baseline: analysis("version", changes.bookId, version.baselineText),
-          current: analysis("yours", changes.bookId, version.workingText),
-        };
-  return { book, version, before, sides };
-};
-
-const createYours = (
-  shell: Shell,
-  selected: Accessor<string>,
-  shown: Accessor<readonly BookChanges[]>,
-) => {
-  const yoursAnalyzers = new Map<string, (text: string) => Analysis>();
-  const yoursAnalysis = (role: "version" | "yours", bookId: BookId, text: string): Analysis => {
-    const key = `${role}\0${bookId}`;
-    let analyze = yoursAnalyzers.get(key);
-    if (analyze === undefined) {
-      analyze = shell.services.galley.memoize();
-      yoursAnalyzers.set(key, analyze);
-    }
-    return analyze(text);
-  };
-
-  return createMemo(
-    (): ReadonlyMap<BookId, Yours> => {
-      const out = new Map<BookId, Yours>();
-      if (selected() === "") return out;
-      const held = shown().filter((changes) => changes.firstTime !== true);
-      for (const changes of held) void shell.stampOf(changes.bookId)?.revision;
-      return untrack(() => {
-        for (const changes of held) {
-          const mine = yoursFor(shell, changes, yoursAnalysis);
-          if (mine !== undefined) out.set(changes.bookId, mine);
-        }
-        return out;
-      });
-    },
-    { name: "historyYours" },
-  );
-};
-
-type YoursMap = ReadonlyMap<BookId, Yours>;
-
-const yoursAt = (
-  yours: YoursMap,
-  hunk: Hunk,
-  side: "baseline" | "current",
-): readonly DecisionUnit[] => {
-  const held = yours.get(hunk.bookId);
-  const changes = side === "current" ? held?.version : held?.before;
-  if (changes === undefined) return [];
-  const spans = hunk.units.map(
-    (unit) =>
-      (side === "current" ? unit.current : unit.baseline) ??
-      point(side === "current" ? unit.place.current : unit.place.baseline),
-  );
-  return changes.units.filter((mine) =>
-    spans.some((span) => overlaps(span, mine.baseline ?? point(mine.place.baseline))),
-  );
-};
-
-const adopt = (shell: Shell, yours: YoursMap, hunk: Hunk, side: "baseline" | "current"): void => {
-  const held = yours.get(hunk.bookId);
-  const changes = side === "current" ? held?.version : held?.before;
-  const picked = yoursAt(yours, hunk, side);
-  if (held === undefined || changes === undefined || picked.length === 0) {
-    toasts.success({ title: m.history_already_in_your_text() });
-    return;
-  }
-  const done = revertUnits(shell.services.galley, held.book, changes, picked);
-  if (TextResult.isFailure(done)) {
-    toasts.error({ title: m.history_adopt_refused(), message: done.failure.reason });
-    return;
-  }
-  toasts.success({ title: m.history_adopted_into_your_text() });
-  shell.changed({ kind: "book.apply", books: [hunk.bookId] });
-};
-
 const adoptAction = (
   shell: Shell,
   yours: YoursMap,
@@ -419,20 +296,20 @@ const adoptAction = (
   side: "baseline" | "current",
   id: string,
   label: string,
-): CardAction => {
-  const off = yoursAt(yours, hunk, side).length === 0;
-  return {
-    kind: "button",
-    id,
-    emphasis: "tertiary",
-    label,
-    disabled: off,
-    title: off
-      ? m.history_your_text_already_reads_this()
-      : m.history_write_this_wording_into_your(),
-    onPress: () => adopt(shell, yours, hunk, side),
-  };
-};
+): readonly CardAction[] =>
+  // Only where adopting would change your text (Will, 2026-12-07): not a disabled button.
+  yoursAt(yours, hunk, side).length === 0
+    ? []
+    : [
+        {
+          kind: "button",
+          id,
+          emphasis: "tertiary",
+          label,
+          title: m.history_write_this_wording_into_your(),
+          onPress: () => adopt(shell, yours, hunk, side),
+        },
+      ];
 
 const yoursBelow = (
   shell: Shell,
@@ -465,14 +342,21 @@ const createSidesOf =
     markup: Accessor<boolean>,
   ) =>
   (hunk: Hunk, split: boolean) => {
-    const adoptOf = (side: "baseline" | "current", id: string, label: string): CardAction =>
-      adoptAction(shell, yours(), hunk, side, id, label);
+    const adoptOf = (
+      side: "baseline" | "current",
+      id: string,
+      label: string,
+    ): readonly CardAction[] => adoptAction(shell, yours(), hunk, side, id, label);
     const differs = yoursAt(yours(), hunk, "current");
     const open = differs.length > 0 && yoursOpen().has(hunk.key);
     const sides = yours().get(hunk.bookId)?.sides;
     return {
       baseline: [
-        adoptOf("baseline", "adopt-before", split ? m.history_adopt() : m.history_adopt_before()),
+        ...adoptOf(
+          "baseline",
+          "adopt-before",
+          split ? m.history_adopt() : m.history_adopt_before(),
+        ),
       ],
       current: [
         ...(differs.length === 0
@@ -493,7 +377,7 @@ const createSidesOf =
                   }),
               } satisfies CardAction,
             ]),
-        adoptOf(
+        ...adoptOf(
           "current",
           "adopt-version",
           split ? m.history_adopt() : m.history_adopt_this_version(),
@@ -846,69 +730,114 @@ export function HistoryPanel() {
     ),
   );
 
+  /** Review's layout setting, `review.view`: History draws the way Review does (Will, 2026-12-07). */
+  const view = followSetting(
+    shell.services,
+    shellKeys(shell.services.settings).reviewView,
+    "historyView",
+  );
+  const inline = (): boolean =>
+    view() === "inline" &&
+    shell.project() !== undefined &&
+    problem() === "" &&
+    reviewBooks().length > 0;
+
+  const header = () => (
+    <PanelHeader
+      title={
+        <Show when={selectedCommit()} fallback={m.common_history()}>
+          {/* A version's note is the person's words: no Title Case. */}
+          {(commit) => <span data-keep-case>{commit().message}</span>}
+        </Show>
+      }
+      subtitle={
+        <Show when={selectedCommit()}>{(commit) => <CommitSubtitle commit={commit()} />}</Show>
+      }
+    />
+  );
+
   return (
-    <main class="flex h-full min-w-0 flex-col gap-4 p-6" data-history>
-      <PanelHeader
-        title={
-          <Show when={selectedCommit()} fallback={m.common_history()}>
-            {/* A version's note is the person's words: no Title Case. */}
-            {(commit) => <span data-keep-case>{commit().message}</span>}
-          </Show>
-        }
-        subtitle={
-          <Show when={selectedCommit()}>{(commit) => <CommitSubtitle commit={commit()} />}</Show>
-        }
-      />
+    <Show
+      when={inline()}
+      fallback={
+        <main class="flex h-full min-w-0 flex-col gap-4 p-6" data-history>
+          {header()}
 
-      <Show
-        when={shell.project()}
-        fallback={
-          <EmptyState
-            icon={<GitCommitVertical size={22} />}
-            title={m.common_open_a_project_first()}
-            description={m.history_history_is_read_from_the()}
-          />
-        }
-      >
-        <Show
-          when={problem() === ""}
-          fallback={<HistoryProblem problem={problem()} onReview={review} />}
-        >
-          <Show when={shown().length > 0} fallback={<EmptyState title={emptyTitle()} />}>
-            <ChangedBooks shown={shown()} nameOf={nameOf} />
+          <Show
+            when={shell.project()}
+            fallback={
+              <EmptyState
+                icon={<GitCommitVertical size={22} />}
+                title={m.common_open_a_project_first()}
+                description={m.history_history_is_read_from_the()}
+              />
+            }
+          >
+            <Show
+              when={problem() === ""}
+              fallback={<HistoryProblem problem={problem()} onReview={review} />}
+            >
+              <Show when={shown().length > 0} fallback={<EmptyState title={emptyTitle()} />}>
+                <ChangedBooks shown={shown()} nameOf={nameOf} />
 
-            <Show when={reviewBooks().length > 0}>
-              <div class="flex min-h-0 flex-1 flex-col" data-history-reader>
-                <ReviewReader
-                  books={reviewBooks()}
-                  decision={() => undefined}
-                  decide={() => {}}
-                  decidable={false}
-                  sides={sidesOf}
-                  usfm={markup()}
-                  onUsfm={setMarkup}
-                  currentLabel={m.history_this_version_when({
-                    when: dated(selectedCommit()?.at ?? Date.now()),
-                  })}
-                  baselineLabel={(bookId) => {
-                    const before = previousOf(versions(), bookId, selected());
-                    return before === undefined
-                      ? m.history_before_it()
-                      : m.history_before_it_when({ when: dated(before.commit.at) });
-                  }}
-                  currentShort={m.history_this_version()}
-                  baselineShort={m.history_before()}
-                  selected={focusBook()}
-                  onSelect={setFocusBook}
-                  seat={seatBook}
-                  onEdited={(bookId) => shell.changed({ kind: "book.apply", books: [bookId] })}
-                  currentFirst={false}
-                />
-              </div>
+                <Show when={reviewBooks().length > 0}>
+                  <div class="flex min-h-0 flex-1 flex-col" data-history-reader>
+                    <ReviewReader
+                      books={reviewBooks()}
+                      decision={() => undefined}
+                      decide={() => {}}
+                      decidable={false}
+                      sides={sidesOf}
+                      usfm={markup()}
+                      onUsfm={setMarkup}
+                      currentLabel={m.history_this_version_when({
+                        when: dated(selectedCommit()?.at ?? Date.now()),
+                      })}
+                      baselineLabel={(bookId) => {
+                        const before = previousOf(versions(), bookId, selected());
+                        return before === undefined
+                          ? m.history_before_it()
+                          : m.history_before_it_when({ when: dated(before.commit.at) });
+                      }}
+                      currentShort={m.history_this_version()}
+                      baselineShort={m.history_before()}
+                      selected={focusBook()}
+                      onSelect={setFocusBook}
+                      seat={seatBook}
+                      onEdited={(bookId) => shell.changed({ kind: "book.apply", books: [bookId] })}
+                      currentFirst={false}
+                    />
+                  </div>
+                </Show>
+              </Show>
             </Show>
           </Show>
-        </Show>
+        </main>
+      }
+    >
+      {/* A fresh layout for each version: the book on show and the active card are that version's. */}
+      <Show when={selected()} keyed>
+        {(_version) => (
+          <main
+            class="flex h-full min-w-0 flex-col bg-surface-canvas px-4 pt-3 pb-2"
+            data-history
+            data-history-inline
+          >
+            <HistoryInline
+              shell={shell}
+              books={reviewBooks()}
+              author={selectedCommit()?.author.name ?? ""}
+              yours={yours}
+              header={
+                <>
+                  {header()}
+                  <ChangedBooks shown={shown()} nameOf={nameOf} />
+                </>
+              }
+            />
+          </main>
+        )}
       </Show>
-    </main>
+    </Show>
   );
 }
