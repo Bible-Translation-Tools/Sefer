@@ -2393,8 +2393,8 @@
    panes' classes put these above the diff's own colours and the
    `data-diff-removed` setting. Two switches on an ancestor:
    `data-diff-final` reads the text as it would end up (leaving words drop out,
-   arriving ones read as plain text), and `data-diff-band` washes every line of
-   the active change's verse. */
+   arriving ones read as plain text), and `data-diff-band` washes the active
+   change's verse. */
 .cm-diff-inline .cm-diff-pane {
   border: 0;
 }
@@ -2429,8 +2429,14 @@
 }
 /* Weightless (`:where`), so any wash the line or the word already has wins:
    the band, the settled underline and the ghost's gap only fill in. */
-:where([data-diff-band] .cm-diff-inline .cm-line:has(.cm-diff-active-verse)) {
+/* The verse's own text, not its line: in the reading view one line is a whole
+   paragraph, an empty \s5 hidden inside it, and a line wash shaded ten verses
+   for one (Will, 2026-12-07). Cloned per line box, so a wrapped verse reads as
+   one band. */
+:where([data-diff-band] .cm-diff-inline .cm-diff-active-verse) {
   background-color: var(--surface-change-active-verse);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 :where(.cm-diff-inline .cm-diff-settled) {
   text-decoration-line: underline;

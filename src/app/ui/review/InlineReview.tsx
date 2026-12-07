@@ -36,6 +36,7 @@ import { whatOf } from "./inline/describeChange";
 import { InlineFrame } from "./inline/InlineFrame";
 import { InlineText } from "./inline/InlineText";
 import { reviewSource } from "./inline/reviewSource";
+import { withoutSpacing } from "./inline/source";
 import { SuggestionHere } from "./panel/SuggestionHere";
 import { VersionsWaiting } from "./panel/VersionsWaiting";
 import type { PanelModel } from "./panelModel";
@@ -62,7 +63,8 @@ const ALL_DONE_ESTIMATE = 100;
 
 export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element {
   const panel = untrack(() => props.panel);
-  const source = reviewSource(panel);
+  const view = createInlineView(panel.shell);
+  const source = withoutSpacing(reviewSource(panel), view.hideSpacing);
   const analysisOf = createAnalysisOf(panel.shell.services);
   const replaced = createReplaced({
     decision: (bookId, unitId) => panel.decisions.decisionFor(bookId, unitId),
@@ -116,7 +118,6 @@ export function InlineReview(props: { readonly panel: PanelModel }): JSX.Element
 
   /** The text as it would end up: each verse as decided, or as its default when not yet. */
   const [final, setFinal] = createSignal(false, { name: "inlineFinal" });
-  const view = createInlineView(panel.shell);
   /**
    * Versions waiting, from "Review and upload": once shown, the screen stays
    * until the person leaves, so Upload's outcome is read rather than replaced

@@ -11,7 +11,8 @@ import { followSetting } from "../followSetting";
 /**
  * How the inline layout draws, the same on every screen that uses it: the
  * active verse banded (`review.band`), unchanged chapters folded
- * (`review.fold`), and the text in USFM on request. The text stays in the
+ * (`review.fold`), spacing-only changes hidden (`review.hideSpacing`), and
+ * the text in USFM on request. The text stays in the
  * mode the person chose; leaving puts the mode back as it was.
  */
 export function createInlineView(shell: Shell) {
@@ -20,6 +21,7 @@ export function createInlineView(shell: Shell) {
     void shell.services.run(Effect.result(shell.services.settings.set(key, on)));
   const band = followSetting(shell.services, keys.reviewBand, "inlineBand");
   const fold = followSetting(shell.services, keys.reviewFold, "inlineFold");
+  const hideSpacing = followSetting(shell.services, keys.reviewHideSpacing, "inlineHideSpacing");
 
   const modeBefore = untrack(() => shell.mode());
   const usfm = (): boolean => shell.mode() === "usfm";
@@ -43,11 +45,18 @@ export function createInlineView(shell: Shell) {
       >
         {m.settings_review_fold()}
       </MenuCheckbox>
+      <MenuCheckbox
+        checked={hideSpacing()}
+        onChange={(on) => set(keys.reviewHideSpacing, on)}
+        data-testid="inline-hide-spacing"
+      >
+        {m.settings_review_hide_spacing()}
+      </MenuCheckbox>
       <MenuCheckbox checked={usfm()} onChange={toggleUsfm} data-testid="inline-usfm">
         {m.review_show_usfm_markup()}
       </MenuCheckbox>
     </>
   );
 
-  return { band, fold, usfm, toggleUsfm, menuItems };
+  return { band, fold, hideSpacing, usfm, toggleUsfm, menuItems };
 }

@@ -579,7 +579,12 @@ decisions and origins, and who made a change. Review fills it from its `PanelMod
 (`reviewSource.ts`); History from the version's books, with nothing decided and the text
 read-only (`src/app/ui/panels/HistoryInline.tsx`). The shared parts are `InlineFrame.tsx` (the text
 beside the cards, the width remembered), `createInlineNav.ts` (the active card, the book on show,
-Next and Previous change) and `createInlineView.tsx` (band, fold, USFM and their ⋯ menu items).
+Next and Previous change) and `createInlineView.tsx` (band, fold, hide spacing, USFM and their ⋯ menu items). Hide spacing
+(`review.hideSpacing`, off by default, Will 2026-12-07) is `withoutSpacing` in `source.ts`: a
+change the engine calls whitespace-only goes into the book's `hidden` set, so it has no card and no
+mark and is never asked about; undecided, it takes its default (kept against your own work). The
+band washes the verse's own text, not its line: in the reading view one line is a whole paragraph,
+an empty `\s5` hidden inside it, and a line wash shaded every verse of it.
 Review adds the decisions on top: Save and Cancel, Show final, Hide decided, Accept and Reject,
 Decide all. History adds none of those; its active card offers Adopt this version and Adopt before
 (`ChangeCard`'s `actions`), each only where adopting would change your text, and says "Yours

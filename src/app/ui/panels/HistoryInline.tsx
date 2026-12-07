@@ -21,7 +21,7 @@ import { createInlineView } from "../review/inline/createInlineView";
 import { whatOf } from "../review/inline/describeChange";
 import { InlineFrame } from "../review/inline/InlineFrame";
 import { InlineText } from "../review/inline/InlineText";
-import type { InlineSource } from "../review/inline/source";
+import { withoutSpacing, type InlineSource } from "../review/inline/source";
 import type { ReviewBook } from "../review/reader/types";
 import { createAnalysisOf } from "../review/ReviewReader";
 import { adopt, yoursAt, type Spot, type YoursMap } from "./historyYours";
@@ -47,7 +47,8 @@ export function HistoryInline(props: {
   readonly header: JSX.Element;
 }): JSX.Element {
   const shell = untrack(() => props.shell);
-  const source: InlineSource = {
+  const view = createInlineView(shell);
+  const raw: InlineSource = {
     shell,
     books: () => props.books,
     editable: () => false,
@@ -58,9 +59,9 @@ export function HistoryInline(props: {
     seatBook: () => Promise.resolve(undefined),
     names: () => ({ mine: props.author, theirs: props.author }),
   };
+  const source = withoutSpacing(raw, view.hideSpacing);
   const analysisOf = createAnalysisOf(shell.services);
   const { items, itemOf } = createInlineItems(source, () => undefined);
-  const view = createInlineView(shell);
   const nav = createInlineNav({ source, items, listed: items, waiting: items, itemOf });
 
   const rows = createMemo(

@@ -73,6 +73,8 @@ export function createInlineItems(
         for (const unit of book.skeleton.units) {
           // Published after the suggestion was made: quiet in the text, not a card.
           if (book.quiet?.has(unit.id) === true) continue;
+          // Hidden by the person (`review.hideSpacing`): neither marked nor a card.
+          if (book.hidden?.has(unit.id) === true) continue;
           const decided = source.decisionFor(book.bookId, unit.id);
           if (!changed(unit) && decided === undefined) continue;
           const key = itemKey(book.bookId, unit.id);

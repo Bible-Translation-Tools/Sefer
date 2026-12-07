@@ -31,7 +31,7 @@ export function InlineText(props: {
   readonly reveal: number;
   /** Show final: every verse as it would end up, no marks. */
   readonly final: boolean;
-  /** A faint band behind every line of the active change's verse (`review.band`). */
+  /** A faint band behind the active change's verse (`review.band`). */
   readonly band: boolean;
   /** Chapters with no changes fold to one row each run (`review.fold`). */
   readonly fold: boolean;
@@ -107,7 +107,10 @@ export function InlineText(props: {
   const units = createMemo(
     (): readonly DecisionUnit[] => {
       const held = prepared()[0];
-      return held === undefined ? [] : withPassedOver(held.units);
+      if (held === undefined) return [];
+      const hidden = props.book?.hidden;
+      const all = withPassedOver(held.units);
+      return hidden === undefined ? all : all.filter((unit) => !hidden.has(unit.id));
     },
     { name: "inlinePassedOver" },
   );

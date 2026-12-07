@@ -1,6 +1,6 @@
 import type { EditorBook } from "@wycliffeassociates/sefer-editor";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
-import type { Accessor } from "solid-js";
+import { createMemo, type Accessor } from "solid-js";
 
 import type { DecisionUnit, MergeSide } from "#core/galley";
 
@@ -32,3 +32,26 @@ export interface InlineSource {
   /** Who made a change on this side ("You") and on the other. */
   readonly names: Accessor<{ readonly mine: string; readonly theirs: string }>;
 }
+
+/**
+ * The same source with every change that only moves spacing hidden (`review.hideSpacing`): it
+ * reads in the text as it is, with no card and no mark, and is never asked about. Undecided, it
+ * takes its default as every unasked change does: kept against your own work, the other side's
+ * against a suggestion.
+ */
+export const withoutSpacing = (source: InlineSource, hide: Accessor<boolean>): InlineSource => {
+  const books = createMemo(
+    (): readonly ReviewBook[] => {
+      const shown = source.books();
+      if (!hide()) return shown;
+      return shown.map((book) => {
+        const hidden = new Set<string>();
+        for (const unit of book.skeleton.units)
+          if (unit.status !== "unchanged" && unit.isWhitespaceChange) hidden.add(unit.id);
+        return hidden.size === 0 ? book : { ...book, hidden };
+      });
+    },
+    { name: "inlineWithoutSpacing" },
+  );
+  return { ...source, books };
+};
