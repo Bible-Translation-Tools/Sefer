@@ -11,12 +11,12 @@ import type { DecisionUnit } from "#core/galley";
 
 import { BookDiff, changed, type BookDiffApi } from "../../diff";
 import { EmptyState, type PopoverAnchor } from "../../primitives";
-import type { PanelModel } from "../panelModel";
 import { createPrepared } from "../reader/createPrepared";
 import { createSeats } from "../reader/createSeats";
 import type { ReviewBook } from "../reader/types";
 import type { createAnalysisOf } from "../ReviewReader";
 import type { Item } from "./createInlineItems";
+import type { InlineSource } from "./source";
 
 /** Where the popup sits, read once: scrolling the text closes it rather than moving it. */
 const anchorAt = (box: DOMRect): PopoverAnchor => ({ getBoundingClientRect: () => box });
@@ -24,7 +24,7 @@ const anchorAt = (box: DOMRect): PopoverAnchor => ({ getBoundingClientRect: () =
 type AnalysisOf = ReturnType<typeof createAnalysisOf>;
 
 export function InlineText(props: {
-  readonly panel: PanelModel;
+  readonly source: InlineSource;
   readonly book: ReviewBook | undefined;
   readonly active: Item | undefined;
   /** Bumped when a card is picked: only then does the text move to it. */
@@ -53,24 +53,24 @@ export function InlineText(props: {
   /** Drawn over the text, placed by the parent: the Accept / Reject popup. */
   readonly children?: JSX.Element;
 }) {
-  const panel = untrack(() => props.panel);
+  const source = untrack(() => props.source);
   const analysisOf = untrack(() => props.analysisOf);
   const prepared = createPrepared({
     books: () => (props.book === undefined ? [] : [props.book]),
-    decidable: () => panel.writes.editable(),
+    decidable: () => source.editable(),
     filter: () => "all",
-    decision: (bookId, unitId) => panel.units.effectiveFor(bookId, unitId),
+    decision: (bookId, unitId) => source.effectiveFor(bookId, unitId),
     analysisOf,
-    label: (address) => untrack(() => panel.shell.location.label(address)),
+    label: (address) => untrack(() => source.shell.location.label(address)),
     excerptSteps: () => 1,
-    observability: panel.shell.services.composition.observability,
+    observability: source.shell.services.composition.observability,
   });
   const liveFor = createSeats({
-    wanted: () => (panel.writes.editable() ? props.book?.bookId : undefined),
-    seat: (bookId) => panel.writes.seatBook(bookId),
+    wanted: () => (source.editable() ? props.book?.bookId : undefined),
+    seat: (bookId) => source.seatBook(bookId),
     analysisOf,
   });
-  const usfm = (): boolean => panel.shell.mode() === "usfm";
+  const usfm = (): boolean => source.shell.mode() === "usfm";
   /**
    * A verse decided by taking the other side's words no longer differs from
    * them: drawn against the editor's text from before the take instead, so
@@ -82,18 +82,16 @@ export function InlineText(props: {
     // Read to follow it: the write landing is what makes a take differ from before.
     const compared = props.book?.currentText;
     if (bookId === undefined || compared === undefined) return units;
-    const before = panel.decisions.originals.get(bookId);
-    const now = untrack(() => panel.shell.project()?.book(bookId)?.source().text);
+    const before = source.originals.get(bookId);
+    const now = untrack(() => source.shell.project()?.book(bookId)?.source().text);
     if (before === undefined || now === undefined || before === now) return units;
-    const found = diffSkeleton(panel.shell.services.galley, bookId, before, now);
+    const found = diffSkeleton(source.shell.services.galley, bookId, before, now);
     if (Result.isFailure(found)) return units;
     // Right after the first take the list may not carry the verse at all (only
     // changed verses are listed until the book counts as decided): add it then.
     const swaps = new Map(
       found.success.units
-        .filter(
-          (unit) => changed(unit) && panel.decisions.decisionFor(bookId, unit.id) === "baseline",
-        )
+        .filter((unit) => changed(unit) && source.decisionFor(bookId, unit.id) === "baseline")
         .map((unit) => [unit.id, unit]),
     );
     if (swaps.size === 0) return units;
@@ -259,10 +257,10 @@ export function InlineText(props: {
               controls={undefined}
               currentLabel=""
               baselineLabel=""
-              observability={panel.shell.services.composition.observability}
+              observability={source.shell.services.composition.observability}
               initial={props.active?.unit}
               live={props.book === undefined ? undefined : liveFor(props.book.bookId)}
-              awaitLive={panel.writes.editable()}
+              awaitLive={source.editable()}
               inlineRemoved
               hideLabel
               activeUnit={props.final ? undefined : props.active?.unit.id}
@@ -272,18 +270,17 @@ export function InlineText(props: {
                 if (props.book === undefined) return false;
                 // Published after the suggestion was made: quiet, a dotted underline.
                 if (props.book.quiet?.has(unit.id) === true) return true;
-                if (panel.decisions.decisionFor(props.book.bookId, unit.id) !== undefined)
-                  return true;
+                if (source.decisionFor(props.book.bookId, unit.id) !== undefined) return true;
                 // Final: a verse not yet decided reads as its default. Only one that
                 // defaults to the other side's words keeps marks, which `data-diff-final`
                 // above turns into plain text.
                 return (
-                  props.final && panel.units.effectiveFor(props.book.bookId, unit.id) !== "baseline"
+                  props.final && source.effectiveFor(props.book.bookId, unit.id) !== "baseline"
                 );
               }}
               incoming={(unit) => {
                 if (props.book === undefined) return false;
-                const origin = panel.units.originOf(props.book.bookId, [unit]);
+                const origin = source.originOf(props.book.bookId, [unit]);
                 return origin === "there" || origin === "both";
               }}
               ref={(given) => {
