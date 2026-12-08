@@ -195,6 +195,10 @@ export default defineConfig(({ mode }) => {
             include: ["src/**/*.test.ts", "packages/*/src/**/*.test.ts", "tools/**/*.test.ts"],
             exclude: [...configDefaults.exclude, "**/*.browser.test.*", "**/*.wacs.test.*"],
             setupFiles: ["src/platform/node/bento.setup.ts"],
+            // Every test here runs in milliseconds alone; the pre-commit hook runs
+            // the suite beside typecheck and boundaries, and the Writer-history
+            // replay shares the CPU, which pushed first tests past the 5 s default.
+            testTimeout: 15_000,
           },
         },
         // The local WACS smoke check (tools/wacs/). It needs Docker running
