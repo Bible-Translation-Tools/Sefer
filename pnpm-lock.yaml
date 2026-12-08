@@ -249,8 +249,8 @@ importers:
         specifier: ^9.33.1
         version: 9.33.1
       '@wdio/tauri-service':
-        specifier: 1.5.1
-        version: 1.5.1(expect-webdriverio@7.0.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))
+        specifier: 2.0.0-next.1
+        version: 2.0.0-next.1(@wdio/logger@9.33.1)(@wdio/types@9.33.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))
       eslint-plugin-solid:
         specifier: ~0.20.1
         version: 0.20.1(eslint@10.9.1(jiti@2.7.0)(supports-color@8.1.1))
@@ -3331,13 +3331,6 @@ packages:
     resolution: {integrity: sha512-xSZQPnEh2d1EPxcbtQOV954z3pQgLP3Zi9Ze7eqtaq7eS4OF46wJkQFOU0ZQTuwY/1rNOMB2VEKa8gKu4pC+xg==}
     engines: {node: '>=18.20.8 <19 || >=20.20.2 <21 || >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/globals@9.31.3':
-    resolution: {integrity: sha512-ZzmRKUlwUBahNoNxHbAzst+9dNInEjLQc7Z3c86OhDRxAf3Ivw8k2rc56UCbyYiZnkd1dOpuA91zFiTrUNNORw==}
-    engines: {node: '>=18.20.0'}
-    peerDependencies:
-      expect-webdriverio: ^6.0.9
-      webdriverio: ^9.28.0
-
   '@wdio/globals@9.33.1':
     resolution: {integrity: sha512-b9YYoD44dCJTw3r49wL67+7lOz4YlpD2495dXGBsv9MjtVj5LQ8xhwQzRem1sGovSQiF5A7S90w3CWlpK1jyyQ==}
     engines: {node: '>=18.20.8 <19 || >=20.20.2 <21 || >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
@@ -3349,10 +3342,6 @@ packages:
     resolution: {integrity: sha512-PL6jZETBfqZBWYdcL8RlCQAqztfXltV67vdupe/+5P7APjNnumN551VVUVD4ihfnJCYbdmAV9HdWgwat/dkUYQ==}
     engines: {node: '>=18.20.8 <19 || >=20.20.2 <21 || >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/logger@9.29.1':
-    resolution: {integrity: sha512-0ZAEIo6PNyMIJPlOGkIgyOJUjcd0pC8/QHlVAAe1c91/IcjZ1X+k0yidXHaboJdN7dq1XPUacmhRdtua0U5EZg==}
-    engines: {node: '>=18.20.0'}
-
   '@wdio/logger@9.33.1':
     resolution: {integrity: sha512-f2H2lK283MW/ATsWNyE8pEEeIOXUMlpzkVrdbjCYL0lEvj5FEdZG3s+0hnst2R5CM4YWoPj7CIJa1HaSw1W6zQ==}
     engines: {node: '>=18.20.8 <19 || >=20.20.2 <21 || >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
@@ -3361,25 +3350,39 @@ packages:
     resolution: {integrity: sha512-RiwgP//QURzuhJSLgBudZv1ASskCmo/UiJsXS0PtmOHvwfEDtAPygXX2LQNW1PuBVXMhjodb/TbcQENPDN9dyw==}
     engines: {node: '>=18.20.8 <19 || >=20.20.2 <21 || >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/native-core@1.3.1':
-    resolution: {integrity: sha512-fdGk2lEr2vS+bClJXuZEnsG30cLzQv+B9W+dAt/Yte/fE33s/vDBn7hHwFx8aZLTOS0pPExErUxYiZEMXX+04g==}
-    engines: {node: '>=18.20.0'}
+  '@wdio/native-core@2.0.0-next.1':
+    resolution: {integrity: sha512-5OaEAzyW2ZsOSXH5+3VGovFVRre/WTYI8I4gveXUuBhHhCi6l4lmFwEI5oO3WdWaocvDOr2wupFlFGsPsnL0VA==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/native-spy@1.4.1':
-    resolution: {integrity: sha512-KGOmgaicHqDkqj+s2bxXsRsb27IzW6carlyTu1xcrJI34yUbC0v14F8mbhuZcewW+mt2xhmC17yITwAbNa8PKw==}
-    engines: {node: '>=18.20.0'}
+  '@wdio/native-spy@2.0.0-next.1':
+    resolution: {integrity: sha512-WsphTlj4ffOQS2Ub7Km+USDy5OCHYpmR/UoHyZJOfAiXFw7zrEEX2W7ZYrcYHnOnD2FaXh4OiBmucSvUCSaAog==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/native-types@2.6.1':
-    resolution: {integrity: sha512-Rm5chX+MrRhVgJYcYdcX/yyTZaLjxvi0w/fnSgPaDT16gMIntXlk22K2x3hwEdaUonOKepZyhh4jr9ZgRz7UaQ==}
-    engines: {node: '>=18.20.0'}
-
-  '@wdio/native-utils@2.8.1':
-    resolution: {integrity: sha512-QbmZjGkLUC2bmUJSzyqsHM11HND1D7tkxHFssUV1Kmx43+oPAeHHVR0NSZu2hMzSNrDZMBAmNYycR+3X8rqWcA==}
-    engines: {node: '>=18.20.0'}
+  '@wdio/native-types@3.0.0-next.1':
+    resolution: {integrity: sha512-nA/2fGSb2R26iief4AVPOQAfQMjowCNUJER9jPvvIvgwBFx5L8PU7AngVmQFcAllWNTdpOqo+R9gXIhU8LPn8A==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
     peerDependencies:
-      tsx: ^4.22.4
+      '@wdio/types': ^9.33.0 || ^10.2.0
+      webdriverio: ^9.33.0 || ^10.2.0
     peerDependenciesMeta:
+      '@wdio/types':
+        optional: true
+      webdriverio:
+        optional: true
+
+  '@wdio/native-utils@3.0.0-next.1':
+    resolution: {integrity: sha512-k1i+U0xPHpt/GzDlh4RutvDDC6XES5Q8lUEj66trrNbrznWf9jfcjL5B+ahz4307n/jfkWFPpSvLel+5/lux2Q==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
+    peerDependencies:
+      '@wdio/logger': ^9.33.0 || ^10.2.0
+      tsx: ^4.22.4
+      webdriverio: ^9.33.0 || ^10.2.0
+    peerDependenciesMeta:
+      '@wdio/logger':
+        optional: true
       tsx:
+        optional: true
+      webdriverio:
         optional: true
 
   '@wdio/protocols@9.33.1':
@@ -3388,10 +3391,6 @@ packages:
   '@wdio/repl@9.33.1':
     resolution: {integrity: sha512-Hc3dEV+HqDeuY9wNY6m2dDnaSmMErYKJhEYSlaQCTCq5DBesw3vzf4dBX43X6FCwPiDjh5ZQXYDV+yt4P9/WJQ==}
     engines: {node: '>=18.20.8 <19 || >=20.20.2 <21 || >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
-
-  '@wdio/reporter@9.31.2':
-    resolution: {integrity: sha512-3cKE6vCOsro/Ep9dGTIbo3FBn3WNvJ++BIn32lFd9m19pFdjuwlVgLtPXHb9jWNCJs740h5AIUcVkcscqUYhAA==}
-    engines: {node: '>=18.20.0'}
 
   '@wdio/reporter@9.33.1':
     resolution: {integrity: sha512-tdR5nCl/GMYo/766DKcm/Ky+wJ3h3X8FAQSEAjG+S/+FEVkbwxFpuPHr7LneFfBIKKb5OBSuzDNIIuDlGhG3cA==}
@@ -3404,23 +3403,21 @@ packages:
       expect-webdriverio: ^7.0.1
       webdriverio: ^9.31.5
 
-  '@wdio/spec-reporter@9.31.2':
-    resolution: {integrity: sha512-lNLLPUk4y1Yp5pWwBFF+tjZIy7bOv0TPTk4HDWV4LnnHnkc24abI0nN+kb2y5/JV8ZgwLCCVKUFRdRUxfKsAaQ==}
-    engines: {node: '>=18.20.0'}
-
   '@wdio/spec-reporter@9.33.1':
     resolution: {integrity: sha512-f07dihcw5sHMIGxpI4CMQ4WlV1u7G98of+omL/4aRIqwY2d/ILTuXXwcBgs6zBMxKsB7Cp6OWDI+J7L4vDMI/A==}
     engines: {node: '>=18.20.8 <19 || >=20.20.2 <21 || >=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
-  '@wdio/tauri-service@1.5.1':
-    resolution: {integrity: sha512-nfzJU2x7bxvIXtYo+yvrX4Xwuba8h5hXOlJ0IyHanGg0ELavY/2UfyxygJDTcSGO+pCQMdC9JJEyMvaS50AtZQ==}
-    engines: {node: '>=18.20.0'}
+  '@wdio/tauri-service@2.0.0-next.1':
+    resolution: {integrity: sha512-H4m9pFfuBaWb3DUflnF/6rsrb2dEZwfdxUneNntG55MBCvoSIPO+9jx3jyQoUs/DeIU6InUKuM0zANd5fsUCJw==}
+    engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
     peerDependencies:
-      webdriverio: ^9.0.0
-
-  '@wdio/types@9.31.2':
-    resolution: {integrity: sha512-lQKaiQDCJJ6VC1K/cKzaAxCpwB9pL1U0VbmX2uGksMxO4EDbNuLvIxWryuUDJ7OaSYTjxILTKYFErdbT/xEikg==}
-    engines: {node: '>=18.20.0'}
+      '@wdio/types': ^9.33.0 || ^10.2.0
+      webdriverio: ^9.33.0 || ^10.2.0
+    peerDependenciesMeta:
+      '@wdio/types':
+        optional: true
+      webdriverio:
+        optional: true
 
   '@wdio/types@9.33.1':
     resolution: {integrity: sha512-2DbbcxiErZR/w0+ssuFmlOLMRsl+/Mktde6HvmBFQR+B7K0PIO3mt4l65oL+EYc6MgLHcKVFhPPCf/2KN+dUdw==}
@@ -6327,6 +6324,9 @@ packages:
 
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
+
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
   tsx@4.23.15:
     resolution: {integrity: sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw==}
@@ -9517,11 +9517,6 @@ snapshots:
       '@wdio/types': 9.33.1
       chalk: 5.6.2
 
-  '@wdio/globals@9.31.3(expect-webdriverio@7.0.1)(webdriverio@9.33.1(supports-color@8.1.1))':
-    dependencies:
-      expect-webdriverio: 7.0.1(@wdio/globals@9.33.1)(@wdio/logger@9.33.1)(webdriverio@9.33.1(supports-color@8.1.1))
-      webdriverio: 9.33.1(supports-color@8.1.1)
-
   '@wdio/globals@9.33.1(expect-webdriverio@7.0.1)(webdriverio@9.33.1(supports-color@8.1.1))':
     dependencies:
       expect-webdriverio: 7.0.1(@wdio/globals@9.33.1)(@wdio/logger@9.33.1)(webdriverio@9.33.1(supports-color@8.1.1))
@@ -9549,14 +9544,6 @@ snapshots:
       - utf-8-validate
       - webdriverio
 
-  '@wdio/logger@9.29.1':
-    dependencies:
-      chalk: 5.6.2
-      loglevel: 1.9.2
-      loglevel-plugin-prefix: 0.8.4
-      safe-regex2: 5.1.2
-      strip-ansi: 7.2.0
-
   '@wdio/logger@9.33.1':
     dependencies:
       chalk: 5.6.2
@@ -9579,25 +9566,32 @@ snapshots:
       - react-native-b4a
       - supports-color
 
-  '@wdio/native-core@1.3.1(supports-color@8.1.1)(tsx@4.23.15)':
+  '@wdio/native-core@2.0.0-next.1(@wdio/logger@9.33.1)(@wdio/types@9.33.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))':
     dependencies:
-      '@wdio/logger': 9.29.1
-      '@wdio/native-types': 2.6.1
-      '@wdio/native-utils': 2.8.1(supports-color@8.1.1)(tsx@4.23.15)
+      '@wdio/native-types': 3.0.0-next.1(@wdio/types@9.33.1)(webdriverio@9.33.1(supports-color@8.1.1))
+      '@wdio/native-utils': 3.0.0-next.1(@wdio/logger@9.33.1)(@wdio/types@9.33.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))
       debug: 4.4.3(supports-color@8.1.1)
       get-port: 7.2.0
-      tslib: 2.8.1
+      tslib: 2.9.1
     transitivePeerDependencies:
+      - '@wdio/logger'
+      - '@wdio/types'
       - supports-color
       - tsx
+      - webdriverio
 
-  '@wdio/native-spy@1.4.1': {}
+  '@wdio/native-spy@2.0.0-next.1': {}
 
-  '@wdio/native-types@2.6.1': {}
-
-  '@wdio/native-utils@2.8.1(supports-color@8.1.1)(tsx@4.23.15)':
+  '@wdio/native-types@3.0.0-next.1(@wdio/types@9.33.1)(webdriverio@9.33.1(supports-color@8.1.1))':
     dependencies:
-      '@wdio/logger': 9.29.1
+      '@wdio/native-spy': 2.0.0-next.1
+    optionalDependencies:
+      '@wdio/types': 9.33.1
+      webdriverio: 9.33.1(supports-color@8.1.1)
+
+  '@wdio/native-utils@3.0.0-next.1(@wdio/logger@9.33.1)(@wdio/types@9.33.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))':
+    dependencies:
+      '@wdio/native-types': 3.0.0-next.1(@wdio/types@9.33.1)(webdriverio@9.33.1(supports-color@8.1.1))
       debug: 4.4.3(supports-color@8.1.1)
       esbuild: 0.28.2
       find-up-simple: 1.0.1
@@ -9605,8 +9599,11 @@ snapshots:
       smol-toml: 1.9.1
       yaml: 2.9.1
     optionalDependencies:
+      '@wdio/logger': 9.33.1
       tsx: 4.23.15
+      webdriverio: 9.33.1(supports-color@8.1.1)
     transitivePeerDependencies:
+      - '@wdio/types'
       - supports-color
 
   '@wdio/protocols@9.33.1': {}
@@ -9614,14 +9611,6 @@ snapshots:
   '@wdio/repl@9.33.1':
     dependencies:
       '@types/node': 20.19.43
-
-  '@wdio/reporter@9.31.2':
-    dependencies:
-      '@types/node': 20.19.43
-      '@wdio/logger': 9.29.1
-      '@wdio/types': 9.31.2
-      diff: 8.0.4
-      object-inspect: 1.13.4
 
   '@wdio/reporter@9.33.1':
     dependencies:
@@ -9652,14 +9641,6 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@wdio/spec-reporter@9.31.2':
-    dependencies:
-      '@wdio/reporter': 9.31.2
-      '@wdio/types': 9.31.2
-      chalk: 5.6.2
-      easy-table: 1.2.0
-      pretty-ms: 9.3.1
-
   '@wdio/spec-reporter@9.33.1':
     dependencies:
       '@wdio/reporter': 9.33.1
@@ -9668,28 +9649,22 @@ snapshots:
       easy-table: 1.2.0
       pretty-ms: 9.3.1
 
-  '@wdio/tauri-service@1.5.1(expect-webdriverio@7.0.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))':
+  '@wdio/tauri-service@2.0.0-next.1(@wdio/logger@9.33.1)(@wdio/types@9.33.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))':
     dependencies:
-      '@wdio/globals': 9.31.3(expect-webdriverio@7.0.1)(webdriverio@9.33.1(supports-color@8.1.1))
-      '@wdio/logger': 9.29.1
-      '@wdio/native-core': 1.3.1(supports-color@8.1.1)(tsx@4.23.15)
-      '@wdio/native-spy': 1.4.1
-      '@wdio/native-types': 2.6.1
-      '@wdio/native-utils': 2.8.1(supports-color@8.1.1)(tsx@4.23.15)
-      '@wdio/spec-reporter': 9.31.2
-      '@wdio/types': 9.31.2
+      '@wdio/native-core': 2.0.0-next.1(@wdio/logger@9.33.1)(@wdio/types@9.33.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))
+      '@wdio/native-spy': 2.0.0-next.1
+      '@wdio/native-types': 3.0.0-next.1(@wdio/types@9.33.1)(webdriverio@9.33.1(supports-color@8.1.1))
+      '@wdio/native-utils': 3.0.0-next.1(@wdio/logger@9.33.1)(@wdio/types@9.33.1)(supports-color@8.1.1)(tsx@4.23.15)(webdriverio@9.33.1(supports-color@8.1.1))
       debug: 4.4.3(supports-color@8.1.1)
       get-port: 7.2.0
-      tslib: 2.8.1
+      tslib: 2.9.1
+    optionalDependencies:
+      '@wdio/types': 9.33.1
       webdriverio: 9.33.1(supports-color@8.1.1)
     transitivePeerDependencies:
-      - expect-webdriverio
+      - '@wdio/logger'
       - supports-color
       - tsx
-
-  '@wdio/types@9.31.2':
-    dependencies:
-      '@types/node': 20.19.43
 
   '@wdio/types@9.33.1':
     dependencies:
@@ -13342,6 +13317,8 @@ snapshots:
   trough@2.2.0: {}
 
   tslib@2.8.1: {}
+
+  tslib@2.9.1: {}
 
   tsx@4.23.15:
     dependencies:
