@@ -2003,7 +2003,7 @@
   "chapter_labels_help": "The word used for \"Chapter\" is not the same in every book.",
   "book_names_help": "The book's name does not match its name in other places, like the project list.",
   "findings_ignore": "Ignore",
-  "proof_menu": "Proofreading",
+  "proof_menu": "Unusual stuff in your project",
   "proof_group_verses": "Verses and Chapters",
   "proof_group_usfm": "USFM",
   "proof_group_completeness": "Translation Completeness",
