@@ -1,5 +1,5 @@
 import ChevronDown from "lucide-solid/icons/chevron-down";
-import CircleHelp from "lucide-solid/icons/circle-help";
+import CircleHelp from "lucide-solid/icons/circle-question-mark";
 import Save from "lucide-solid/icons/save";
 import { Match, Show, Switch } from "solid-js";
 

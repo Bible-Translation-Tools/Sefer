@@ -1,10 +1,10 @@
 import { useNavigate } from "@tanstack/solid-router";
 import { Effect, Option } from "effect";
-import CircleHelp from "lucide-solid/icons/circle-help";
+import CircleHelp from "lucide-solid/icons/circle-question-mark";
 import CloudUpload from "lucide-solid/icons/cloud-upload";
 import Copy from "lucide-solid/icons/copy";
 import GitCompare from "lucide-solid/icons/git-compare";
-import Link2 from "lucide-solid/icons/link-2";
+import Link2 from "lucide-solid/icons/link-horizontal";
 import RefreshCw from "lucide-solid/icons/refresh-cw";
 import Settings from "lucide-solid/icons/settings";
 import UserIcon from "lucide-solid/icons/user";

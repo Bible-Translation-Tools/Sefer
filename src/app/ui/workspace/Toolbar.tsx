@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import MoreVertical from "lucide-solid/icons/more-vertical";
+import MoreVertical from "lucide-solid/icons/ellipsis-vertical";
 import { createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";

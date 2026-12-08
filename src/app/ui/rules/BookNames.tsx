@@ -2,7 +2,7 @@ import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import { Option } from "effect";
 import ChevronLeft from "lucide-solid/icons/chevron-left";
 import ChevronRight from "lucide-solid/icons/chevron-right";
-import Trash2 from "lucide-solid/icons/trash-2";
+import Trash2 from "lucide-solid/icons/trash";
 import { For, Show, createMemo, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";

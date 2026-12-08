@@ -77,7 +77,7 @@ const statsOf = (info: FileSystem.File.Info): NodeStats => {
   const link = info.type === "SymbolicLink";
   const modified = millisecondsOf(info.mtime);
   return {
-    dev: info.dev,
+    dev: Number(info.dev),
     ino: Option.isSome(info.ino) ? Number(info.ino.value) : 0,
     mode: (info.mode & PERMISSION_BITS) | (directory ? DIRECTORY_TYPE_BITS : FILE_TYPE_BITS),
     uid: Option.isSome(info.uid) ? info.uid.value : 0,

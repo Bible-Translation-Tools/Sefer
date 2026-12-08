@@ -40,6 +40,8 @@ minimumReleaseAgeExclude:
 #
 # lucide-solid is Solid 1 in more than its peer range; `tools/vite/lucideSolid.ts`
 # is what actually makes it run.
+patchedDependencies:
+  isomorphic-git@1.45.3: patches/isomorphic-git@1.45.3.patch
 peerDependencyRules:
   allowedVersions:
     "lucide-solid>solid-js": "^2.0.0"
@@ -47,5 +49,3 @@ peerDependencyRules:
 # isomorphic-git's merge-base walk ran on to the root once two tips met, so a
 # push of one commit read a migrated Bible's ~28,000 commits; the patch stops
 # walkers below a common commit. Upstreamable; drop it when a release has it.
-patchedDependencies:
-  isomorphic-git@1.42.2: patches/isomorphic-git@1.42.2.patch

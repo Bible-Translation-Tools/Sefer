@@ -198,6 +198,7 @@ const patternToRun = (
  * stay, so a search for בית־אל still needs its maqaf.
  */
 const FOLDABLE =
+  // oxlint-disable-next-line no-misleading-character-class -- deliberate ranges of combining marks, written as escapes; the class matches one mark at a time, which is the point
   /[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e4\u06e7\u06e8\u06ea-\u06ed]/gu;
 const ANY_FOLDABLE = new RegExp(FOLDABLE.source, "u");
 

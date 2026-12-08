@@ -1,5 +1,6 @@
-import { Effect, FileSystem, Layer, Option, PlatformError, Stream } from "effect";
+import { ByteSize, Effect, FileSystem, Layer, Option, PlatformError, Stream } from "effect";
 
+import { entriesVia } from "./entries";
 import { joinPath, normalisePath, parentPath } from "./path";
 
 const MODULE = "MemoryFileSystem";
@@ -126,14 +127,14 @@ export const makeMemoryFileSystem = (initial?: MemorySeed): MemoryFileSystem => 
     mtime: Option.some(new Date(entry.mtime)),
     atime: Option.some(new Date(entry.atime)),
     birthtime: Option.some(new Date(entry.birthtime)),
-    dev: 0,
+    dev: 0n,
     ino: Option.none(),
     mode: entry.mode,
     nlink: Option.none(),
     uid: Option.none(),
     gid: Option.none(),
     rdev: Option.none(),
-    size: FileSystem.Size(entry.kind === "file" ? entry.bytes.length : 0),
+    size: ByteSize.bytes(entry.kind === "file" ? entry.bytes.length : 0),
     blksize: Option.none(),
     blocks: Option.none(),
   });
@@ -349,7 +350,7 @@ export const makeMemoryFileSystem = (initial?: MemorySeed): MemoryFileSystem => 
         return systemFailure("NotFound", "truncate", resolved, "No such file or directory");
       if (entry.kind !== "file")
         return systemFailure("BadResource", "truncate", resolved, "Is a directory");
-      const size = Number(FileSystem.Size(length ?? 0));
+      const size = Number(ByteSize.bytes(length ?? 0));
       const bytes = new Uint8Array(size);
       bytes.set(entry.bytes.slice(0, size));
       entry.bytes = bytes;
@@ -384,8 +385,8 @@ export const makeMemoryFileSystem = (initial?: MemorySeed): MemoryFileSystem => 
     chown: () => unimplementedEffect("chown"),
     copy,
     copyFile,
-    glob: () => unimplementedEffect("glob"),
     link: () => unimplementedEffect("link"),
+    lstat: stat,
     makeDirectory,
     makeTempDirectory,
     makeTempDirectoryScoped,
@@ -393,6 +394,7 @@ export const makeMemoryFileSystem = (initial?: MemorySeed): MemoryFileSystem => 
     makeTempFileScoped,
     open: () => unimplementedEffect("open"),
     readDirectory,
+    readDirectoryEntries: entriesVia(readDirectory, stat),
     readFile,
     readLink: () => unimplementedEffect("readLink"),
     realPath,

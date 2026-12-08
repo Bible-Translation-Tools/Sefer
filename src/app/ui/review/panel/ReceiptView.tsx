@@ -1,7 +1,7 @@
 import CircleCheck from "lucide-solid/icons/circle-check";
 import CircleX from "lucide-solid/icons/circle-x";
 import Info from "lucide-solid/icons/info";
-import TriangleAlert from "lucide-solid/icons/triangle-alert";
+import TriangleAlert from "lucide-solid/icons/triangle-exclamation-point";
 import { Show } from "solid-js";
 
 import { m } from "#app/paraglide/messages";

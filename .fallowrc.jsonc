@@ -18,6 +18,9 @@
   ],
   // The planning site (planning/) is its own workspace with its own checks
   // (astro check, pnpm plans check), as it is for oxlint and oxfmt.
+  // fallow 3.4x flags a type exported only to appear in another export's
+  // signature in the same file; that is how a signature is written, not dead.
+  "ignoreExportsUsedInFile": { "type": true, "interface": true },
   "ignorePatterns": ["src/routeTree.gen.ts", "planning/**"],
   "ignoreDependencies": [
     // Loaded by Paraglide's compiler from project.inlang/settings.json `modules`.
@@ -26,9 +29,6 @@
     "@tauri-apps/cli",
     // Loaded by @solidjs/vite-plugin when `diagnostics: true`.
     "@solidjs/diagnostics",
-    // The Rust side registers the plugin for "reveal in Finder"; the JS
-    // binding is installed ahead of the first screen that calls it.
-    "@tauri-apps/plugin-opener",
     // The desktop WebdriverIO runner: `wdio` is spawned as a binary by
     // tools/verify/desktopTest.ts, and the rest are named as strings in
     // e2e-desktop/wdio.conf.ts (runner, framework, reporter, service).

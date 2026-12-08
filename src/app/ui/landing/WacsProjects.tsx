@@ -3,7 +3,7 @@ import { Effect, Fiber, Stream } from "effect";
 import ArrowDown from "lucide-solid/icons/arrow-down";
 import ArrowUp from "lucide-solid/icons/arrow-up";
 import Download from "lucide-solid/icons/download";
-import Filter from "lucide-solid/icons/filter";
+import Filter from "lucide-solid/icons/funnel";
 import SearchIcon from "lucide-solid/icons/search";
 import X from "lucide-solid/icons/x";
 import { For, Show, createEffect, createSignal, onCleanup } from "solid-js";

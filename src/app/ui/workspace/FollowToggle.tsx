@@ -1,5 +1,5 @@
 import Link from "lucide-solid/icons/link";
-import Unlink from "lucide-solid/icons/unlink";
+import Unlink from "lucide-solid/icons/link-broken";
 
 import { IconButton } from "../primitives";
 

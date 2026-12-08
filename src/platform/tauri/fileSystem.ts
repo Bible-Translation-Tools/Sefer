@@ -14,8 +14,9 @@ import {
   type FileInfo,
   type WatchEvent as TauriWatchEvent,
 } from "@tauri-apps/plugin-fs";
-import { Effect, FileSystem, Layer, Option, PlatformError, Queue, Stream } from "effect";
+import { ByteSize, Effect, FileSystem, Layer, Option, PlatformError, Queue, Stream } from "effect";
 
+import { entriesVia } from "#core/fileSystem/entries";
 import { joinPath, normalisePath } from "#core/fileSystem/path";
 
 const MODULE = "TauriFileSystem";
@@ -93,14 +94,14 @@ const infoOf = (entry: FileInfo): FileSystem.File.Info => ({
   mtime: Option.fromNullOr(entry.mtime),
   atime: Option.fromNullOr(entry.atime),
   birthtime: Option.fromNullOr(entry.birthtime),
-  dev: 0,
+  dev: 0n,
   ino: Option.none(),
   mode: entry.readonly ? 0o444 : 0o644,
   nlink: Option.none(),
   uid: Option.none(),
   gid: Option.none(),
   rdev: Option.none(),
-  size: FileSystem.Size(entry.size),
+  size: ByteSize.bytes(entry.size),
   blksize: Option.none(),
   blocks: Option.none(),
 });
@@ -137,6 +138,12 @@ const makeTauriFileSystem = (): FileSystem.FileSystem => {
             : Effect.fail(systemError("NotFound", "access", resolved, "No such file or directory")),
       );
     });
+
+  const statOf: FileSystem.FileSystem["stat"] = (path) =>
+    Effect.map(
+      attempt("stat", normalisePath(path), () => stat(normalisePath(path))),
+      infoOf,
+    );
 
   const readDirectory: FileSystem.FileSystem["readDirectory"] = (path, options) =>
     Effect.suspend(() => {
@@ -255,7 +262,6 @@ const makeTauriFileSystem = (): FileSystem.FileSystem => {
     chown: () => unimplementedEffect("chown"),
     copy,
     copyFile: copyFileAt,
-    glob: () => unimplementedEffect("glob"),
     link: () => unimplementedEffect("link"),
     makeDirectory: (path, options) =>
       attempt("makeDirectory", normalisePath(path), () =>
@@ -268,6 +274,7 @@ const makeTauriFileSystem = (): FileSystem.FileSystem => {
     makeTempFileScoped: (options) => Effect.acquireRelease(makeTempFile(options), removeQuietly),
     open: () => unimplementedEffect("open"),
     readDirectory,
+    readDirectoryEntries: entriesVia(readDirectory, statOf),
     readFile: (path) =>
       attempt("readFile", normalisePath(path), () => readFile(normalisePath(path))),
     readLink: () => unimplementedEffect("readLink"),
@@ -288,11 +295,8 @@ const makeTauriFileSystem = (): FileSystem.FileSystem => {
       attempt("rename", normalisePath(oldPath), () =>
         rename(normalisePath(oldPath), normalisePath(newPath)),
       ),
-    stat: (path) =>
-      Effect.map(
-        attempt("stat", normalisePath(path), () => stat(normalisePath(path))),
-        infoOf,
-      ),
+    stat: statOf,
+    lstat: statOf,
     symlink: () => unimplementedEffect("symlink"),
     truncate: () => unimplementedEffect("truncate"),
     utimes: () => unimplementedEffect("utimes"),

@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { Effect } from "effect";
-import CircleAlert from "lucide-solid/icons/circle-alert";
+import CircleAlert from "lucide-solid/icons/circle-exclamation-point";
 import Save from "lucide-solid/icons/save";
 import Wifi from "lucide-solid/icons/wifi";
 import WifiOff from "lucide-solid/icons/wifi-off";

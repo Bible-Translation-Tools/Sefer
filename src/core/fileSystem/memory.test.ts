@@ -29,19 +29,20 @@ describe("memory FileSystem", () => {
     expect(entries).toEqual(["book.usfm"]);
   });
 
-  it("refuses a glob pattern that escapes the scoped root before the host sees it", async () => {
+  it("refuses a glob pattern that escapes the scoped root, and globs inside it", async () => {
     const { fileSystem } = makeMemoryFileSystem();
+    await Effect.runPromise(fileSystem.makeDirectory("/project/notes", { recursive: true }));
+    await Effect.runPromise(fileSystem.writeFileString("/project/notes/a.usfm", "x"));
+    await Effect.runPromise(fileSystem.writeFileString("/outside.usfm", "x"));
     const scoped = scopedTo(fileSystem, "/project");
 
     await expect(Effect.runPromise(scoped.glob("../*.usfm"))).rejects.toThrow(
-      /resolves outside the project root/,
+      /resolves outside the project root|must be relative/,
     );
-    await expect(Effect.runPromise(scoped.glob("/etc/*"))).rejects.toThrow(
-      /resolves outside the project root/,
+    await expect(Effect.runPromise(scoped.glob("/*.usfm"))).rejects.toThrow(
+      /resolves outside the project root|must be relative/,
     );
-    await expect(Effect.runPromise(scoped.glob("notes/*.usfm"))).rejects.toThrow(
-      /glob is not implemented/,
-    );
+    await expect(Effect.runPromise(scoped.glob("**/*.usfm"))).resolves.toEqual(["notes/a.usfm"]);
   });
 
   it("refuses operations it does not implement", async () => {

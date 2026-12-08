@@ -13,8 +13,6 @@ export interface Range {
   readonly to: number;
 }
 
-export type { Extent } from "#core/excerpts/excerpts";
-
 export interface Hunk {
   readonly bookId: string;
   readonly key: string;

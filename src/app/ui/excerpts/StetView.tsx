@@ -4,7 +4,7 @@ import CheckIcon from "lucide-solid/icons/check";
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import ChevronRight from "lucide-solid/icons/chevron-right";
 import ChevronUp from "lucide-solid/icons/chevron-up";
-import CircleAlert from "lucide-solid/icons/circle-alert";
+import CircleAlert from "lucide-solid/icons/circle-exclamation-point";
 import PencilIcon from "lucide-solid/icons/pencil";
 import ThumbsUpIcon from "lucide-solid/icons/thumbs-up";
 import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";

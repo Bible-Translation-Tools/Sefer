@@ -171,8 +171,8 @@ export default defineConfig(({ mode }) => {
     },
     optimizeDeps: {
       include: [
-        "effect/unstable/http/FetchHttpClient",
-        "effect/unstable/observability/Otlp",
+        "effect/http/FetchHttpClient",
+        "effect/observability/Otlp",
         // Pre-bundled at startup rather than discovered when the first
         // multibuffer route loads: a mid-session re-optimization reloads the
         // page, and a reload drops the open project.

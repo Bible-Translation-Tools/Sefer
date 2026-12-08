@@ -3,8 +3,6 @@ import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import { compareCodeUnits } from "../ordering";
 import type { Finding } from "./finding";
 
-export type { Finding } from "./finding";
-
 const RANK: Readonly<Record<Finding["severity"], number>> = { error: 0, warning: 1, info: 2 };
 
 export const list = (projectAnalysis: {

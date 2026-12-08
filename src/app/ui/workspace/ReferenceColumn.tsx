@@ -41,15 +41,15 @@
  */
 
 import { Effect, Option, Result } from "effect";
-import BookMarked from "lucide-solid/icons/book-marked";
+import BookMarked from "lucide-solid/icons/book-bookmark";
 import ChevronDown from "lucide-solid/icons/chevron-down";
 import CircleCheck from "lucide-solid/icons/circle-check";
 import Download from "lucide-solid/icons/download";
+import MoreVertical from "lucide-solid/icons/ellipsis-vertical";
 import Globe from "lucide-solid/icons/globe";
-import MoreVertical from "lucide-solid/icons/more-vertical";
 import Pilcrow from "lucide-solid/icons/pilcrow";
 import Search from "lucide-solid/icons/search";
-import Trash from "lucide-solid/icons/trash-2";
+import Trash from "lucide-solid/icons/trash";
 import X from "lucide-solid/icons/x";
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 

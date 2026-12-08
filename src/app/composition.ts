@@ -132,11 +132,11 @@ const exportLoose = (event: ObservabilityEvent): Effect.Effect<void> => {
 };
 
 type OtlpModules = readonly [
-  typeof import("effect/unstable/observability/OtlpTracer"),
-  typeof import("effect/unstable/observability/OtlpLogger"),
-  typeof import("effect/unstable/observability/OtlpMetrics"),
-  typeof import("effect/unstable/observability/OtlpSerialization"),
-  typeof import("effect/unstable/http/FetchHttpClient"),
+  typeof import("effect/observability/OtlpTracer"),
+  typeof import("effect/observability/OtlpLogger"),
+  typeof import("effect/observability/OtlpMetrics"),
+  typeof import("effect/observability/OtlpSerialization"),
+  typeof import("effect/http/FetchHttpClient"),
 ];
 
 const otlpExporters = ([tracer, logger, metrics, serialization, http]: OtlpModules) => {
@@ -167,11 +167,11 @@ const telemetryBridge = async (): Promise<Telemetry | undefined> => {
   if (!import.meta.env.DEV || env.otlpUrl === null || typeof location !== "object")
     return undefined;
   const [tracer, logger, metrics, serialization, http] = await Promise.all([
-    import("effect/unstable/observability/OtlpTracer"),
-    import("effect/unstable/observability/OtlpLogger"),
-    import("effect/unstable/observability/OtlpMetrics"),
-    import("effect/unstable/observability/OtlpSerialization"),
-    import("effect/unstable/http/FetchHttpClient"),
+    import("effect/observability/OtlpTracer"),
+    import("effect/observability/OtlpLogger"),
+    import("effect/observability/OtlpMetrics"),
+    import("effect/observability/OtlpSerialization"),
+    import("effect/http/FetchHttpClient"),
   ]);
 
   const runtime = ManagedRuntime.make(
