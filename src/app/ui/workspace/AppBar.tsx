@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { useNavigate, useRouterState } from "@tanstack/solid-router";
-import Bell from "lucide-solid/icons/bell";
+import { Effect } from "effect";
 import BookType from "lucide-solid/icons/book-type";
 import CloudUpload from "lucide-solid/icons/cloud-upload";
 import FileText from "lucide-solid/icons/file-text";
@@ -12,15 +12,26 @@ import Redo2 from "lucide-solid/icons/redo-2";
 import Rows3 from "lucide-solid/icons/rows-3";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
+import SpellCheck from "lucide-solid/icons/spell-check";
 import Undo2 from "lucide-solid/icons/undo-2";
 import { For, Show, createSignal } from "solid-js";
 
 import { findCommand, runCommand } from "../../commands";
 import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
+import { shellKeys } from "../../settings";
+import { settingSignal } from "../../settingSignal";
 import { syncWatch } from "../../syncWatch";
 import { SyncChip } from "../cloud/SyncButton";
-import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, SegmentedControl } from "../primitives";
+import {
+  IconButton,
+  Kbd,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuSwitch,
+  SegmentedControl,
+} from "../primitives";
 import { AccountButton } from "./AccountButton";
 import { NetworkChip, SaveButton } from "./StatusChips";
 
@@ -132,7 +143,10 @@ function MainMenu() {
   const navigate = useNavigate();
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "appBarMenuOpen" });
-  const attention = () => shell.findingCounts().errors + shell.findingCounts().warnings;
+  const proofreading = settingSignal(
+    shell.services,
+    shellKeys(shell.services.settings).proofreading,
+  );
   const go = (to: "/project/$slug/review"): void =>
     void navigate({ to, params: { slug: shell.slug() }, search: {} });
 
@@ -198,18 +212,23 @@ function MainMenu() {
         icon={<BookType />}
       />
       <MenuSeparator />
-      <CommandItem
-        id="findings.open"
-        testId="menu-alerts"
-        label={m.common_findings()}
-        icon={<Bell />}
+      {/* Proofreading's squiggles, on or off; the list of every issue is a popup's
+          "Show me all examples" (Thomas, 2026-12-08). */}
+      <MenuSwitch
+        class={MENU_ROW}
+        data-testid="menu-proofreading"
+        icon={<SpellCheck />}
+        checked={proofreading()}
+        onChange={(next) =>
+          void shell.services.run(
+            Effect.ignore(
+              shell.services.settings.set(shellKeys(shell.services.settings).proofreading, next),
+            ),
+          )
+        }
       >
-        <Show when={attention() > 0}>
-          <span class="min-w-6 rounded-full bg-surface-error px-1.5 text-center text-smallest leading-5 font-semibold text-on-surface-error">
-            {attention() > 999 ? "999+" : attention()}
-          </span>
-        </Show>
-      </CommandItem>
+        {m.proof_menu()}
+      </MenuSwitch>
       <CommandItem
         id="project.settings"
         testId="menu-settings"

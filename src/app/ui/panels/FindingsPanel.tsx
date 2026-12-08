@@ -256,9 +256,12 @@ function IssueRow(props: {
  * its book and puts the text there. One filter (the kinds listed, with how many
  * are showing); everything else is in each issue's ⋯ menu.
  */
-export function FindingsPanel() {
+export function FindingsPanel(props: { readonly code?: string | undefined } = {}) {
   const shell = useShell();
-  const filters = createFindingsFilter(shell.services);
+  const filters = createFindingsFilter(
+    shell.services,
+    untrack(() => props.code),
+  );
   const { summary, shown } = createFindingsPool(shell, filters);
   const feed = createFindingsFeed({ findings: shown, view: () => "book" });
   const listWidth = untrack(() => shell.reviewCardsWidth());

@@ -30,6 +30,7 @@ import { heldMark } from "./heldMark";
 import { LineMenu, type LineMenuAt } from "./LineMenu";
 import { sousSentenceNode } from "./panels/SousSentence";
 import { toasts } from "./primitives";
+import { ProofreadingLayer } from "./proofreading/ProofreadingLayer";
 import { takeOwnNames } from "./rules/BookNames";
 import { findingMessage } from "./rules/labelMessages";
 import { useAlignedGroup } from "./workspace/aligned";
@@ -109,42 +110,43 @@ function watchCorpus(
   book: EditorBook,
   openLabels: () => void,
 ) {
-  // The underline's tooltip says why it is there and offers one way out:
-  // Ignore. Always allow and Turn off check live on the Findings card's menu.
-  const answersTo = (finding: Finding): readonly CorpusAction[] | undefined =>
-    finding.producer === "sous"
-      ? [{ name: m.findings_ignore(), run: () => fineHere(shell, finding) }]
-      : undefined;
+  // A Sous mark's Ignore is the proofreading popup's own (ui/proofreading/ProofPopup.tsx).
+  const byId = new Map<string, Finding>();
   const corpus = (): void => {
     const list: CorpusFinding[] = [];
+    byId.clear();
     for (const finding of shell.services.projectAnalysis.crossBookOf(book.id))
       if (!stale(finding, book)) {
         const described = finding.described;
+        byId.set(finding.id, finding);
         list.push({
           ...finding,
           ...(described === undefined
             ? {}
             : { renderMessage: () => sousSentenceNode(described, "headline") }),
-          actions: answersTo(finding),
         });
       }
     for (const finding of shell.services.projectAnalysis.chapterLabelsIn(book.id))
-      if (!stale(finding, book))
+      if (!stale(finding, book)) {
+        byId.set(finding.id, finding);
         list.push({
           ...finding,
           message: findingMessage(finding),
           actions: labelAnswers(shell, finding, openLabels),
         });
+      }
     // The lines a book-names mark points at are shown only in USFM mode; elsewhere
     // the mark would sit beside nothing (Will, 2026-12-02: hide it there).
     const usfm = untrack(() => shell.mode()) === "usfm";
     for (const finding of usfm ? shell.services.projectAnalysis.bookNamesIn(book.id) : [])
-      if (!stale(finding, book))
+      if (!stale(finding, book)) {
+        byId.set(finding.id, finding);
         list.push({
           ...finding,
           message: findingMessage(finding),
           actions: nameAnswers(shell, finding),
         });
+      }
     editor.setHostDiagnostics(list);
     annotateRepaint({
       "findings.shown": list.length,
@@ -157,7 +159,7 @@ function watchCorpus(
     Stream.runForEach(shell.services.projectAnalysis.watch(), () => Effect.sync(corpus)),
   );
   const unsuppressing = shell.services.projectAnalysis.onSuppressions(corpus);
-  return { watching, unsuppressing, refresh: corpus };
+  return { watching, unsuppressing, refresh: corpus, findingOf: (id: string) => byId.get(id) };
 }
 
 function watchSettings(shell: Shell, editor: BookEditorMount) {
@@ -220,6 +222,8 @@ export function BookEditor(props: BookEditorProps) {
   });
   /** Puts the corpus marks again; the mode decides whether book-names marks show. */
   let refreshCorpus: (() => void) | undefined;
+  /** The host finding behind a mark, for proofreading's popup. */
+  let findingOf: (id: string) => Finding | undefined = () => undefined;
 
   createEffect(
     () => host(),
@@ -260,10 +264,10 @@ export function BookEditor(props: BookEditorProps) {
         shell.changed({ kind: "book.apply", books: [book.id] });
       });
 
-      const { watching, unsuppressing, refresh } = watchCorpus(shell, editor, book, () =>
-        shell.setChapterLabelsOpen(true),
-      );
+      const corpusWatch = watchCorpus(shell, editor, book, () => shell.setChapterLabelsOpen(true));
+      const { watching, unsuppressing, refresh } = corpusWatch;
       refreshCorpus = refresh;
+      findingOf = corpusWatch.findingOf;
 
       const { ghosting, pairing, shortcuts, indenting } = watchSettings(shell, editor);
 
@@ -398,6 +402,9 @@ export function BookEditor(props: BookEditorProps) {
             {(at) => <LineMenu editor={editor()} at={at} onClose={() => setLineMenu(undefined)} />}
           </Show>
         )}
+      </Show>
+      <Show when={bound() !== undefined && host() !== undefined}>
+        <ProofreadingLayer editor={bound()!} host={host()!} findingOf={(id) => findingOf(id)} />
       </Show>
       <Show when={bound() !== undefined && host() !== undefined && findBox.open()}>
         <FindBox editor={bound()!} book={props.book} host={host()!} />

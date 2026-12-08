@@ -23,13 +23,18 @@ export interface FindingsFilterState {
 
 const EVERYTHING = { severities: SEVERITIES, producers: PRODUCERS } as const;
 
-export const createFindingsFilter = (services: Services): FindingsFilterState => {
+export const createFindingsFilter = (services: Services, code?: string): FindingsFilterState => {
   const keys = shellKeys(services.settings);
   const stored = services.settings.get(keys.findingsFilter);
   const [filter, setFilter] = createSignal<FindingsFilter>(
     // Every severity and producer always: the screen no longer filters by them, so a
     // stored choice from before must not hide anything with no way to undo it.
-    { ...DEFAULT_FILTER, ...stored, ...EVERYTHING },
+    {
+      ...DEFAULT_FILTER,
+      ...stored,
+      ...EVERYTHING,
+      ...(code === undefined ? {} : { codes: [code] }),
+    },
     { name: "findingsFilter" },
   );
   const [view, setView] = createSignal<FindingsView>("book", { name: "findingsView" });

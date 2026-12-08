@@ -1,4 +1,4 @@
-import { forEachDiagnostic, setDiagnosticsEffect } from "@codemirror/lint";
+import { forEachDiagnostic, forceLinting, setDiagnosticsEffect } from "@codemirror/lint";
 import {
   Compartment,
   EditorSelection,
@@ -56,6 +56,12 @@ import { annotateEmptyBlocks, blockNamer, showEmptyBlocks } from "./recipes/empt
 import { flash, flashing } from "./recipes/flash";
 import { showCorpusFindings, type CorpusFinding } from "./recipes/lint";
 import { pairingHere, showBlockPairs } from "./recipes/pairing";
+import {
+  proofAt,
+  setProofreading,
+  type ProofMark,
+  type Proofreading,
+} from "./recipes/proofreading";
 import { revealInBand } from "./surfaces/align";
 import { noteBookIs } from "./surfaces/noteEditor";
 import { pickChapter, policyKey, policyView, type EditorPolicy } from "./views";
@@ -130,6 +136,14 @@ export interface BookEditorMount extends EditorHandle {
   setPreferences(next: Partial<EditorPreferences>): void;
   /** The host's own findings for this book, drawn with the engine's as one set. */
   setHostDiagnostics(findings: readonly CorpusFinding[]): void;
+  /**
+   * Proofreading: the host groups the marks, the editor shows the broadest at
+   * each place, and the popup is the host's (`recipes/proofreading.ts`).
+   * `null` draws every mark by severity, as without it.
+   */
+  setProofreading(proofreading: Proofreading | null): void;
+  /** The proofreading mark at a document position, for the host's popup. */
+  proofAt(at: number): ProofMark | undefined;
   /** What the linter draws now. */
   diagnostics(): readonly DrawnDiagnostic[];
   /** Called when the drawn set changes, not on every lint pass. Returns the detach. */
@@ -477,6 +491,11 @@ export function mountBookEditor(options: BookEditorOptions): BookEditorMount {
       created.dispatch({ effects: changePreferences(next) }),
     setHostDiagnostics: (findings: readonly CorpusFinding[]) =>
       showCorpusFindings(created, [...findings]),
+    setProofreading: (proofreading: Proofreading | null) => {
+      created.dispatch({ effects: setProofreading.of(proofreading) });
+      forceLinting(created);
+    },
+    proofAt: (at: number) => proofAt(created, at),
     resume: (place: RememberedPlace) => {
       const at = placeOf(created.state, place);
       if (at === undefined || at <= 0) return undefined;
