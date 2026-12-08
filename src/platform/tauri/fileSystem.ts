@@ -296,7 +296,12 @@ const makeTauriFileSystem = (): FileSystem.FileSystem => {
         rename(normalisePath(oldPath), normalisePath(newPath)),
       ),
     stat: statOf,
-    lstat: statOf,
+    // The real disk has symbolic links: lstat reports the link, not its target.
+    lstat: (path) =>
+      Effect.map(
+        attempt("lstat", normalisePath(path), () => lstat(normalisePath(path))),
+        infoOf,
+      ),
     symlink: () => unimplementedEffect("symlink"),
     truncate: () => unimplementedEffect("truncate"),
     utimes: () => unimplementedEffect("utimes"),

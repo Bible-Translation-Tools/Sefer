@@ -157,11 +157,14 @@ describe("the desktop app", () => {
     expect(existsSync(path.join(projects, "small-nt", ".git"))).toBe(true);
 
     // The label is "Open project", title-cased by CSS; the driver matches the text as written.
-    await browser.execute(() =>
-      [...document.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent?.trim().toLowerCase() === "open project")
-        ?.click(),
-    );
+    const opened = await browser.execute(() => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+        (candidate) => candidate.textContent?.trim().toLowerCase() === "open project",
+      );
+      button?.click();
+      return button !== undefined;
+    });
+    expect(opened).toBe(true);
     await $(editor).waitForDisplayed({ timeout: 90_000 });
   });
 

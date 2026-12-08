@@ -4,8 +4,9 @@ import { joinPath } from "./path";
 
 /**
  * `readDirectoryEntries` for a file system with no cheaper way to type its
- * children: list the names, then stat each one. None of our stores has
- * symbolic links, so `lstat` is `stat` and this is exact.
+ * children: list the names, then stat each one. The memory and OPFS stores
+ * have no symbolic links, so there `lstat` is `stat` and this is exact; on
+ * desktop a linked folder reads as the folder it points to.
  */
 export const entriesVia =
   (
