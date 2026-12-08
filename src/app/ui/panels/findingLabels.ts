@@ -115,6 +115,8 @@ const PROJECT: Readonly<Record<string, Message>> = {
   "bookName.manifest": m.book_names_title,
   "bookName.missing": m.book_names_title,
   "bookNames.differ": m.book_names_title,
+  "project.mixedQuotes": m.finding_project_mixedquotes,
+  "project.numberShapes": m.finding_project_numbershapes,
 };
 
 const lookup = (table: Readonly<Record<string, Message>>, key: string): Message | undefined =>
@@ -244,6 +246,8 @@ const PROJECT_HELP: Readonly<Record<string, Message>> = {
   "bookName.manifest": m.book_names_help,
   "bookName.missing": m.book_names_help,
   "bookNames.differ": m.book_names_help,
+  "project.mixedQuotes": m.finding_project_mixedquotes_help,
+  "project.numberShapes": m.finding_project_numbershapes_help,
 };
 
 /** The plain explanation of a check, or undefined when there is none. */

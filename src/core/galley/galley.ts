@@ -55,10 +55,15 @@ import {
 } from "./overlay";
 
 export { FindingsSnapshot };
-export type { Finding, Pattern } from "@wycliffeassociates/scripture-kitchen/sous-reader";
+export type {
+  Finding,
+  Pattern,
+  ProjectFinding,
+} from "@wycliffeassociates/scripture-kitchen/sous-reader";
 export {
   booksByPattern,
   describe as describeFinding,
+  describeProject,
   markBefore,
   type MarkBefore,
   type Message as FindingMessage,

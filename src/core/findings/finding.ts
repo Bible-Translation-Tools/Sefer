@@ -15,6 +15,7 @@ import {
   type FindingMessage,
   type FindingQuery,
   type FindingsSnapshot,
+  describeProject,
   markBefore,
   type MarkBefore,
   type MaskMap,
@@ -189,6 +190,25 @@ export interface CorpusReader {
 }
 
 /**
+ * Where a project finding's first "this" query matches in a book's text: the
+ * first place its less common way of writing appears. Kitchen's regex is meant
+ * for text with markers removed; over USFM a template like `9,999` could in
+ * principle meet a marker's number, which costs a wrong place, not a wrong card.
+ */
+const firstSite = (
+  query: FindingQuery | undefined,
+  text: string,
+): { readonly from: number; readonly to: number } | undefined => {
+  if (query === undefined) return undefined;
+  if (query.kind === "literal") {
+    const at = text.indexOf(query.needle);
+    return at < 0 ? undefined : { from: at, to: at + query.needle.length };
+  }
+  const found = new RegExp(query.source, query.flags).exec(text);
+  return found === null ? undefined : { from: found.index, to: found.index + found[0].length };
+};
+
+/**
  * The conversion of a publication's corpus findings, a book at a time.
  *
  * Converting every finding in every book on every publication — and formatting
@@ -264,6 +284,62 @@ export const corpusReader = (
     keys !== undefined &&
     (suppressions.here.has(keys.here) ||
       (keys.everywhere !== undefined && suppressions.everywhere.has(keys.everywhere)));
+
+  /**
+   * Kitchen's facts about the whole project (quote marks that look alike,
+   * numbers written more than one way), each one card, placed where its less
+   * common way first appears so the card has a place to show and the editor a
+   * squiggle, as the chapter-labels summary does.
+   */
+  let projects: Map<BookId, Finding[]> | undefined;
+  const projectCards = (): Map<BookId, Finding[]> => {
+    if (projects !== undefined) return projects;
+    projects = new Map();
+    if (!usable) return projects;
+    const { bookName } = context();
+    for (const project of snapshot.projects()) {
+      const described = describeProject(project, { bookCount, bookName });
+      const looking = described.queries?.find((query) => query.purpose === "this");
+      const rarer = project.members[1];
+      for (const index of rarer?.books ?? []) {
+        const book = snapshot.book(index);
+        const resolved = book === undefined ? undefined : resolveBook(book.id);
+        if (resolved === undefined) continue;
+        const site = firstSite(looking, resolved.text);
+        if (site === undefined) continue;
+        const code = described.id;
+        const key = `${code}:${project.members.map((member) => member.text).join("|")}`;
+        const comparison = comparisonOf(described);
+        let headline: string | undefined;
+        let more: string | undefined;
+        const card: Finding = {
+          id: identify("sous", resolved.bookId, code, site.from, site.to),
+          bookId: resolved.bookId,
+          severity: "info",
+          code,
+          producer: "sous",
+          get message() {
+            headline ??= render(described, "headline");
+            return headline;
+          },
+          get details() {
+            more ??= render(described, "details");
+            return more;
+          },
+          described,
+          from: site.from,
+          to: site.to,
+          stamp: resolved.stamp,
+          engine: resolved.engine,
+          ...(comparison === undefined ? {} : { comparison }),
+          suppression: { here: key, everywhere: key },
+        };
+        projects.set(resolved.bookId, [...(projects.get(resolved.bookId) ?? []), card]);
+        break;
+      }
+    }
+    return projects;
+  };
 
   const converted = new Map<
     BookId,
@@ -345,6 +421,7 @@ export const corpusReader = (
         },
       });
     }
+    out.push(...(projectCards().get(resolved.bookId) ?? []));
     const split = filtering
       ? {
           shown: out.filter((finding) => !isSuppressed(finding.suppression)),
