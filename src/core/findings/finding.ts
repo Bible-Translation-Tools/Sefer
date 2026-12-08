@@ -190,22 +190,37 @@ export interface CorpusReader {
 }
 
 /**
- * Where a project finding's first "this" query matches in a book's text: the
- * first place its less common way of writing appears. Kitchen's regex is meant
- * for text with markers removed; over USFM a template like `9,999` could in
- * principle meet a marker's number, which costs a wrong place, not a wrong card.
+ * Where a project finding's first "this" query matches in a book: the first
+ * place its less common way of writing appears. Kitchen's queries are written
+ * for verse text with the markers removed, so they run over the text Sous read
+ * (the book's mask) and the match is mapped back into the USFM.
  */
 const firstSite = (
   query: FindingQuery | undefined,
   text: string,
+  mask: MaskMap,
 ): { readonly from: number; readonly to: number } | undefined => {
-  if (query === undefined) return undefined;
-  if (query.kind === "literal") {
-    const at = text.indexOf(query.needle);
-    return at < 0 ? undefined : { from: at, to: at + query.needle.length };
+  if (query === undefined || mask.projectedLen === 0) return undefined;
+  let reading = "";
+  for (let row = 0; row < mask.rangeCount; row += 1) {
+    const range = mask.range(row);
+    reading += text.slice(range.sourceFrom, range.sourceTo);
   }
-  const found = new RegExp(query.source, query.flags).exec(text);
-  return found === null ? undefined : { from: found.index, to: found.index + found[0].length };
+  const found =
+    query.kind === "literal"
+      ? (() => {
+          const at = reading.indexOf(query.needle);
+          return at < 0 ? undefined : { at, length: query.needle.length };
+        })()
+      : (() => {
+          const match = new RegExp(query.source, query.flags).exec(reading);
+          return match === null ? undefined : { at: match.index, length: match[0].length };
+        })();
+  if (found === undefined || found.length === 0) return undefined;
+  return {
+    from: mask.toSource(found.at),
+    to: mask.toSource(found.at + found.length - 1) + 1,
+  };
 };
 
 /**
@@ -247,17 +262,22 @@ export const corpusReader = (
     return shared;
   };
   const masks = new Map<string, MaskMap | undefined>();
+  /** The book's mask, when it still matches the text this publication read. */
+  const maskOf = (resolved: PublishedBook): MaskMap | undefined => {
+    if (resolved.mask === undefined) return undefined;
+    if (!masks.has(resolved.bookId)) {
+      const mask = resolved.mask();
+      masks.set(resolved.bookId, mask?.sourceLen === resolved.text.length ? mask : undefined);
+    }
+    return masks.get(resolved.bookId);
+  };
   const before = (
     resolved: PublishedBook,
     finding: CorpusFinding,
     pattern: Pattern | undefined,
   ): { readonly before?: MarkBefore } => {
-    if (pattern?.key.kind !== "Casing" || resolved.mask === undefined) return {};
-    if (!masks.has(resolved.bookId)) {
-      const mask = resolved.mask();
-      masks.set(resolved.bookId, mask?.sourceLen === resolved.text.length ? mask : undefined);
-    }
-    const mask = masks.get(resolved.bookId);
+    if (pattern?.key.kind !== "Casing") return {};
+    const mask = maskOf(resolved);
     const mark = mask === undefined ? undefined : markBeforeIn(resolved.text, mask, finding.from);
     return mark === undefined ? {} : { before: mark };
   };
@@ -304,8 +324,9 @@ export const corpusReader = (
       for (const index of rarer?.books ?? []) {
         const book = snapshot.book(index);
         const resolved = book === undefined ? undefined : resolveBook(book.id);
-        if (resolved === undefined) continue;
-        const site = firstSite(looking, resolved.text);
+        const mask = resolved === undefined ? undefined : maskOf(resolved);
+        if (resolved === undefined || mask === undefined) continue;
+        const site = firstSite(looking, resolved.text, mask);
         if (site === undefined) continue;
         const code = described.id;
         const key = `${code}:${project.members.map((member) => member.text).join("|")}`;
