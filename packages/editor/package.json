@@ -31,7 +31,7 @@
     "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@wycliffeassociates/scripture-kitchen": "0.1.27",
+    "@wycliffeassociates/scripture-kitchen": "0.1.28",
     "@wycliffeassociates/sefer-text": "workspace:*",
     "vitest": "5.1.2"
   },
@@ -40,7 +40,7 @@
     "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@wycliffeassociates/scripture-kitchen": "^0.1.27",
+    "@wycliffeassociates/scripture-kitchen": "^0.1.28",
     "@wycliffeassociates/sefer-text": "workspace:^"
   }
 }
