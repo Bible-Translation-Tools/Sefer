@@ -288,12 +288,19 @@ export function ReviewPanel() {
   // already compared, building them took seconds on the editor's last frame, and
   // "Review and publish" looked like it did nothing (Will, 2026-12-03, 14,766 changes).
   const [painted, setPainted] = createSignal(false, { name: "reviewPainted" });
-  const frame = requestAnimationFrame(() => {
-    timer = setTimeout(() => setPainted(true), 0);
-  });
+  // A hidden window (another Space, a driven test build) runs no animation
+  // frames, so a timer stands in for the frame; whichever comes first paints.
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const paint = (): void => {
+    clearTimeout(fallback);
+    cancelAnimationFrame(frame);
+    timer ??= setTimeout(() => setPainted(true), 0);
+  };
+  const frame = requestAnimationFrame(paint);
+  const fallback = setTimeout(paint, 250);
   onCleanup(() => {
     cancelAnimationFrame(frame);
+    clearTimeout(fallback);
     clearTimeout(timer);
   });
 

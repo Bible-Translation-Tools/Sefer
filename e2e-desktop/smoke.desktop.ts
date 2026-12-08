@@ -207,6 +207,18 @@ describe("the desktop app", () => {
       dispatchEvent(new PopStateEvent("popstate"));
     });
     await $("[data-review-record]").waitForExist({ timeout: 60_000 });
+    // Save waits until every change is decided: accept the one edit.
+    await browser.execute(() =>
+      document.querySelector<HTMLButtonElement>("[data-inline-choice='accepted']")?.click(),
+    );
+    await browser.waitUntil(
+      () =>
+        browser.execute(
+          () =>
+            document.querySelector<HTMLButtonElement>("[data-review-record]")?.disabled === false,
+        ),
+      { timeout: 10_000, timeoutMsg: "Save never became available" },
+    );
     await $("[data-review-record]").click();
     await $("#commit-message").waitForDisplayed({ timeout: 30_000 });
     const name = await $("[role=dialog] input:not(#commit-message)");
