@@ -334,7 +334,7 @@ export function AppBar() {
   const goTo = (next: Mode): void => {
     if (next === "refine" || next === "form" || next === "ready") {
       // Choosing a view shows that view: out of USFM, into reading or one verse per line;
-      // Get Document Ready is reading with the proofreading marks on.
+      // Items to Review is reading with the proofreading marks on.
       shell.setMode("default");
       shell.setLineByLine(next === "form");
       setProofreading(next === "ready");
