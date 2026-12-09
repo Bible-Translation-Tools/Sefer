@@ -1,4 +1,3 @@
-import MoreVertical from "lucide-solid/icons/more-vertical";
 import { Show, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -6,7 +5,7 @@ import type { Finding } from "#core/findings/finding";
 import type { ProofCheck } from "#core/findings/proofreading";
 
 import { SousSentence } from "../panels/SousSentence";
-import { Button, IconButton, Menu, MenuItem, Popover, type PopoverAnchor } from "../primitives";
+import { Button, Popover, type PopoverAnchor } from "../primitives";
 import { checkText, groupName, type ProofMark } from "./proofreading";
 
 export interface ProofPopupProps {
@@ -17,13 +16,9 @@ export interface ProofPopupProps {
   readonly anchor: PopoverAnchor;
   readonly onClose: () => void;
   readonly onIgnore: () => void;
-  readonly onHideThis: (() => void) | undefined;
   /** Paisano's lint card answers: always allow the flagged text, turn its check off. */
   readonly allow: { readonly label: string; readonly run: () => void } | undefined;
   readonly turnOff: { readonly label: string; readonly run: () => void } | undefined;
-  readonly onHideGroup: () => void;
-  readonly onShowAll: () => void;
-  readonly onSettings: () => void;
 }
 
 /**
@@ -60,27 +55,6 @@ export function ProofPopup(props: ProofPopupProps) {
           <h2 class="min-w-0 flex-1 truncate font-semibold text-on-surface-primary">
             {groupName(props.check.group)}
           </h2>
-          <Menu
-            label={m.proof_options()}
-            trigger={<IconButton label={m.proof_options()} icon={<MoreVertical />} />}
-          >
-            <Show when={props.onHideThis}>
-              {(hide) => (
-                <MenuItem onSelect={close(hide())} data-testid="proof-hide-this">
-                  {m.proof_hide_this()}
-                </MenuItem>
-              )}
-            </Show>
-            <MenuItem onSelect={close(props.onHideGroup)} data-testid="proof-hide-group">
-              {m.proof_hide_group()}
-            </MenuItem>
-            <MenuItem onSelect={close(props.onShowAll)} data-testid="proof-show-all">
-              {m.proof_show_all()}
-            </MenuItem>
-            <MenuItem onSelect={close(props.onSettings)} data-testid="proof-settings">
-              {m.proof_settings()}
-            </MenuItem>
-          </Menu>
         </div>
 
         <p class="text-on-surface-primary">

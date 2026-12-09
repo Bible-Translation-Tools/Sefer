@@ -1,6 +1,4 @@
-import { useNavigate } from "@tanstack/solid-router";
 import type { BookEditorMount } from "@wycliffeassociates/sefer-editor";
-import { Effect } from "effect";
 import { Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -11,9 +9,9 @@ import type { Finding } from "#core/findings/finding";
 import type { ProofCheck } from "#core/findings/proofreading";
 
 import { allow, checkLabel, fineHere, flaggedText, turnOff } from "../../suppressAnswers";
-import { toasts, type PopoverAnchor } from "../primitives";
+import { type PopoverAnchor } from "../primitives";
 import { ProofPopup } from "./ProofPopup";
-import { checkOfMark, groupName, ignoreKey, proofreadingFor, type ProofMark } from "./proofreading";
+import { checkOfMark, ignoreKey, proofreadingFor, type ProofMark } from "./proofreading";
 
 interface Opened {
   readonly mark: ProofMark;
@@ -33,7 +31,6 @@ export function ProofreadingLayer(props: {
   readonly findingOf: (id: string) => Finding | undefined;
 }) {
   const shell = useShell();
-  const navigate = useNavigate();
   const services = shell.services;
   const keys = shellKeys(services.settings);
   const on = settingSignal(services, keys.proofreading);
@@ -81,21 +78,6 @@ export function ProofreadingLayer(props: {
     },
   );
 
-  const hideGroup = (group: ProofCheck["group"]): void => {
-    const key = keys.hiddenProofGroups;
-    const before = services.settings.get(key);
-    const here = root();
-    const next = { ...before, [here]: [...new Set([...(before[here] ?? []), group])] };
-    void services.run(Effect.ignore(services.settings.set(key, next)));
-    toasts.info({
-      title: m.proof_group_hidden({ group: groupName(group) }),
-      action: {
-        label: m.common_undo(),
-        onPress: () => void services.run(Effect.ignore(services.settings.set(key, before))),
-      },
-    });
-  };
-
   return (
     <Show when={opened()} keyed>
       {(at) => (
@@ -109,11 +91,6 @@ export function ProofreadingLayer(props: {
             if (at.finding?.suppression?.here !== undefined) fineHere(shell, at.finding);
             else setIgnored(new Set([...untrack(ignored), ignoreKey(at.mark)]));
           }}
-          onHideThis={
-            at.finding?.suppression?.everywhere === undefined
-              ? undefined
-              : () => allow(shell, at.finding!)
-          }
           allow={
             at.finding?.suppression?.everywhere === undefined
               ? undefined
@@ -131,19 +108,6 @@ export function ProofreadingLayer(props: {
                   run: () => turnOff(shell, at.finding!),
                 };
           })()}
-          onHideGroup={() => hideGroup(at.check.group)}
-          onShowAll={() => {
-            const slash = at.mark.source.indexOf("/");
-            const code = at.finding?.code ?? at.mark.source.slice(slash + 1);
-            void navigate({
-              to: "/project/$slug/findings",
-              params: { slug: shell.slug() },
-              search: { code },
-            });
-          }}
-          onSettings={() =>
-            void navigate({ to: "/project/$slug/settings", params: { slug: shell.slug() } })
-          }
         />
       )}
     </Show>
