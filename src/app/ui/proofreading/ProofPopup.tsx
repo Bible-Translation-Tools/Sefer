@@ -26,7 +26,7 @@ export interface ProofPopupProps {
 /**
  * A proofreading mark's popup, opened by a click on it: the group with its
  * colour, a short why-and-what, the engine's longer sentence behind More, a
- * quick fix when there is one, and Ignore. Everything else is in its menu.
+ * quick fix when there is one, and OK here, on the editor's lint card. Everything else is in its menu.
  */
 export function ProofPopup(props: ProofPopupProps) {
   const [more, setMore] = createSignal(false, { name: "proofMore" });
@@ -45,9 +45,9 @@ export function ProofPopup(props: ProofPopupProps) {
       side="bottom"
       align="start"
       sideOffset={6}
-      class="proof-card w-96 max-w-[calc(100vw-2rem)] p-0"
+      class="proof-card w-96 max-w-[calc(100vw-2rem)] rounded-[10px] border border-surface-border bg-surface-primary p-0 shadow-(--shadow-large)"
     >
-      <div data-testid="proof-popup" class="flex flex-col gap-3 p-4">
+      <div data-testid="proof-popup" class="flex flex-col gap-2 px-3 py-2.5">
         <div class="flex items-center gap-2">
           <span
             aria-hidden="true"
@@ -102,21 +102,17 @@ export function ProofPopup(props: ProofPopupProps) {
           </p>
         </Show>
 
-        <div class="flex items-center gap-3">
+        {/* Paisano's lint card: the fix first, then OK here, both filled and md (Thomas, 2026-12-09). */}
+        <div class="flex flex-wrap items-center gap-2">
           <Show when={props.mark.actions[0]}>
             {(fix) => (
-              <Button variant="secondary" data-testid="proof-fix" onClick={close(fix().run)}>
+              <Button variant="primary" data-testid="proof-fix" onClick={close(fix().run)}>
                 {fix().name}
               </Button>
             )}
           </Show>
-          <Button
-            variant="tertiary"
-            class="ms-auto underline underline-offset-2"
-            data-testid="proof-ignore"
-            onClick={close(props.onIgnore)}
-          >
-            {m.proof_ignore()}
+          <Button variant="primary" data-testid="proof-ignore" onClick={close(props.onIgnore)}>
+            {m.common_fine_here()}
           </Button>
         </div>
       </div>

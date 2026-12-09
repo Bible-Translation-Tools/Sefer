@@ -23,15 +23,7 @@ import { shellKeys } from "../../settings";
 import { settingSignal } from "../../settingSignal";
 import { syncWatch } from "../../syncWatch";
 import { SyncChip } from "../cloud/SyncButton";
-import {
-  IconButton,
-  Kbd,
-  Menu,
-  MenuItem,
-  MenuSeparator,
-  MenuSwitch,
-  SegmentedControl,
-} from "../primitives";
+import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, SegmentedControl } from "../primitives";
 import { AccountButton } from "./AccountButton";
 import { NetworkChip, SaveButton } from "./StatusChips";
 
@@ -59,7 +51,7 @@ function BarButton(props: {
 }
 
 /** Refine is the book as it reads; Form Mode is the same book one verse per line. */
-type Mode = "refine" | "form" | "terms";
+type Mode = "refine" | "form" | "terms" | "ready";
 
 /**
  * Keys the editor handles itself rather than through a registered command
@@ -143,10 +135,6 @@ function MainMenu() {
   const navigate = useNavigate();
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "appBarMenuOpen" });
-  const proofreading = settingSignal(
-    shell.services,
-    shellKeys(shell.services.settings).proofreading,
-  );
   const go = (to: "/project/$slug/review"): void =>
     void navigate({ to, params: { slug: shell.slug() }, search: {} });
 
@@ -212,23 +200,6 @@ function MainMenu() {
         icon={<BookType />}
       />
       <MenuSeparator />
-      {/* Proofreading's squiggles, on or off; the list of every issue is a popup's
-          "Show me all examples" (Thomas, 2026-12-08). */}
-      <MenuSwitch
-        class={MENU_ROW}
-        data-testid="menu-proofreading"
-        icon={<SpellCheck />}
-        checked={proofreading()}
-        onChange={(next) =>
-          void shell.services.run(
-            Effect.ignore(
-              shell.services.settings.set(shellKeys(shell.services.settings).proofreading, next),
-            ),
-          )
-        }
-      >
-        {m.proof_menu()}
-      </MenuSwitch>
       <CommandItem
         id="project.settings"
         testId="menu-settings"
@@ -306,6 +277,14 @@ function ModeControl(props: {
             disabled: !props.open,
           },
           {
+            // Refine with the proofreading marks on: until the product owner says
+            // otherwise, this mode is only what turns the squiggles on (Thomas, 2026-12-09).
+            value: "ready",
+            label: m.proof_mode(),
+            icon: <SpellCheck aria-hidden="true" />,
+            disabled: !props.open,
+          },
+          {
             value: "terms",
             label: m.common_spiritual_terms(),
             icon: <ListChecks aria-hidden="true" />,
@@ -336,16 +315,29 @@ export function AppBar() {
       : "false";
   const terms = (): "true" | "false" => at("/terms");
 
+  const proofreading = settingSignal(
+    shell.services,
+    shellKeys(shell.services.settings).proofreading,
+  );
+  const setProofreading = (on: boolean): void =>
+    void shell.services.run(
+      Effect.ignore(
+        shell.services.settings.set(shellKeys(shell.services.settings).proofreading, on),
+      ),
+    );
   const mode = (): Mode | undefined => {
     if (terms() === "true") return "terms";
     if (refining() !== "true") return undefined;
+    if (proofreading()) return "ready";
     return shell.lineByLine() ? "form" : "refine";
   };
   const goTo = (next: Mode): void => {
-    if (next === "refine" || next === "form") {
-      // Choosing a view shows that view: out of USFM, into reading or one verse per line.
+    if (next === "refine" || next === "form" || next === "ready") {
+      // Choosing a view shows that view: out of USFM, into reading or one verse per line;
+      // Get Document Ready is reading with the proofreading marks on.
       shell.setMode("default");
       shell.setLineByLine(next === "form");
+      setProofreading(next === "ready");
       if (refining() !== "true")
         void navigate({ to: "/project/$slug", params: { slug: shell.slug() } });
     } else if (next === "terms")
