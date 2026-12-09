@@ -35,7 +35,15 @@ function KebabMenu(props: { open: boolean; onOpenChange: (open: boolean) => void
         </span>
       }
     >
-      {/* How the book shows: switches, so the menu stays open while they flip. */}
+      {/* How the book shows: switches, so the menu stays open while they flip. Form
+          mode left the bar for here (Thomas, 2026-12-09). */}
+      <Switch
+        class="min-h-12 w-full justify-between rounded-lg px-3 hover:bg-surface-secondary"
+        labelFirst
+        label={m.workspace_form_mode()}
+        checked={shell.lineByLine()}
+        onChange={(on) => shell.setLineByLine(on)}
+      />
       <div class="relative">
         <Switch
           class="min-h-12 w-full justify-between rounded-lg px-3 hover:bg-surface-secondary"

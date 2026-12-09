@@ -9,11 +9,10 @@ import HistoryIcon from "lucide-solid/icons/history";
 import ListChecks from "lucide-solid/icons/list-checks";
 import MenuIcon from "lucide-solid/icons/menu";
 import Redo2 from "lucide-solid/icons/redo-2";
-import Rows3 from "lucide-solid/icons/rows-3";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
 import Undo2 from "lucide-solid/icons/undo-2";
-import { For, Show, createSignal, onCleanup } from "solid-js";
+import { For, Show, createSignal } from "solid-js";
 
 import { findCommand, runCommand } from "../../commands";
 import { m } from "../../paraglide/messages";
@@ -32,7 +31,6 @@ import {
   Switch,
 } from "../primitives";
 import { AccountButton } from "./AccountButton";
-import { inBar, setBarLocale } from "./barLocale";
 import { NetworkChip, SaveButton } from "./StatusChips";
 
 function BarButton(props: {
@@ -58,8 +56,8 @@ function BarButton(props: {
   );
 }
 
-/** Refine is the book as it reads; Form Mode is the same book one verse per line. */
-type Mode = "refine" | "form" | "terms";
+/** Refine is the editor (Form mode is a switch in its ⋯ menu); Spiritual terms is its own page. */
+type Mode = "refine" | "terms";
 
 /**
  * Keys the editor handles itself rather than through a registered command
@@ -274,19 +272,13 @@ function ModeControl(props: {
         items={[
           {
             value: "refine",
-            label: m.workspace_refine({}, inBar()),
+            label: m.workspace_refine(),
             icon: <FileText aria-hidden="true" />,
             disabled: !props.open,
           },
           {
-            value: "form",
-            label: m.workspace_form_mode({}, inBar()),
-            icon: <Rows3 aria-hidden="true" />,
-            disabled: !props.open,
-          },
-          {
             value: "terms",
-            label: m.common_spiritual_terms({}, inBar()),
+            label: m.common_spiritual_terms(),
             icon: <ListChecks aria-hidden="true" />,
             disabled: !props.open,
           },
@@ -299,18 +291,6 @@ function ModeControl(props: {
 export function AppBar() {
   const navigate = useNavigate();
   const shell = useShell();
-  if (__SEFER_DESIGN__) {
-    let stop: (() => void) | undefined;
-    let gone = false;
-    void import("#dev/design/barLocaleTweak").then(({ startBarLocaleTweak }) => {
-      if (!gone) stop = startBarLocaleTweak((locale) => setBarLocale(locale));
-    });
-    onCleanup(() => {
-      gone = true;
-      stop?.();
-      setBarLocale(undefined);
-    });
-  }
 
   const path = useRouterState({ select: (state) => state.location.pathname });
   const within = (): string => path().replace(/^\/project\/[^/]+/, "");
@@ -340,14 +320,11 @@ export function AppBar() {
   const mode = (): Mode | undefined => {
     if (terms() === "true") return "terms";
     if (refining() !== "true") return undefined;
-    return shell.lineByLine() ? "form" : "refine";
+    return "refine";
   };
   const goTo = (next: Mode): void => {
-    if (next === "refine" || next === "form") {
-      // Choosing a view shows that view: out of USFM, into reading or one verse per line;
-      // Items to Review is reading with the proofreading marks on.
-      shell.setMode("default");
-      shell.setLineByLine(next === "form");
+    if (next === "refine") {
+      // Refine is the editor; Form mode and USFM are switches in its ⋯ menu (Thomas, 2026-12-09).
       if (refining() !== "true")
         void navigate({ to: "/project/$slug", params: { slug: shell.slug() } });
     } else if (next === "terms")
@@ -382,15 +359,15 @@ export function AppBar() {
 
       <div class="flex shrink-0 items-center gap-2">
         <Show when={open()}>
-          <SaveButton />
-          {/* Proofreading's squiggles, beside Save: on or off, in any view (Thomas, 2026-12-09). */}
+          {/* Proofreading's squiggles, left of Save: on or off, in any view (Thomas, 2026-12-09). */}
           <Switch
             class="h-12 shrink-0 px-2 whitespace-nowrap"
-            label={m.proof_mode({}, inBar())}
+            label={m.proof_mode()}
             labelFirst
             checked={proofreading()}
             onChange={setProofreading}
           />
+          <SaveButton />
           <BarButton
             label={m.common_undo()}
             testId="toolbar-undo"

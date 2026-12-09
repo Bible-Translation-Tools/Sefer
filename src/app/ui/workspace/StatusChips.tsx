@@ -15,7 +15,6 @@ import { useShell, type Shell } from "../../ProjectContext";
 import { syncPopoverAsked } from "../../syncPopover";
 import { syncStatus } from "../../syncStatus";
 import { Button, Popover, SegmentedControl, Tooltip, cx, toasts } from "../primitives";
-import { inBar } from "./barLocale";
 import { bookName } from "./books";
 
 /**
@@ -73,10 +72,8 @@ export function SaveButton() {
     release = setTimeout(() => setDone(false), 1500);
   };
   const label = (): string => {
-    if (failed()) return m.status_save({}, inBar());
-    return saving() || pressed()
-      ? m.status_saving({}, inBar())
-      : m.app_bar_save_changes({}, inBar());
+    if (failed()) return m.status_save();
+    return saving() || pressed() ? m.status_saving() : m.app_bar_save_changes();
   };
   const explained = (): string => {
     if (failed()) return m.status_backup_failed_body();
