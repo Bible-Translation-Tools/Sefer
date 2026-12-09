@@ -256,7 +256,7 @@ function ModeControl(props: {
   onChange: (next: Mode) => void;
 }) {
   return (
-    <div class="mx-auto w-full max-w-[30rem] max-md:w-auto">
+    <div class="mx-2 w-full min-w-0 max-md:w-auto">
       <SegmentedControl<Mode>
         label={m.workspace_mode()}
         iconsWhenNarrow
