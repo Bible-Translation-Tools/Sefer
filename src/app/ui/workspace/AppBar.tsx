@@ -12,7 +12,6 @@ import Redo2 from "lucide-solid/icons/redo-2";
 import Rows3 from "lucide-solid/icons/rows-3";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
-import SpellCheck from "lucide-solid/icons/spell-check";
 import Undo2 from "lucide-solid/icons/undo-2";
 import { For, Show, createSignal } from "solid-js";
 
@@ -23,7 +22,15 @@ import { shellKeys } from "../../settings";
 import { settingSignal } from "../../settingSignal";
 import { syncWatch } from "../../syncWatch";
 import { SyncChip } from "../cloud/SyncButton";
-import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, SegmentedControl } from "../primitives";
+import {
+  IconButton,
+  Kbd,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  SegmentedControl,
+  Switch,
+} from "../primitives";
 import { AccountButton } from "./AccountButton";
 import { NetworkChip, SaveButton } from "./StatusChips";
 
@@ -51,7 +58,7 @@ function BarButton(props: {
 }
 
 /** Refine is the book as it reads; Form Mode is the same book one verse per line. */
-type Mode = "refine" | "form" | "terms" | "ready";
+type Mode = "refine" | "form" | "terms";
 
 /**
  * Keys the editor handles itself rather than through a registered command
@@ -277,14 +284,6 @@ function ModeControl(props: {
             disabled: !props.open,
           },
           {
-            // Refine with the proofreading marks on: until the product owner says
-            // otherwise, this mode is only what turns the squiggles on (Thomas, 2026-12-09).
-            value: "ready",
-            label: m.proof_mode(),
-            icon: <SpellCheck aria-hidden="true" />,
-            disabled: !props.open,
-          },
-          {
             value: "terms",
             label: m.common_spiritual_terms(),
             icon: <ListChecks aria-hidden="true" />,
@@ -328,16 +327,14 @@ export function AppBar() {
   const mode = (): Mode | undefined => {
     if (terms() === "true") return "terms";
     if (refining() !== "true") return undefined;
-    if (proofreading()) return "ready";
     return shell.lineByLine() ? "form" : "refine";
   };
   const goTo = (next: Mode): void => {
-    if (next === "refine" || next === "form" || next === "ready") {
+    if (next === "refine" || next === "form") {
       // Choosing a view shows that view: out of USFM, into reading or one verse per line;
       // Items to Review is reading with the proofreading marks on.
       shell.setMode("default");
       shell.setLineByLine(next === "form");
-      setProofreading(next === "ready");
       if (refining() !== "true")
         void navigate({ to: "/project/$slug", params: { slug: shell.slug() } });
     } else if (next === "terms")
@@ -373,6 +370,14 @@ export function AppBar() {
       <div class="flex shrink-0 items-center gap-2">
         <Show when={open()}>
           <SaveButton />
+          {/* Proofreading's squiggles, beside Save: on or off, in any view (Thomas, 2026-12-09). */}
+          <Switch
+            class="h-12 shrink-0 px-2 whitespace-nowrap"
+            label={m.proof_mode()}
+            labelFirst
+            checked={proofreading()}
+            onChange={setProofreading}
+          />
           <BarButton
             label={m.common_undo()}
             testId="toolbar-undo"
