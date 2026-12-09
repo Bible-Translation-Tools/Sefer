@@ -13,7 +13,7 @@ import Rows3 from "lucide-solid/icons/rows-3";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
 import Undo2 from "lucide-solid/icons/undo-2";
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createSignal, onCleanup } from "solid-js";
 
 import { findCommand, runCommand } from "../../commands";
 import { m } from "../../paraglide/messages";
@@ -32,6 +32,7 @@ import {
   Switch,
 } from "../primitives";
 import { AccountButton } from "./AccountButton";
+import { inBar, setBarLocale } from "./barLocale";
 import { NetworkChip, SaveButton } from "./StatusChips";
 
 function BarButton(props: {
@@ -273,19 +274,19 @@ function ModeControl(props: {
         items={[
           {
             value: "refine",
-            label: m.workspace_refine(),
+            label: m.workspace_refine({}, inBar()),
             icon: <FileText aria-hidden="true" />,
             disabled: !props.open,
           },
           {
             value: "form",
-            label: m.workspace_form_mode(),
+            label: m.workspace_form_mode({}, inBar()),
             icon: <Rows3 aria-hidden="true" />,
             disabled: !props.open,
           },
           {
             value: "terms",
-            label: m.common_spiritual_terms(),
+            label: m.common_spiritual_terms({}, inBar()),
             icon: <ListChecks aria-hidden="true" />,
             disabled: !props.open,
           },
@@ -298,6 +299,18 @@ function ModeControl(props: {
 export function AppBar() {
   const navigate = useNavigate();
   const shell = useShell();
+  if (__SEFER_DESIGN__) {
+    let stop: (() => void) | undefined;
+    let gone = false;
+    void import("#dev/design/barLocaleTweak").then(({ startBarLocaleTweak }) => {
+      if (!gone) stop = startBarLocaleTweak((locale) => setBarLocale(locale));
+    });
+    onCleanup(() => {
+      gone = true;
+      stop?.();
+      setBarLocale(undefined);
+    });
+  }
 
   const path = useRouterState({ select: (state) => state.location.pathname });
   const within = (): string => path().replace(/^\/project\/[^/]+/, "");
@@ -373,7 +386,7 @@ export function AppBar() {
           {/* Proofreading's squiggles, beside Save: on or off, in any view (Thomas, 2026-12-09). */}
           <Switch
             class="h-12 shrink-0 px-2 whitespace-nowrap"
-            label={m.proof_mode()}
+            label={m.proof_mode({}, inBar())}
             labelFirst
             checked={proofreading()}
             onChange={setProofreading}

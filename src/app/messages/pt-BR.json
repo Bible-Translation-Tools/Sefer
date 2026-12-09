@@ -1719,7 +1719,7 @@
   "cloud_everything_is_on_wacs": "Tudo está no WACS",
   "app_bar_saved_review_tooltip": "Salvo neste dispositivo. Revise suas alterações para mantê-las como uma versão.",
   "app_bar_autosaved": "Todas as alterações são salvas automaticamente.",
-  "app_bar_save_changes": "Salvar alterações",
+  "app_bar_save_changes": "Salvar",
   "findings_filter": "Filtrar",
   "findings_filter_count": "{count} visíveis",
   "findings_warning": "Aviso",
@@ -1728,5 +1728,6 @@
   "findings_resize_columns": "Redimensionar o texto e a lista",
   "findings_nothing_left": "Nada a revisar",
   "findings_filter_row": "{label} ({count})",
-  "findings_ignore": "Ignorar"
+  "findings_ignore": "Ignorar",
+  "proof_mode": "Itens para revisar"
 }
