@@ -18,6 +18,9 @@ export interface ProofPopupProps {
   readonly onClose: () => void;
   readonly onIgnore: () => void;
   readonly onHideThis: (() => void) | undefined;
+  /** Paisano's lint card answers: always allow the flagged text, turn its check off. */
+  readonly allow: { readonly label: string; readonly run: () => void } | undefined;
+  readonly turnOff: { readonly label: string; readonly run: () => void } | undefined;
   readonly onHideGroup: () => void;
   readonly onShowAll: () => void;
   readonly onSettings: () => void;
@@ -45,7 +48,7 @@ export function ProofPopup(props: ProofPopupProps) {
       side="bottom"
       align="start"
       sideOffset={6}
-      class="proof-card w-96 max-w-[calc(100vw-2rem)] rounded-[10px] border border-surface-border bg-surface-primary p-0 shadow-(--shadow-large)"
+      class="proof-card w-max max-w-[34rem] rounded-[10px] border border-surface-border bg-surface-primary p-0 shadow-(--shadow-large)"
     >
       <div data-testid="proof-popup" class="flex flex-col gap-2 px-3 py-2.5">
         <div class="flex items-center gap-2">
@@ -102,7 +105,7 @@ export function ProofPopup(props: ProofPopupProps) {
           </p>
         </Show>
 
-        {/* Paisano's lint card: the fix first, then OK here, both filled and md (Thomas, 2026-12-09). */}
+        {/* Paisano's lint card: OK here, Always allow, Turn off along the bottom, md (Thomas, 2026-12-09). */}
         <div class="flex flex-wrap items-center gap-2">
           <Show when={props.mark.actions[0]}>
             {(fix) => (
@@ -114,6 +117,20 @@ export function ProofPopup(props: ProofPopupProps) {
           <Button variant="primary" data-testid="proof-ignore" onClick={close(props.onIgnore)}>
             {m.common_fine_here()}
           </Button>
+          <Show when={props.allow}>
+            {(answer) => (
+              <Button data-keep-case data-testid="proof-allow" onClick={close(answer().run)}>
+                {answer().label}
+              </Button>
+            )}
+          </Show>
+          <Show when={props.turnOff}>
+            {(answer) => (
+              <Button data-testid="proof-turn-off" onClick={close(answer().run)}>
+                {answer().label}
+              </Button>
+            )}
+          </Show>
         </div>
       </div>
     </Popover>

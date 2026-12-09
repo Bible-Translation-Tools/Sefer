@@ -10,7 +10,7 @@ import { settingSignal } from "#app/settingSignal";
 import type { Finding } from "#core/findings/finding";
 import type { ProofCheck } from "#core/findings/proofreading";
 
-import { allow, fineHere } from "../../suppressAnswers";
+import { allow, checkLabel, fineHere, flaggedText, turnOff } from "../../suppressAnswers";
 import { toasts, type PopoverAnchor } from "../primitives";
 import { ProofPopup } from "./ProofPopup";
 import { checkOfMark, groupName, ignoreKey, proofreadingFor, type ProofMark } from "./proofreading";
@@ -114,6 +114,23 @@ export function ProofreadingLayer(props: {
               ? undefined
               : () => allow(shell, at.finding!)
           }
+          allow={
+            at.finding?.suppression?.everywhere === undefined
+              ? undefined
+              : {
+                  label: m.common_always_allow_text({ text: flaggedText(shell, at.finding) }),
+                  run: () => allow(shell, at.finding!),
+                }
+          }
+          turnOff={(() => {
+            const check = at.finding === undefined ? undefined : checkLabel(at.finding);
+            return check === undefined
+              ? undefined
+              : {
+                  label: m.common_turn_off_check({ check }),
+                  run: () => turnOff(shell, at.finding!),
+                };
+          })()}
           onHideGroup={() => hideGroup(at.check.group)}
           onShowAll={() => {
             const slash = at.mark.source.indexOf("/");
