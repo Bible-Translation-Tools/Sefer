@@ -1,4 +1,6 @@
 import type { BookEditorMount } from "@wycliffeassociates/sefer-editor";
+import type { BookId } from "@wycliffeassociates/sefer-text/book";
+import { Option } from "effect";
 import { Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -26,6 +28,7 @@ interface Opened {
  * project), and opens a mark's popup when it is clicked.
  */
 export function ProofreadingLayer(props: {
+  readonly bookId: BookId;
   readonly editor: BookEditorMount;
   readonly host: HTMLElement;
   readonly findingOf: (id: string) => Finding | undefined;
@@ -78,6 +81,14 @@ export function ProofreadingLayer(props: {
     },
   );
 
+  // The verse the mark is in, in the project's own book names ("Mateo 2:1"),
+  // read from the analysis only while it still measures this revision.
+  const placeOf = (offset: number): string | undefined => {
+    const held = Option.getOrUndefined(services.projectAnalysis.analysis(props.bookId));
+    const address = held?.analysis.addressAt(props.bookId, offset);
+    return address === undefined ? undefined : shell.location.label(address);
+  };
+
   return (
     <Show when={opened()} keyed>
       {(at) => (
@@ -86,6 +97,7 @@ export function ProofreadingLayer(props: {
           check={at.check}
           finding={at.finding}
           anchor={at.anchor}
+          place={placeOf(at.mark.from)}
           onClose={() => setOpened(undefined)}
           onIgnore={() => {
             if (at.finding?.suppression?.here !== undefined) fineHere(shell, at.finding);

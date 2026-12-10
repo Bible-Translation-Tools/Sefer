@@ -153,7 +153,8 @@
   text-decoration-line: underline;
   text-decoration-style: wavy;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--proof-color);
+  /* One blue for every group for now (Thomas, 2026-12-10); the per-group colours below wait. */
+  text-decoration-color: var(--proof-words);
   background: none;
   box-shadow: none;
 }

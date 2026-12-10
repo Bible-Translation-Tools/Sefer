@@ -404,7 +404,12 @@ export function BookEditor(props: BookEditorProps) {
         )}
       </Show>
       <Show when={bound() !== undefined && host() !== undefined}>
-        <ProofreadingLayer editor={bound()!} host={host()!} findingOf={(id) => findingOf(id)} />
+        <ProofreadingLayer
+          bookId={bookId}
+          editor={bound()!}
+          host={host()!}
+          findingOf={(id) => findingOf(id)}
+        />
       </Show>
       <Show when={bound() !== undefined && host() !== undefined && findBox.open()}>
         <FindBox editor={bound()!} book={props.book} host={host()!} />
