@@ -25,6 +25,7 @@ import { syncWatch } from "../../syncWatch";
 import { createAccount } from "../cloud/account";
 import { SyncChip } from "../cloud/SyncButton";
 import {
+  Button,
   IconButton,
   Kbd,
   Menu,
@@ -156,12 +157,14 @@ function MainMenu() {
       onOpenChange={setOpen}
       class="w-72 rounded-[12px]! py-3!"
       trigger={
-        <BarButton
-          label={m.menu_main()}
-          testId="app-bar-menu"
-          pressed={open() ? "true" : "false"}
+        <Button
+          variant="tertiary"
+          data-testid="app-bar-menu"
+          aria-pressed={open() ? "true" : "false"}
           icon={<MenuIcon size={20} />}
-        />
+        >
+          <span class="whitespace-nowrap max-md:sr-only">{m.menu_main()}</span>
+        </Button>
       }
     >
       <CommandItem id="book.undo" testId="menu-undo" label={m.common_undo()} icon={<Undo2 />} />
@@ -266,11 +269,11 @@ function ModeControl(props: {
   onChange: (next: Mode) => void;
 }) {
   return (
-    <div class="mx-2 w-full max-w-80 min-w-0 max-md:w-auto">
+    <div class="mx-2 flex min-w-0 flex-1 justify-center max-md:flex-none">
       <SegmentedControl<Mode>
         label={m.workspace_mode()}
         iconsWhenNarrow
-        class="w-full max-md:w-auto md:*:flex-1 md:*:basis-0"
+        class="w-full max-w-[calc(30rem+9px)] max-md:w-auto md:*:flex-1 md:*:basis-0"
         value={props.mode}
         onChange={props.onChange}
         items={[
