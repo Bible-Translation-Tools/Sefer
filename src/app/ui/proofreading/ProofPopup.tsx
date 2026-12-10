@@ -48,9 +48,9 @@ export function ProofPopup(props: ProofPopupProps) {
       side="bottom"
       align="start"
       sideOffset={6}
-      class="proof-card w-max max-w-[34rem] rounded-2xl border border-surface-border bg-surface-primary p-0 shadow-(--shadow-large)"
+      class="proof-card w-max max-w-[34rem] rounded-2xl border border-surface-border bg-surface-primary p-3! shadow-(--shadow-large)"
     >
-      <div data-testid="proof-popup" class="flex flex-col gap-3 p-3">
+      <div data-testid="proof-popup" class="flex flex-col gap-3">
         <div class="flex items-center gap-2">
           <h2 class="min-w-0 flex-1 truncate font-semibold text-on-surface-primary">
             {props.place ?? groupName(props.check.group)}

@@ -85,8 +85,15 @@ export function ProofreadingLayer(props: {
   // read from the analysis only while it still measures this revision.
   const placeOf = (offset: number): string | undefined => {
     const held = Option.getOrUndefined(services.projectAnalysis.analysis(props.bookId));
-    const address = held?.analysis.addressAt(props.bookId, offset);
-    return address === undefined ? undefined : shell.location.label(address);
+    if (held === undefined) return undefined;
+    try {
+      const address = held.analysis.addressAt(props.bookId, offset);
+      return address === undefined ? undefined : shell.location.label(address);
+    } catch {
+      // An analysis the engine has already freed (a book re-measured, a hot reload)
+      // throws instead of answering; the card then names the group, not the verse.
+      return undefined;
+    }
   };
 
   return (
