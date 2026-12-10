@@ -7,11 +7,13 @@ import FileText from "lucide-solid/icons/file-text";
 import GitCompare from "lucide-solid/icons/git-compare";
 import HistoryIcon from "lucide-solid/icons/history";
 import ListChecks from "lucide-solid/icons/list-checks";
+import LogIn from "lucide-solid/icons/log-in";
 import MenuIcon from "lucide-solid/icons/menu";
 import Redo2 from "lucide-solid/icons/redo-2";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
 import Undo2 from "lucide-solid/icons/undo-2";
+import UserIcon from "lucide-solid/icons/user";
 import { For, Show, createSignal } from "solid-js";
 
 import { findCommand, runCommand } from "../../commands";
@@ -20,6 +22,7 @@ import { useShell } from "../../ProjectContext";
 import { shellKeys } from "../../settings";
 import { settingSignal } from "../../settingSignal";
 import { syncWatch } from "../../syncWatch";
+import { createAccount } from "../cloud/account";
 import { SyncChip } from "../cloud/SyncButton";
 import {
   IconButton,
@@ -212,6 +215,7 @@ function MainMenu() {
         label={m.common_settings()}
         icon={<SettingsIcon />}
       />
+      <AccountRow />
     </Menu>
   );
 }
@@ -262,11 +266,11 @@ function ModeControl(props: {
   onChange: (next: Mode) => void;
 }) {
   return (
-    <div class="mx-2 w-full min-w-0 max-md:w-auto">
+    <div class="mx-2 w-full max-w-80 min-w-0 max-md:w-auto">
       <SegmentedControl<Mode>
         label={m.workspace_mode()}
         iconsWhenNarrow
-        class="w-full max-md:w-auto"
+        class="w-full max-md:w-auto md:*:flex-1 md:*:basis-0"
         value={props.mode}
         onChange={props.onChange}
         items={[
@@ -288,9 +292,48 @@ function ModeControl(props: {
   );
 }
 
+/**
+ * The ☰ menu's last row, under Settings: "Sign in…" when signed out, else the
+ * person's name and email; either opens the account panel. An icon, never a
+ * picture (Thomas, 2026-12-10).
+ */
+function AccountRow() {
+  const account = createAccount(useShell());
+  return (
+    <MenuItem
+      class={MENU_ROW}
+      data-testid="app-bar-account"
+      icon={
+        <Show when={account.session()} fallback={<LogIn />}>
+          <UserIcon />
+        </Show>
+      }
+      // After the menu has closed, so the panel's focus is not taken back.
+      onSelect={() => setTimeout(() => account.setPanelOpen(true))}
+    >
+      <Show when={account.session()} fallback={m.account_sign_in_button()}>
+        {(held) => (
+          <span class="flex min-w-0 flex-col">
+            <span class="truncate" data-keep-case>
+              {account.profile()?.fullName || held().username}
+            </span>
+            <span
+              class="truncate text-smallest font-normal text-on-surface-tertiary"
+              data-keep-case
+            >
+              {account.profile()?.email || `@${held().username}`}
+            </span>
+          </span>
+        )}
+      </Show>
+    </MenuItem>
+  );
+}
+
 export function AppBar() {
   const navigate = useNavigate();
   const shell = useShell();
+  let menuAt: HTMLSpanElement | undefined;
 
   const path = useRouterState({ select: (state) => state.location.pathname });
   const within = (): string => path().replace(/^\/project\/[^/]+/, "");
@@ -376,8 +419,15 @@ export function AppBar() {
             onClick={() => runCommand("book.undo")}
           />
         </Show>
-        <MainMenu />
-        <AccountButton />
+        <span ref={(element) => (menuAt = element)} class="inline-flex">
+          <MainMenu />
+        </span>
+        {/* The account panel hangs off the ☰ button; its row is the menu's last (Thomas, 2026-12-10). */}
+        <AccountButton
+          anchor={{
+            getBoundingClientRect: () => menuAt?.getBoundingClientRect() ?? new DOMRect(),
+          }}
+        />
       </div>
     </nav>
   );

@@ -1,5 +1,4 @@
 import LogOut from "lucide-solid/icons/log-out";
-import UserIcon from "lucide-solid/icons/user";
 import UserCog from "lucide-solid/icons/user-cog";
 import { Show } from "solid-js";
 
@@ -7,7 +6,7 @@ import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
 import { createAccount, type Account } from "../cloud/account";
 import { SignInForm, openOutside, wacsPage } from "../cloud/SignInForm";
-import { Button, ButtonLink, IconButton, Popover, cx } from "../primitives";
+import { Button, ButtonLink, Popover, cx, type PopoverAnchor } from "../primitives";
 
 /** Up to two letters for the avatar: the first of each part of the name ("thomas_hajny" → "TH"). */
 const initialsOf = (username: string): string => {
@@ -45,21 +44,16 @@ const Avatar = (props: { readonly account: Account; readonly class: string }) =>
 );
 
 /**
- * The app bar's Account button: the WACS sign-in, wherever you are. Signed
+ * The account panel, opened from the ☰ menu's last row and anchored to the
+ * menu button (Thomas, 2026-12-10); once the app bar's Account button: the WACS sign-in, wherever you are. Signed
  * out it is a person icon and opens the sign-in form; signed in it is the
  * person's picture (or initials) and opens who they are, Sign out, and their
  * WACS account settings. Sefer keeps no account settings of its own, so that
  * button opens WACS's page. The sync popover's Sign in opens this.
  */
-export function AccountButton() {
+export function AccountButton(props: { readonly anchor: PopoverAnchor }) {
   const account = createAccount(useShell());
   const outside = openOutside();
-  const label = (): string => {
-    const held = account.session();
-    return held === undefined
-      ? m.account_button()
-      : m.account_signed_in_as({ user: held.username });
-  };
 
   return (
     <Popover
@@ -71,29 +65,7 @@ export function AccountButton() {
       onOpenChange={account.setPanelOpen}
       initialFocus="input"
       keepOpenForPasswordManagers
-      trigger={
-        <Show
-          when={account.session()}
-          fallback={
-            <Button
-              variant="tertiary"
-              icon={<UserIcon size={20} />}
-              data-testid="app-bar-account"
-              aria-pressed={account.panelOpen() ? "true" : "false"}
-            >
-              <span class="whitespace-nowrap max-md:sr-only">{m.account_sign_in_button()}</span>
-            </Button>
-          }
-        >
-          <IconButton
-            label={label()}
-            data-testid="app-bar-account"
-            aria-pressed={account.panelOpen() ? "true" : "false"}
-            tooltipSide="bottom"
-            icon={<Avatar account={account} class="size-8 text-small" />}
-          />
-        </Show>
-      }
+      anchor={props.anchor}
     >
       <div data-account-panel>
         <Show
