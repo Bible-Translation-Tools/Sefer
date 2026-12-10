@@ -77,7 +77,7 @@ export function SaveButton() {
   };
   const explained = (): string => {
     if (failed()) return m.status_backup_failed_body();
-    return unsaved() ? m.app_bar_saved_review_tooltip() : m.status_saved_tooltip();
+    return m.app_bar_save_tooltip();
   };
   createEffect(
     () => shell.backup().kind,
