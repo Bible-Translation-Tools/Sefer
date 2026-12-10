@@ -1,9 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import ClipboardPaste from "lucide-solid/icons/clipboard-paste";
-import Columns2 from "lucide-solid/icons/columns-2";
 import ListOrdered from "lucide-solid/icons/list-ordered";
 import MoreVertical from "lucide-solid/icons/more-vertical";
-import Search from "lucide-solid/icons/search";
 import SquareSlash from "lucide-solid/icons/square-slash";
 import { Show, createMemo, createSignal } from "solid-js";
 
@@ -12,7 +10,6 @@ import { proofCheckOf } from "#core/findings/proofreading";
 
 import { findCommand, runCommandAndWait } from "../../commands";
 import { useShell } from "../../ProjectContext";
-import { openFind } from "../find/findState";
 import { Button, IconButton, Popover, SwitchTrack, Tooltip } from "../primitives";
 import { bookName } from "./books";
 import { shownSource } from "./shownSource";
@@ -48,20 +45,8 @@ function KebabMenu(props: {
         </span>
       }
     >
-      {/* Thomas's layout (2026-12-10): Find and replace, then View options, then
-          Resources. Actions close the menu; switches keep it open while they flip. */}
-      <Button
-        variant="tertiary"
-        class="w-full justify-start gap-3 rounded-none px-6"
-        data-testid="refine-search"
-        icon={<Search aria-hidden="true" />}
-        onClick={() => {
-          props.onOpenChange(false);
-          openFind("", undefined);
-        }}
-      >
-        {m.refine_search_words()}
-      </Button>
+      {/* View options, then Resources (Thomas, 2026-12-10); Find and replace and
+          Show resources went back to the header the same day. */}
       <MenuHeading>{m.refine_view_options()}</MenuHeading>
       <IconSwitch
         icon={<SquareSlash aria-hidden="true" />}
@@ -82,16 +67,10 @@ function KebabMenu(props: {
         checked={shell.lineByLine()}
         onChange={(on) => shell.setLineByLine(on)}
       />
-      <Show when={props.reference}>
-        {(reference) => (
+      <Show when={props.reference !== undefined}>
+        {
           <>
             <MenuHeading>{m.refine_resources_heading()}</MenuHeading>
-            <IconSwitch
-              icon={<Columns2 aria-hidden="true" />}
-              label={m.refine_show_reference()}
-              checked={reference().shown}
-              onChange={(on) => reference().set(on)}
-            />
             <MatchFormatting
               matching={matching()}
               onMatch={(source) => {
@@ -101,7 +80,7 @@ function KebabMenu(props: {
               }}
             />
           </>
-        )}
+        }
       </Show>
     </Popover>
   );

@@ -1,11 +1,15 @@
 import type { EditorBook } from "@wycliffeassociates/sefer-editor";
+import PanelLeftClose from "lucide-solid/icons/panel-left-close";
+import PanelLeftOpen from "lucide-solid/icons/panel-left-open";
+import Search from "lucide-solid/icons/search";
 import { Show, createEffect, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 
 import { useShell } from "../../ProjectContext";
 import { BookEditor } from "../BookEditor";
-import { cx } from "../primitives";
+import { openFind } from "../find/findState";
+import { Button, cx } from "../primitives";
 import { BookTitle, BookTools } from "./Toolbar";
 
 /**
@@ -99,8 +103,28 @@ export function EditorPanel(props: {
           {/* Where the reader is: the book and its chapter. */}
           <BookTitle />
           <span class="ms-auto" />
-          {/* Find and replace, Show resources and the view switches are all in
-              the ⋯ menu (Thomas, 2026-12-10). */}
+          {/* The Find box's way in from the page: one press opens it. */}
+          <Button
+            variant="tertiary"
+            data-testid="refine-search"
+            onClick={() => openFind("", undefined)}
+          >
+            <Search aria-hidden="true" />
+            {m.refine_search_words()}
+          </Button>
+          <Show when={props.reference !== false}>
+            <Button
+              variant="tertiary"
+              data-testid="refine-reference"
+              onClick={() => shell.setReferenceSplit(props.split !== true)}
+            >
+              <Show when={props.split === true} fallback={<PanelLeftOpen aria-hidden="true" />}>
+                <PanelLeftClose aria-hidden="true" />
+              </Show>
+              {props.split === true ? m.refine_hide_reference() : m.refine_show_reference()}
+            </Button>
+          </Show>
+          {/* The view switches and Match formatting are in the ⋯ menu (Thomas, 2026-12-10). */}
           <BookTools
             reference={
               props.reference === false
