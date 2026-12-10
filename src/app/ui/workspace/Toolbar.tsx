@@ -36,7 +36,7 @@ function KebabMenu(props: {
       label={m.workspace_book_actions()}
       side="bottom"
       align="end"
-      class="w-80 px-0 py-2"
+      class="w-80 rounded-[24px]! px-0 py-6"
       open={props.open}
       onOpenChange={props.onOpenChange}
       trigger={
