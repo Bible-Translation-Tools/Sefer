@@ -47,7 +47,6 @@ import CircleCheck from "lucide-solid/icons/circle-check";
 import Download from "lucide-solid/icons/download";
 import Globe from "lucide-solid/icons/globe";
 import MoreVertical from "lucide-solid/icons/more-vertical";
-import Pilcrow from "lucide-solid/icons/pilcrow";
 import Search from "lucide-solid/icons/search";
 import Trash from "lucide-solid/icons/trash-2";
 import X from "lucide-solid/icons/x";
@@ -65,7 +64,6 @@ import {
 
 import { announceSourceTexts, libraryRevision, ownerAndRepo, sourceTextCopy } from "../../arrival";
 import { listSourceTexts, listTranslationNotes, type ListedText } from "../../catalogue";
-import { findCommand, runCommandAndWait } from "../../commands";
 import { describe, remoteReasonOf } from "../../describe";
 import { downloadRuns } from "../../downloadRuns";
 import { contentHostFor } from "../../endpoints";
@@ -88,6 +86,7 @@ import {
   cx,
   toasts,
 } from "../primitives";
+import { setShownSource } from "./shownSource";
 
 const ROLES: readonly Role[] = KIND_ROLES;
 
@@ -913,51 +912,19 @@ export function ReferenceColumn() {
 
   const GROUP_HEAD = "flex items-center gap-3 p-3 text-small font-semibold text-on-surface-primary";
 
-  /**
-   * Formatting: one control (Thomas, 2026-11-16; Will, 2026-11-17). It
-   * matches every book's formatting to the Bible on show here, so the ¶
-   * acts on the text beside it. Format book and Format project stay in the
-   * command palette.
-   */
-  const FormatButton = () => {
-    // A whole project takes a moment; the ¶ turns while it runs (Will, 2026-11-17).
-    const [matching, setMatching] = createSignal(false, { name: "referenceMatching" });
-    const bible = (): Resource | undefined => {
+  // The open Bible, for the editor's ⋯ menu's Match formatting (Thomas, 2026-12-10).
+  createEffect(
+    () => {
       const entry = shown()?.entry;
-      return entry !== undefined && entry.role === "source" ? entry.resource : undefined;
-    };
-    return (
-      <IconButton
-        data-testid="toolbar-overlay"
-        label={
-          bible() === undefined
-            ? m.refine_formatting()
-            : m.reference_match_formatting_to({ name: bible()!.title })
-        }
-        icon={
-          <Show when={matching()} fallback={<Pilcrow />}>
-            <span
-              role="status"
-              aria-label={m.common_loading()}
-              class="size-5 animate-spin rounded-full border-2 border-on-surface-tertiary border-t-transparent"
-            />
-          </Show>
-        }
-        aria-busy={matching() ? "true" : undefined}
-        disabled={
-          matching() ||
-          bible() === undefined ||
-          findCommand("overlay.project")?.available() !== true
-        }
-        onClick={() => {
-          const resource = bible();
-          if (resource === undefined) return;
-          setMatching(true);
-          void runCommandAndWait("overlay.project", resource.id).finally(() => setMatching(false));
-        }}
-      />
-    );
-  };
+      return entry !== undefined && entry.role === "source"
+        ? { id: entry.resource.id, title: entry.resource.title }
+        : undefined;
+    },
+    (source) => {
+      setShownSource(source);
+    },
+  );
+  onCleanup(() => setShownSource(undefined));
 
   const GatewayPicker = () => (
     <div data-testid="gateway-picker" class="flex w-full shrink-0 items-center gap-controls">
@@ -1044,7 +1011,6 @@ export function ReferenceColumn() {
           </ul>
         </div>
       </Popover>
-      <FormatButton />
     </div>
   );
 

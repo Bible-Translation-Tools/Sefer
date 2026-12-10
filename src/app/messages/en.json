@@ -1902,6 +1902,8 @@
   "review_versions_upload": "Upload",
   "review_versions_uploading": "Uploading…",
   "cloud_everything_is_on_wacs": "Everything is on WACS",
+  "refine_match_formatting": "Match formatting",
+  "refine_formatting_needs_resource": "Open a resource to copy its formatting.",
   "app_bar_save_tooltip": "Your work is automatically saved",
   "app_bar_saved_review_tooltip": "Saved on this device. Review your changes to keep them as a version.",
   "app_bar_autosaved": "All changes are saved automatically.",

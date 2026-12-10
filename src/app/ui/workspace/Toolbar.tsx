@@ -1,13 +1,17 @@
-import type { JSX } from "@solidjs/web";
 import MoreVertical from "lucide-solid/icons/more-vertical";
+import Pilcrow from "lucide-solid/icons/pilcrow";
+import Search from "lucide-solid/icons/search";
 import { Show, createMemo, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 import { proofCheckOf } from "#core/findings/proofreading";
 
+import { findCommand, runCommandAndWait } from "../../commands";
 import { useShell } from "../../ProjectContext";
-import { IconButton, Popover, Switch } from "../primitives";
+import { openFind } from "../find/findState";
+import { Button, IconButton, Popover, Switch, Tooltip } from "../primitives";
 import { bookName } from "./books";
+import { shownSource } from "./shownSource";
 
 /**
  * How the book shows, and its formatting (Thomas, 2026-11-16): Save & Review is
@@ -15,8 +19,14 @@ import { bookName } from "./books";
  * where it is clear which text it means; export and rename
  * live elsewhere. The commands stay in the palette.
  */
-function KebabMenu(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function KebabMenu(props: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  reference: ResourcesSwitch | undefined;
+}) {
   const shell = useShell();
+  const [matching, setMatching] = createSignal(false, { name: "kebabMatching" });
+  const ROW = "min-h-12 w-full justify-between rounded-lg px-3 hover:bg-surface-secondary";
   const usfmErrors = useUsfmErrors();
   return (
     <Popover
@@ -35,6 +45,28 @@ function KebabMenu(props: { open: boolean; onOpenChange: (open: boolean) => void
         </span>
       }
     >
+      {/* Actions first; each closes the menu (Thomas, 2026-12-10). */}
+      <Button
+        variant="tertiary"
+        class="w-full justify-start"
+        data-testid="refine-search"
+        icon={<Search aria-hidden="true" />}
+        onClick={() => {
+          props.onOpenChange(false);
+          openFind("", undefined);
+        }}
+      >
+        {m.refine_search_words()}
+      </Button>
+      <MatchFormatting
+        matching={matching()}
+        onMatch={(source) => {
+          props.onOpenChange(false);
+          setMatching(true);
+          void runCommandAndWait("overlay.project", source).finally(() => setMatching(false));
+        }}
+      />
+      <div class="my-1 border-t border-surface-border" />
       {/* How the book shows: switches, so the menu stays open while they flip. Form
           mode left the bar for here (Thomas, 2026-12-09). */}
       <Switch
@@ -58,14 +90,57 @@ function KebabMenu(props: { open: boolean; onOpenChange: (open: boolean) => void
           <ErrorDot class="pointer-events-none absolute start-15 top-1/2 -translate-y-1/2" />
         </Show>
       </div>
-      <Switch
-        class="min-h-12 w-full justify-between rounded-lg px-3 hover:bg-surface-secondary"
-        labelFirst
-        label={m.refine_scope_chapter()}
-        checked={shell.preferChapterView()}
-        onChange={(one) => shell.setChapterScope(one)}
-      />
+      <Show when={props.reference}>
+        {(reference) => (
+          <Switch
+            class={ROW}
+            labelFirst
+            label={m.refine_show_reference()}
+            checked={reference().shown}
+            onChange={(on) => reference().set(on)}
+          />
+        )}
+      </Show>
     </Popover>
+  );
+}
+
+/**
+ * Match formatting to the Bible open in the resource column; grey, with why,
+ * when none is open (Thomas, 2026-12-10). Was the ¶ in the resource column.
+ */
+function MatchFormatting(props: {
+  readonly matching: boolean;
+  readonly onMatch: (sourceId: string) => void;
+}) {
+  const ready = (): boolean =>
+    shownSource() !== undefined && findCommand("overlay.project")?.available() === true;
+  const button = (
+    <Button
+      variant="tertiary"
+      class="w-full justify-start"
+      data-testid="toolbar-overlay"
+      icon={<Pilcrow aria-hidden="true" />}
+      loading={props.matching}
+      disabled={!ready() || props.matching}
+      onClick={() => {
+        const source = shownSource();
+        if (source !== undefined) props.onMatch(source.id);
+      }}
+    >
+      <span class="truncate">
+        {shownSource() === undefined
+          ? m.refine_match_formatting()
+          : m.reference_match_formatting_to({ name: shownSource()!.title })}
+      </span>
+    </Button>
+  );
+  return (
+    <Show when={!ready()} fallback={button}>
+      <Tooltip label={m.refine_formatting_needs_resource()} side="left" block>
+        {button}
+      </Tooltip>
+    </Show>
   );
 }
 
@@ -106,15 +181,15 @@ function useUsfmErrors(): () => boolean {
  * header puts between (Show reference), and the book's kebab — the USFM and
  * One chapter switches, and Formatting.
  */
-export function BookTools(props: { readonly children?: JSX.Element }) {
+export function BookTools(props: { readonly reference?: ResourcesSwitch }) {
   const [menuOpen, setMenuOpen] = createSignal(false, { name: "toolbarMenu" });
+  return <KebabMenu open={menuOpen()} onOpenChange={setMenuOpen} reference={props.reference} />;
+}
 
-  return (
-    <>
-      {props.children}
-      <KebabMenu open={menuOpen()} onOpenChange={setMenuOpen} />
-    </>
-  );
+/** Show resources, where the screen has a resource column to show. */
+interface ResourcesSwitch {
+  readonly shown: boolean;
+  readonly set: (shown: boolean) => void;
 }
 
 /**
