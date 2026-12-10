@@ -1812,5 +1812,6 @@
   "findings_nothing_left": "Nada que revisar",
   "findings_filter_row": "{label} ({count})",
   "findings_ignore": "Ignorar",
-  "proof_mode": "Elementos para revisar"
+  "proof_mode": "Elementos para revisar",
+  "proof_options": "Más opciones"
 }

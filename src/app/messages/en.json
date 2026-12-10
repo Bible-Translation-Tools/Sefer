@@ -2048,6 +2048,7 @@
   "proof_check_letter_run": "A letter is repeated many times. Check for a typing slip.",
   "proof_check_digit": "A number sits in a place this project rarely has one. Check it belongs in the text.",
   "proof_more": "More…",
+  "proof_options": "More options",
   "proof_less": "Less",
   "proof_options": "Proofreading options",
   "proof_hide_this": "Don't show this specific error",

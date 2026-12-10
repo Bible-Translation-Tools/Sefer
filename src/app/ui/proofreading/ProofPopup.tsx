@@ -1,12 +1,14 @@
-import { Show } from "solid-js";
+import MoreVertical from "lucide-solid/icons/more-vertical";
+import PowerOff from "lucide-solid/icons/power-off";
+import { Show, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 import type { Finding } from "#core/findings/finding";
 import type { ProofCheck } from "#core/findings/proofreading";
 
 import { SousSentence } from "../panels/SousSentence";
-import { Button, Popover, type PopoverAnchor } from "../primitives";
-import { groupName, type ProofMark } from "./proofreading";
+import { Button, IconButton, Menu, MenuItem, Popover, type PopoverAnchor } from "../primitives";
+import { checkText, groupName, type ProofMark } from "./proofreading";
 
 export interface ProofPopupProps {
   readonly mark: ProofMark;
@@ -26,9 +28,11 @@ export interface ProofPopupProps {
 /**
  * A proofreading mark's popup, opened by a click on it: the verse it is in,
  * the engine's sentence, then the lint card's answers — a quick fix when there
- * is one, OK here, and Always allow and Turn off where the finding has them.
+ * is one, OK here, Always allow where the finding has it, and Turn off in the
+ * kebab at the top right.
  */
 export function ProofPopup(props: ProofPopupProps) {
+  const [more, setMore] = createSignal(false, { name: "proofMore" });
   const close = (then: () => void) => () => {
     props.onClose();
     then();
@@ -46,17 +50,59 @@ export function ProofPopup(props: ProofPopupProps) {
       sideOffset={6}
       class="proof-card w-max max-w-[34rem] rounded-2xl border border-surface-border bg-surface-primary p-0 shadow-(--shadow-large)"
     >
-      <div data-testid="proof-popup" class="flex flex-col gap-3 p-4">
-        <h2 class="font-semibold text-on-surface-primary">
-          {props.place ?? groupName(props.check.group)}
-        </h2>
+      <div data-testid="proof-popup" class="flex flex-col gap-3 p-3">
+        <div class="flex items-center gap-2">
+          <h2 class="min-w-0 flex-1 truncate font-semibold text-on-surface-primary">
+            {props.place ?? groupName(props.check.group)}
+          </h2>
+          <Show when={props.turnOff}>
+            {(answer) => (
+              <Menu
+                label={groupName(props.check.group)}
+                side="bottom"
+                align="end"
+                trigger={
+                  <IconButton
+                    data-testid="proof-menu"
+                    label={m.proof_options()}
+                    icon={<MoreVertical />}
+                  />
+                }
+              >
+                <MenuItem
+                  data-testid="proof-turn-off"
+                  icon={<PowerOff aria-hidden="true" />}
+                  onSelect={close(answer().run)}
+                >
+                  {answer().label}
+                </MenuItem>
+              </Menu>
+            )}
+          </Show>
+        </div>
         <p class="text-on-surface-primary">
           <Show when={props.finding?.described} fallback={props.mark.message}>
             {(described) => <SousSentence message={described()} tier="headline" />}
-          </Show>
+          </Show>{" "}
+          <button
+            type="button"
+            class="cursor-pointer text-brand underline-offset-2 hover:underline"
+            aria-expanded={more() ? "true" : "false"}
+            onClick={() => setMore(!more())}
+          >
+            {more() ? m.proof_less() : m.proof_more()}
+          </button>
         </p>
+        <Show when={more()}>
+          <p data-testid="proof-more" class="text-small text-on-surface-secondary">
+            {checkText(props.check)}
+            <Show when={props.finding?.details}>
+              {(details) => <span class="mt-2 block">{details()}</span>}
+            </Show>
+          </p>
+        </Show>
 
-        {/* Paisano's lint card: OK here, Always allow, Turn off along the bottom, all md secondary (Thomas, 2026-12-10). */}
+        {/* Paisano's lint card: OK here and Always allow along the bottom, Turn off in the kebab, all md secondary (Thomas, 2026-12-10). */}
         <div class="flex flex-wrap items-center gap-2">
           <Show when={props.mark.actions[0]}>
             {(fix) => (
@@ -76,13 +122,6 @@ export function ProofPopup(props: ProofPopupProps) {
                 data-testid="proof-allow"
                 onClick={close(answer().run)}
               >
-                {answer().label}
-              </Button>
-            )}
-          </Show>
-          <Show when={props.turnOff}>
-            {(answer) => (
-              <Button variant="accent" data-testid="proof-turn-off" onClick={close(answer().run)}>
                 {answer().label}
               </Button>
             )}
