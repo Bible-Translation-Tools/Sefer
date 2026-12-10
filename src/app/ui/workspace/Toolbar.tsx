@@ -1,6 +1,10 @@
+import type { JSX } from "@solidjs/web";
+import ClipboardPaste from "lucide-solid/icons/clipboard-paste";
+import Columns2 from "lucide-solid/icons/columns-2";
+import ListOrdered from "lucide-solid/icons/list-ordered";
 import MoreVertical from "lucide-solid/icons/more-vertical";
-import Pilcrow from "lucide-solid/icons/pilcrow";
 import Search from "lucide-solid/icons/search";
+import SquareSlash from "lucide-solid/icons/square-slash";
 import { Show, createMemo, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -9,7 +13,7 @@ import { proofCheckOf } from "#core/findings/proofreading";
 import { findCommand, runCommandAndWait } from "../../commands";
 import { useShell } from "../../ProjectContext";
 import { openFind } from "../find/findState";
-import { Button, IconButton, Popover, Switch, Tooltip } from "../primitives";
+import { Button, IconButton, Popover, SwitchTrack, Tooltip } from "../primitives";
 import { bookName } from "./books";
 import { shownSource } from "./shownSource";
 
@@ -26,14 +30,13 @@ function KebabMenu(props: {
 }) {
   const shell = useShell();
   const [matching, setMatching] = createSignal(false, { name: "kebabMatching" });
-  const ROW = "min-h-12 w-full justify-between rounded-lg px-3 hover:bg-surface-secondary";
   const usfmErrors = useUsfmErrors();
   return (
     <Popover
       label={m.workspace_book_actions()}
       side="bottom"
       align="end"
-      class="w-64 p-1"
+      class="w-80 p-2"
       open={props.open}
       onOpenChange={props.onOpenChange}
       trigger={
@@ -45,10 +48,11 @@ function KebabMenu(props: {
         </span>
       }
     >
-      {/* Actions first; each closes the menu (Thomas, 2026-12-10). */}
+      {/* Thomas's layout (2026-12-10): Find and replace, then View options, then
+          Resources. Actions close the menu; switches keep it open while they flip. */}
       <Button
         variant="tertiary"
-        class="w-full justify-start"
+        class="w-full justify-start gap-3 px-3"
         data-testid="refine-search"
         icon={<Search aria-hidden="true" />}
         onClick={() => {
@@ -58,47 +62,45 @@ function KebabMenu(props: {
       >
         {m.refine_search_words()}
       </Button>
-      <MatchFormatting
-        matching={matching()}
-        onMatch={(source) => {
-          props.onOpenChange(false);
-          setMatching(true);
-          void runCommandAndWait("overlay.project", source).finally(() => setMatching(false));
-        }}
+      <MenuHeading>{m.refine_view_options()}</MenuHeading>
+      <IconSwitch
+        icon={<SquareSlash aria-hidden="true" />}
+        label={m.refine_show_usfm()}
+        aria-label={usfmErrors() ? `${m.refine_show_usfm()}: ${m.proof_usfm_errors()}` : undefined}
+        // The markup's own errors show only in USFM mode; the dot says they are there.
+        after={
+          <Show when={usfmErrors()}>
+            <ErrorDot class="pointer-events-none" />
+          </Show>
+        }
+        checked={shell.mode() === "usfm"}
+        onChange={(on) => shell.setMode(on ? "usfm" : "default")}
       />
-      <div class="my-1 border-t border-surface-border" />
-      {/* How the book shows: switches, so the menu stays open while they flip. Form
-          mode left the bar for here (Thomas, 2026-12-09). */}
-      <Switch
-        class="min-h-12 w-full justify-between rounded-lg px-3 hover:bg-surface-secondary"
-        labelFirst
+      <IconSwitch
+        icon={<ListOrdered aria-hidden="true" />}
         label={m.workspace_form_mode()}
         checked={shell.lineByLine()}
         onChange={(on) => shell.setLineByLine(on)}
       />
-      <div class="relative">
-        <Switch
-          class="min-h-12 w-full justify-between rounded-lg px-3 hover:bg-surface-secondary"
-          labelFirst
-          label="USFM"
-          aria-label={usfmErrors() ? `USFM: ${m.proof_usfm_errors()}` : "USFM"}
-          checked={shell.mode() === "usfm"}
-          onChange={(on) => shell.setMode(on ? "usfm" : "default")}
-        />
-        {/* The markup's own errors show only in USFM mode; the dot says they are there. */}
-        <Show when={usfmErrors()}>
-          <ErrorDot class="pointer-events-none absolute start-15 top-1/2 -translate-y-1/2" />
-        </Show>
-      </div>
       <Show when={props.reference}>
         {(reference) => (
-          <Switch
-            class={ROW}
-            labelFirst
-            label={m.refine_show_reference()}
-            checked={reference().shown}
-            onChange={(on) => reference().set(on)}
-          />
+          <>
+            <MenuHeading>{m.refine_resources_heading()}</MenuHeading>
+            <IconSwitch
+              icon={<Columns2 aria-hidden="true" />}
+              label={m.refine_show_reference()}
+              checked={reference().shown}
+              onChange={(on) => reference().set(on)}
+            />
+            <MatchFormatting
+              matching={matching()}
+              onMatch={(source) => {
+                props.onOpenChange(false);
+                setMatching(true);
+                void runCommandAndWait("overlay.project", source).finally(() => setMatching(false));
+              }}
+            />
+          </>
         )}
       </Show>
     </Popover>
@@ -118,9 +120,9 @@ function MatchFormatting(props: {
   const button = (
     <Button
       variant="tertiary"
-      class="w-full justify-start"
+      class="w-full justify-start gap-3 px-3"
       data-testid="toolbar-overlay"
-      icon={<Pilcrow aria-hidden="true" />}
+      icon={<ClipboardPaste aria-hidden="true" />}
       loading={props.matching}
       disabled={!ready() || props.matching}
       onClick={() => {
@@ -141,6 +143,40 @@ function MatchFormatting(props: {
         {button}
       </Tooltip>
     </Show>
+  );
+}
+
+function MenuHeading(props: { readonly children: string }) {
+  return (
+    <p class="px-3 pt-4 pb-1 text-small font-semibold text-on-surface-primary">{props.children}</p>
+  );
+}
+
+/** One of the menu's switches: icon, label, the track at the end; the whole row is the control. */
+function IconSwitch(props: {
+  readonly icon: JSX.Element;
+  readonly label: string;
+  readonly "aria-label"?: string | undefined;
+  readonly after?: JSX.Element;
+  readonly checked: boolean;
+  readonly onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={props.checked ? "true" : "false"}
+      aria-label={props["aria-label"]}
+      class="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-small font-medium text-on-surface-primary hover:bg-surface-secondary [&>svg]:size-5"
+      onClick={() => props.onChange(!props.checked)}
+    >
+      {props.icon}
+      <span>{props.label}</span>
+      {props.after}
+      <span class="ms-auto">
+        <SwitchTrack checked={props.checked} />
+      </span>
+    </button>
   );
 }
 
