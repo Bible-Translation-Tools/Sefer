@@ -36,7 +36,7 @@ function KebabMenu(props: {
       label={m.workspace_book_actions()}
       side="bottom"
       align="end"
-      class="w-80 p-2"
+      class="w-80 px-0 py-2"
       open={props.open}
       onOpenChange={props.onOpenChange}
       trigger={
@@ -52,7 +52,7 @@ function KebabMenu(props: {
           Resources. Actions close the menu; switches keep it open while they flip. */}
       <Button
         variant="tertiary"
-        class="w-full justify-start gap-3 px-3"
+        class="w-full justify-start gap-3 rounded-none px-3"
         data-testid="refine-search"
         icon={<Search aria-hidden="true" />}
         onClick={() => {
@@ -121,7 +121,7 @@ function MatchFormatting(props: {
     <Button
       variant="tertiary"
       // Disabled, only the text greys; the row keeps the menu's surface (Thomas, 2026-12-10).
-      class="w-full justify-start gap-3 px-3 disabled:border-transparent disabled:bg-transparent"
+      class="w-full justify-start gap-3 rounded-none px-3 disabled:border-transparent disabled:bg-transparent"
       data-testid="toolbar-overlay"
       icon={<ClipboardPaste aria-hidden="true" />}
       loading={props.matching}
@@ -168,7 +168,7 @@ function IconSwitch(props: {
       role="switch"
       aria-checked={props.checked ? "true" : "false"}
       aria-label={props["aria-label"]}
-      class="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-small font-medium text-on-surface-primary hover:bg-surface-secondary [&>svg]:size-5"
+      class="flex min-h-12 w-full cursor-pointer items-center gap-3 px-3 text-small font-medium text-on-surface-primary hover:bg-surface-secondary [&>svg]:size-5"
       onClick={() => props.onChange(!props.checked)}
     >
       {props.icon}
