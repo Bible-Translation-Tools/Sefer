@@ -218,8 +218,11 @@ function useUsfmErrors(): () => boolean {
  * header puts between (Show reference), and the book's kebab — the USFM and
  * One chapter switches, and Formatting.
  */
+// Module-level, not per mount: turning Show resources on re-lays the workspace and
+// remounts this header, and the menu should stay open across that.
+const [menuOpen, setMenuOpen] = createSignal(false, { name: "toolbarMenu" });
+
 export function BookTools(props: { readonly reference?: ResourcesSwitch }) {
-  const [menuOpen, setMenuOpen] = createSignal(false, { name: "toolbarMenu" });
   return <KebabMenu open={menuOpen()} onOpenChange={setMenuOpen} reference={props.reference} />;
 }
 
