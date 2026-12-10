@@ -120,7 +120,8 @@ function MatchFormatting(props: {
   const button = (
     <Button
       variant="tertiary"
-      class="w-full justify-start gap-3 px-3"
+      // Disabled, only the text greys; the row keeps the menu's surface (Thomas, 2026-12-10).
+      class="w-full justify-start gap-3 px-3 disabled:border-transparent disabled:bg-transparent"
       data-testid="toolbar-overlay"
       icon={<ClipboardPaste aria-hidden="true" />}
       loading={props.matching}
