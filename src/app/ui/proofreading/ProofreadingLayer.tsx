@@ -13,7 +13,13 @@ import type { ProofCheck } from "#core/findings/proofreading";
 import { allow, checkLabel, fineHere, flaggedText, turnOff } from "../../suppressAnswers";
 import { type PopoverAnchor } from "../primitives";
 import { ProofPopup } from "./ProofPopup";
-import { checkOfMark, ignoreKey, proofreadingFor, type ProofMark } from "./proofreading";
+import {
+  checkOfMark,
+  groupName,
+  proofreadingFor,
+  type IgnoredMark,
+  type ProofMark,
+} from "./proofreading";
 
 interface Opened {
   readonly mark: ProofMark;
@@ -29,6 +35,7 @@ interface Opened {
  */
 export function ProofreadingLayer(props: {
   readonly bookId: BookId;
+  readonly textBetween: (from: number, to: number) => string;
   readonly editor: BookEditorMount;
   readonly host: HTMLElement;
   readonly findingOf: (id: string) => Finding | undefined;
@@ -38,9 +45,12 @@ export function ProofreadingLayer(props: {
   const keys = shellKeys(services.settings);
   const on = settingSignal(services, keys.proofreading);
   const hiddenAll = settingSignal(services, keys.hiddenProofGroups);
-  const [ignored, setIgnored] = createSignal<ReadonlySet<string>>(new Set(), {
+  const [ignored, setIgnored] = createSignal<readonly IgnoredMark[]>([], {
     name: "proofreadingIgnored",
   });
+  // Stand-ins for the engine's own marks (verse numbers, markup), which carry no
+  // stored answers: every card offers Always allow and Turn off (Thomas, 2026-12-10).
+  const [off, setOff] = createSignal<ReadonlySet<string>>(new Set(), { name: "proofreadingOff" });
   const [opened, setOpened] = createSignal<Opened | undefined>(undefined, {
     name: "proofreadingOpened",
   });
@@ -49,7 +59,13 @@ export function ProofreadingLayer(props: {
   const hidden = createMemo(() => new Set(hiddenAll()[root()] ?? []), { name: "proofHidden" });
 
   createEffect(
-    () => ({ on: on(), usfm: shell.mode() === "usfm", hidden: hidden(), ignored: ignored() }),
+    () => ({
+      on: on(),
+      usfm: shell.mode() === "usfm",
+      hidden: hidden(),
+      ignored: ignored(),
+      off: off(),
+    }),
     (view) => {
       props.editor.setProofreading(proofreadingFor(view, props.findingOf));
     },
@@ -108,11 +124,23 @@ export function ProofreadingLayer(props: {
           onClose={() => setOpened(undefined)}
           onIgnore={() => {
             if (at.finding?.suppression?.here !== undefined) fineHere(shell, at.finding);
-            else setIgnored(new Set([...untrack(ignored), ignoreKey(at.mark)]));
+            else setIgnored([...untrack(ignored), at.mark]);
           }}
           allow={
             at.finding?.suppression?.everywhere === undefined
-              ? undefined
+              ? (() => {
+                  const text = props.textBetween(at.mark.from, at.mark.to);
+                  return {
+                    // A verse-wide mark would quote the whole verse; past a few words, the plain answer.
+                    label:
+                      text.length <= 24 && !text.includes("\n")
+                        ? m.common_always_allow_text({ text })
+                        : m.proof_always_allow(),
+                    // The engine gives no stable key for "this kind of thing", so this
+                    // stand-in allows the one place, as OK here does.
+                    run: () => setIgnored([...untrack(ignored), at.mark]),
+                  };
+                })()
               : {
                   label: m.common_always_allow_text({ text: flaggedText(shell, at.finding) }),
                   run: () => allow(shell, at.finding!),
@@ -121,7 +149,10 @@ export function ProofreadingLayer(props: {
           turnOff={(() => {
             const check = at.finding === undefined ? undefined : checkLabel(at.finding);
             return check === undefined
-              ? undefined
+              ? {
+                  label: m.common_turn_off_check({ check: groupName(at.check.group) }),
+                  run: () => setOff(new Set([...untrack(off), at.mark.source])),
+                }
               : {
                   label: m.common_turn_off_check({ check }),
                   run: () => turnOff(shell, at.finding!),

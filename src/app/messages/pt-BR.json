@@ -1730,5 +1730,6 @@
   "findings_filter_row": "{label} ({count})",
   "findings_ignore": "Ignorar",
   "proof_mode": "Itens para revisar",
-  "proof_options": "Mais opções"
+  "proof_options": "Mais opções",
+  "proof_always_allow": "Sempre permitir"
 }

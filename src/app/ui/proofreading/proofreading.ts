@@ -79,13 +79,36 @@ export interface ProofView {
   readonly usfm: boolean;
   /** The groups hidden in this project. */
   readonly hidden: ReadonlySet<string>;
-  /** Engine marks Ignored this session (`ignoreKey`): they have no stored "fine here". */
-  readonly ignored: ReadonlySet<string>;
+  /** Engine marks Ignored this session (`isIgnored`): they have no stored "fine here". */
+  readonly ignored: readonly IgnoredMark[];
+  /** Engine checks turned off this session, by the mark's source. */
+  readonly off: ReadonlySet<string>;
 }
 
-/** An engine mark's place, for an Ignore that lasts the session. */
-export const ignoreKey = (mark: { readonly source: string; readonly from: number }): string =>
-  `${mark.source}@${mark.from}`;
+/** An engine mark's place, as its popup saw it, for an Ignore that lasts the session. */
+export interface IgnoredMark {
+  readonly source: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+/** How far past a widened verse the engine's own mark may sit: the next verse's `\\v N`. */
+const MARKER_REACH = 12;
+
+/**
+ * Whether a mark is one Ignored this session. By overlap, not by its start: the
+ * editor widens a verse-wide mark to its whole verse after classifying it, so the
+ * popup's range covers the verse while the classified mark sits on the verse
+ * marker just after it (a verse gap is found at `\\v 22`, drawn over verse 20).
+ */
+const isIgnored = (
+  ignored: readonly IgnoredMark[],
+  mark: { readonly source: string; readonly from: number; readonly to: number },
+): boolean =>
+  ignored.some(
+    (each) =>
+      each.source === mark.source && mark.from >= each.from && mark.from <= each.to + MARKER_REACH,
+  );
 
 /** What the editor needs to sort its marks: the group of each, or nothing to leave it out. */
 export const proofreadingFor = (
@@ -94,7 +117,8 @@ export const proofreadingFor = (
 ): Proofreading => ({
   classify: (mark): ProofClass | undefined => {
     const check = checkOfMark(mark, findingOf);
-    if (check === undefined || view.ignored.has(ignoreKey(mark))) return undefined;
+    if (check === undefined || isIgnored(view.ignored, mark)) return undefined;
+    if (view.off.has(mark.source)) return undefined;
     // Markup errors are USFM's business: shown in USFM mode whatever the switch says.
     if (check.group === "usfm" ? !view.usfm : !view.on || view.hidden.has(check.group))
       return undefined;

@@ -406,6 +406,7 @@ export function BookEditor(props: BookEditorProps) {
       <Show when={bound() !== undefined && host() !== undefined}>
         <ProofreadingLayer
           bookId={bookId}
+          textBetween={(from, to) => props.book.source().text.slice(from, to)}
           editor={bound()!}
           host={host()!}
           findingOf={(id) => findingOf(id)}

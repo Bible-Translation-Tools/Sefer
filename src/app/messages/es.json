@@ -1813,5 +1813,6 @@
   "findings_filter_row": "{label} ({count})",
   "findings_ignore": "Ignorar",
   "proof_mode": "Elementos para revisar",
-  "proof_options": "Más opciones"
+  "proof_options": "Más opciones",
+  "proof_always_allow": "Permitir siempre"
 }
