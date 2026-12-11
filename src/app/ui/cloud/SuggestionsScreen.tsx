@@ -7,6 +7,7 @@ import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
 import { ago } from "../panels/format";
 import { EmptyState, IconButton, PanelHeader, cx } from "../primitives";
+import { BackToEditor } from "../workspace/BackToEditor";
 import { ChangesHistorySidebar } from "../workspace/ChangesHistorySidebar";
 import { claimSidebar } from "../workspace/sidebarSlot";
 import { SuggestionsCard } from "./SuggestionsCard";
@@ -69,8 +70,13 @@ export function SuggestionsScreen() {
       <PanelHeader
         title={m.common_suggestions()}
         subtitle={m.cloud_the_shared_project_only_changes_when()}
+        door={false}
         actions={
-          <CheckAction checkedAt={facts()?.checkedAt} checking={checking()} onCheck={check} />
+          <>
+            <CheckAction checkedAt={facts()?.checkedAt} checking={checking()} onCheck={check} />
+            {/* The quiet way back, as on History (Will, 2026-12-07: the boxed X is ugly). */}
+            <BackToEditor quiet />
+          </>
         }
       />
 

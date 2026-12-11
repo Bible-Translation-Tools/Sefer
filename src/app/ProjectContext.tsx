@@ -51,9 +51,7 @@ import { makeShellStores, type BackupStatus, type SaveState } from "./shellStore
 import { makeSuppressionStore } from "./suppressions";
 import { createAccount } from "./ui/cloud/account";
 
-export type { SaveState } from "./shellStores";
-
-export type { Navigate, RecentProject, Reveal, RevealAt } from "./shell/types";
+export type { Navigate } from "./shell/types";
 
 export interface Shell {
   readonly services: Services;
@@ -220,7 +218,11 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
   const [focused, setFocused] = createSignal<EditorBook | undefined>(undefined, {
     name: "focusedBook",
   });
-  const [mode, setMode] = createSignal<ProjectionName>("default", { name: "mode" });
+  // ownedWrite: inline review restores the mode from an onCleanup, an owned scope since Solid 2.0.5.
+  const [mode, setMode] = createSignal<ProjectionName>("default", {
+    name: "mode",
+    ownedWrite: true,
+  });
   const [pendingPlace, setPendingPlace] = createSignal<Address | undefined>(undefined, {
     name: "pendingPlace",
   });

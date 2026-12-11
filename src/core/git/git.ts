@@ -130,7 +130,41 @@ export interface GitService {
     paths: readonly string[],
     shared?: string,
   ) => Effect.Effect<GitTimeline, GitError>;
+  /**
+   * What one commit changed against its first parent: which of `paths` (repository paths) differ,
+   * and the parent (none for a root commit). History shows a version this way, merges included; a
+   * file's own history leaves out a merge that matches one of its parents.
+   */
+  readonly againstFirstParent: (
+    repo: Repo,
+    id: CommitId,
+    paths: readonly string[],
+  ) => Effect.Effect<FirstParentChange, GitError>;
 }
+
+export interface FirstParentChange {
+  readonly parent: Option.Option<CommitId>;
+  readonly paths: readonly string[];
+}
+
+/** `againstFirstParent` for a host whose `resolve` understands `<id>^` (git2). */
+export const composedAgainstFirstParent =
+  (git: Pick<GitService, "resolve" | "changedPathsBetween">) =>
+  (
+    repo: Repo,
+    id: CommitId,
+    paths: readonly string[],
+  ): Effect.Effect<FirstParentChange, GitError> =>
+    Effect.gen(function* () {
+      const parent = yield* git.resolve(repo, `${id}^`);
+      if (Option.isNone(parent)) return { parent, paths: [] };
+      const wanted = new Set(paths);
+      const changed = yield* git.changedPathsBetween(repo, parent.value, id);
+      return {
+        parent,
+        paths: changed.map((entry) => entry.path).filter((path) => wanted.has(path)),
+      };
+    });
 
 export interface GitTimeline {
   readonly commits: readonly Commit[];

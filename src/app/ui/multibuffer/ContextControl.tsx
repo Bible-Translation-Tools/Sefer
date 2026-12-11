@@ -1,8 +1,8 @@
 import type { JSX } from "@solidjs/web";
+import UnfoldVerticalIcon from "lucide-solid/icons/arrows-from-axis-dashed-horizontal";
+import FoldVerticalIcon from "lucide-solid/icons/arrows-to-axis-dashed-horizontal";
 import ChevronDownIcon from "lucide-solid/icons/chevron-down";
 import ChevronUpIcon from "lucide-solid/icons/chevron-up";
-import FoldVerticalIcon from "lucide-solid/icons/fold-vertical";
-import UnfoldVerticalIcon from "lucide-solid/icons/unfold-vertical";
 
 import { m } from "#app/paraglide/messages";
 import type { Extent } from "#core/excerpts/excerpts";

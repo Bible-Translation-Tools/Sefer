@@ -152,10 +152,12 @@ export interface ShellKeys {
   readonly reviewScope: SettingKey<string>;
   /** How `/review` shows a comparison: `inline` (the text with a card per change) or `book` (side by side, the whole book). */
   readonly reviewView: SettingKey<string>;
-  /** The inline review bands every line of the active change's verse, behind its tinted words. */
+  /** The inline review shades the active change's verse, behind its tinted words. */
   readonly reviewBand: SettingKey<boolean>;
   /** The inline review folds each run of chapters with no changes to one row. */
   readonly reviewFold: SettingKey<boolean>;
+  /** The inline review hides changes that only move spacing: no card, no tint. */
+  readonly reviewHideSpacing: SettingKey<boolean>;
   readonly contentHost: SettingKey<string>;
   /** The catalogue, same rule. */
   readonly catalogueUrl: SettingKey<string>;
@@ -245,6 +247,7 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
     reviewView: settings.register("review.view", Schema.String, "inline"),
     reviewBand: settings.register("review.band", Schema.Boolean, true),
     reviewFold: settings.register("review.fold", Schema.Boolean, true),
+    reviewHideSpacing: settings.register("review.hideSpacing", Schema.Boolean, false),
     contentHost: settings.register("network.contentHost", Schema.String, ""),
     catalogueUrl: settings.register("network.catalogueUrl", Schema.String, ""),
     webTransport: settings.register("network.webTransport", Schema.String, ""),
@@ -426,6 +429,14 @@ const editorRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
     key: keys.reviewFold,
     label: m.settings_review_fold(),
     description: m.settings_review_fold_hint(),
+    kind: "boolean",
+    group: "editor",
+    shownWhen: (read) => read(keys.reviewView) === "inline",
+  },
+  {
+    key: keys.reviewHideSpacing,
+    label: m.settings_review_hide_spacing(),
+    description: m.settings_review_hide_spacing_hint(),
     kind: "boolean",
     group: "editor",
     shownWhen: (read) => read(keys.reviewView) === "inline",

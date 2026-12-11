@@ -171,8 +171,8 @@ export default defineConfig(({ mode }) => {
     },
     optimizeDeps: {
       include: [
-        "effect/unstable/http/FetchHttpClient",
-        "effect/unstable/observability/Otlp",
+        "effect/http/FetchHttpClient",
+        "effect/observability/Otlp",
         // Pre-bundled at startup rather than discovered when the first
         // multibuffer route loads: a mid-session re-optimization reloads the
         // page, and a reload drops the open project.
@@ -195,6 +195,10 @@ export default defineConfig(({ mode }) => {
             include: ["src/**/*.test.ts", "packages/*/src/**/*.test.ts", "tools/**/*.test.ts"],
             exclude: [...configDefaults.exclude, "**/*.browser.test.*", "**/*.wacs.test.*"],
             setupFiles: ["src/platform/node/bento.setup.ts"],
+            // Every test here runs in milliseconds alone; the pre-commit hook runs
+            // the suite beside typecheck and boundaries, and the Writer-history
+            // replay shares the CPU, which pushed first tests past the 5 s default.
+            testTimeout: 15_000,
           },
         },
         // The local WACS smoke check (tools/wacs/). It needs Docker running

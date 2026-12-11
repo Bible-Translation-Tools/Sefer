@@ -1,4 +1,4 @@
-import MoreVertical from "lucide-solid/icons/more-vertical";
+import MoreVertical from "lucide-solid/icons/ellipsis-vertical";
 import PowerOff from "lucide-solid/icons/power-off";
 import { Show, createSignal } from "solid-js";
 

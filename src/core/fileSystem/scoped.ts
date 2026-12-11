@@ -11,9 +11,6 @@ const refuse = (method: string, path: string): PlatformError.PlatformError =>
     description: `"${path}" resolves outside the project root`,
   });
 
-const escapesRootPattern = (pattern: string): boolean =>
-  isAbsolutePath(pattern) || pattern.split("/").includes("..");
-
 export const scopedTo = (
   fileSystem: FileSystem.FileSystem,
   root: string,
@@ -68,12 +65,6 @@ export const scopedTo = (
       two("copy", fromPath, toPath, (from, to) => fileSystem.copy(from, to, options)),
     copyFile: (fromPath, toPath) =>
       two("copyFile", fromPath, toPath, (from, to) => fileSystem.copyFile(from, to)),
-    glob: (pattern, options) =>
-      escapesRootPattern(pattern)
-        ? Effect.fail(refuse("glob", pattern))
-        : Effect.flatMap(temporaryIn("glob", options?.root), (resolved) =>
-            fileSystem.glob(pattern, { ...options, root: resolved }),
-          ),
     link: (fromPath, toPath) =>
       two("link", fromPath, toPath, (from, to) => fileSystem.link(from, to)),
     makeDirectory: (path, options) =>
@@ -110,6 +101,8 @@ export const scopedTo = (
       Effect.flatMap(within("open", path), (resolved) => fileSystem.open(resolved, options)),
     readDirectory: (path, options) =>
       one("readDirectory", path, (resolved) => fileSystem.readDirectory(resolved, options)),
+    readDirectoryEntries: (path) =>
+      one("readDirectoryEntries", path, (resolved) => fileSystem.readDirectoryEntries(resolved)),
     readFile: (path) => one("readFile", path, (resolved) => fileSystem.readFile(resolved)),
     readLink: (path) => one("readLink", path, (resolved) => fileSystem.readLink(resolved)),
     realPath: (path) =>
@@ -121,6 +114,7 @@ export const scopedTo = (
       one("remove", path, (resolved) => fileSystem.remove(resolved, options)),
     rename: (oldPath, newPath) =>
       two("rename", oldPath, newPath, (from, to) => fileSystem.rename(from, to)),
+    lstat: (path) => one("lstat", path, (resolved) => fileSystem.lstat(resolved)),
     stat: (path) => one("stat", path, (resolved) => fileSystem.stat(resolved)),
     symlink: (fromPath, toPath) =>
       two("symlink", fromPath, toPath, (from, to) => fileSystem.symlink(from, to)),

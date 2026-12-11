@@ -1163,7 +1163,6 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
         : undefined;
       const analyses = bridge.services.projectAnalysis;
       let stale = false;
-      let count = 0;
       const operation = h.multibook.runAcrossBooks("chapterLabels", (book) => {
         if (only !== undefined && !only.has(book.id)) return null;
         const held = analyses.analysis(book.id);
@@ -1174,7 +1173,6 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
           stale = true;
           return null;
         }
-        count += kept.length;
         return kept.map(removed);
       });
       if (operation === null) {

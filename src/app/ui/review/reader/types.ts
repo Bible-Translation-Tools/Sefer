@@ -17,6 +17,11 @@ export interface ReviewBook {
    * published after it was made. Not cards, not counted, and Take all / Keep all pass them by.
    */
   readonly quiet?: ReadonlySet<string>;
+  /**
+   * Changes the person chose not to see (`review.hideSpacing`): not painted, not cards, never
+   * asked about, so each is left to its default.
+   */
+  readonly hidden?: ReadonlySet<string>;
 }
 
 export type Layout = "auto" | "unified";

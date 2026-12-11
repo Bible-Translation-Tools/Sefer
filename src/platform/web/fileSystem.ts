@@ -1,5 +1,6 @@
-import { Effect, FileSystem, Layer, Option, PlatformError, Stream } from "effect";
+import { ByteSize, Effect, FileSystem, Layer, Option, PlatformError, Stream } from "effect";
 
+import { entriesVia } from "#core/fileSystem/entries";
 import { joinPath, normalisePath } from "#core/fileSystem/path";
 
 const MODULE = "OpfsFileSystem";
@@ -197,14 +198,14 @@ const makeOpfsFileSystem = (): FileSystem.FileSystem => {
     mtime: Option.some(new Date(modified)),
     atime: Option.some(new Date(modified)),
     birthtime: Option.some(new Date(modified)),
-    dev: 0,
+    dev: 0n,
     ino: Option.none(),
     mode: kind === "file" ? 0o644 : 0o755,
     nlink: Option.none(),
     uid: Option.none(),
     gid: Option.none(),
     rdev: Option.none(),
-    size: FileSystem.Size(size),
+    size: ByteSize.bytes(size),
     blksize: Option.none(),
     blocks: Option.none(),
   });
@@ -406,8 +407,8 @@ const makeOpfsFileSystem = (): FileSystem.FileSystem => {
     chown: () => unimplementedEffect("chown"),
     copy,
     copyFile,
-    glob: () => unimplementedEffect("glob"),
     link: () => unimplementedEffect("link"),
+    lstat: stat,
     makeDirectory,
     makeTempDirectory,
     makeTempDirectoryScoped,
@@ -415,6 +416,7 @@ const makeOpfsFileSystem = (): FileSystem.FileSystem => {
     makeTempFileScoped: () => unimplementedEffect("makeTempFileScoped"),
     open: () => unimplementedEffect("open"),
     readDirectory,
+    readDirectoryEntries: entriesVia(readDirectory, stat),
     readFile,
     readLink: () => unimplementedEffect("readLink"),
     realPath: (path) => Effect.as(access(path), normalisePath(path)),

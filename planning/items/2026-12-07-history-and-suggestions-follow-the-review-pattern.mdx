@@ -1,0 +1,51 @@
+---
+id: 3233a622-e173-4f80-a7e2-d58b88c61105
+title: "History and Suggestions follow the review pattern"
+kind: plan
+status: in-progress
+created: 2026-12-07
+updated: 2026-12-07
+sha: bb732699
+tags: [review, history]
+related: [0e9c7e36-faea-4b9c-af7b-c0fb853d4ffd]
+---
+
+Ruled by Will on 2026-12-07. The Google-Docs-style layout the designer made for Review is the
+pattern for every screen that shows changes: Changes, History and Suggestions share one left
+sidebar (`ChangesHistorySidebar`), and what is picked there is drawn the same way.
+
+## The rulings
+
+| Question                  | Ruling                                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| History's layout          | The same as Review's, under the one `review.view` setting (inline or verse by verse).                     |
+| History compares against  | The version's parent, as today. When your text reads differently now, the card says so ("Yours differs"). |
+| History's cards           | Adopt instead of Accept / Reject, and only where adopting would change your text: hidden, not disabled.   |
+| History's header controls | Mostly gone: the version's title, author and date. No Save, Cancel, Show final or Hide decided.           |
+| Suggestions               | No layout of its own. The middle screen lists who and when; its button opens Changes seeded from that PR. |
+| Non-editors               | Suggestions shows only what you sent, with Withdraw, as today.                                            |
+
+## Done
+
+- `de480ce3` and `b5897bac` on `feat/history-inline`: the inline layout reads an `InlineSource`
+  instead of Review's whole model, and History draws through it (`HistoryInline.tsx`). Walked on
+  the fixture: two versions, the inline History with its cards, Adopt before then Adopt this
+  version, and verse by verse falling back to the cards. `review.md`, "One layout, two screens".
+- `bb732699`, from Will's walk-through on en-ulb: one book picker instead of a badge per book,
+  the view's ⋯ on its row; a quiet way back on the title row; "Reading this version…" instead of
+  the last version's changes while the next one is read; your text compared per book on first
+  ask, not for all forty at once; the cached version list shown at once; no tooltip on Adopt.
+
+- Walked against the local WACS (2026-12-07): Alice sees Bob's two suggestions with who and
+  when; Review opens Changes on one (`?against=shared&pull=4`); Accept and Save closes it as
+  brought in. Bob, in his own copy, sees only his, the brought-in one with Alice's note, and
+  Withdraw closes the waiting one on the server. The walk found History showing that accepted
+  suggestion as "changed only project files": History now reads a version against its first
+  parent (`Git.againstFirstParent`), merges included. Suggestions and History's cards layout
+  have the quiet way back too.
+
+## Left
+
+- Reading a forty-book version (`changesOfVersion`, one book after another) is not measured on
+  en-ulb; the reading state hides the wait, it does not shorten it.
+- A merge commit reads "This version changed only project files": left as it is.

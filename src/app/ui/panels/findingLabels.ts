@@ -80,6 +80,14 @@ const SOUS = {
   "hygiene.FreeCombiningMark": m.finding_hygiene_freecombiningmark,
   "hygiene.MisplacedFormat": m.finding_hygiene_misplacedformat,
   "hygiene.NoBreakSpace": m.finding_hygiene_nobreakspace,
+  "hygiene.DoubleSpace": m.finding_hygiene_doublespace,
+  "hygiene.DoubleSpaceAfterSentence": m.finding_hygiene_doublespaceaftersentence,
+  "hygiene.DigitInWord": m.finding_hygiene_digitinword,
+  "hygiene.DigitBeforeCapital": m.finding_hygiene_digitbeforecapital,
+  "hygiene.SpaceInNumber": m.finding_hygiene_spaceinnumber,
+  "hygiene.HeldShift": m.finding_hygiene_heldshift,
+  "hygiene.UnclosedBracket": m.finding_hygiene_unclosedbracket,
+  "hygiene.UnopenedBracket": m.finding_hygiene_unopenedbracket,
   "hygiene.Noncharacter": m.finding_hygiene_noncharacter,
   "presence.Missing": m.finding_presence_missing,
   "presence.Extra": m.finding_presence_extra,
@@ -107,6 +115,8 @@ const PROJECT: Readonly<Record<string, Message>> = {
   "bookName.manifest": m.book_names_title,
   "bookName.missing": m.book_names_title,
   "bookNames.differ": m.book_names_title,
+  "project.mixedQuotes": m.finding_project_mixedquotes,
+  "project.numberShapes": m.finding_project_numbershapes,
 };
 
 const lookup = (table: Readonly<Record<string, Message>>, key: string): Message | undefined =>
@@ -202,6 +212,14 @@ const SOUS_HELP = {
   "hygiene.FreeCombiningMark": m.finding_hygiene_freecombiningmark_help,
   "hygiene.MisplacedFormat": m.finding_hygiene_misplacedformat_help,
   "hygiene.NoBreakSpace": m.finding_hygiene_nobreakspace_help,
+  "hygiene.DoubleSpace": m.finding_hygiene_doublespace_help,
+  "hygiene.DoubleSpaceAfterSentence": m.finding_hygiene_doublespaceaftersentence_help,
+  "hygiene.DigitInWord": m.finding_hygiene_digitinword_help,
+  "hygiene.DigitBeforeCapital": m.finding_hygiene_digitbeforecapital_help,
+  "hygiene.SpaceInNumber": m.finding_hygiene_spaceinnumber_help,
+  "hygiene.HeldShift": m.finding_hygiene_heldshift_help,
+  "hygiene.UnclosedBracket": m.finding_hygiene_unclosedbracket_help,
+  "hygiene.UnopenedBracket": m.finding_hygiene_unopenedbracket_help,
   "hygiene.Noncharacter": m.finding_hygiene_noncharacter_help,
   "presence.Missing": m.finding_presence_missing_help,
   "presence.Extra": m.finding_presence_extra_help,
@@ -228,6 +246,8 @@ const PROJECT_HELP: Readonly<Record<string, Message>> = {
   "bookName.manifest": m.book_names_help,
   "bookName.missing": m.book_names_help,
   "bookNames.differ": m.book_names_help,
+  "project.mixedQuotes": m.finding_project_mixedquotes_help,
+  "project.numberShapes": m.finding_project_numbershapes_help,
 };
 
 /** The plain explanation of a check, or undefined when there is none. */

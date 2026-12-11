@@ -31,6 +31,9 @@ tauri-plugin-os = "2"
 # The Git port's desktop half. `https` is the transport Gitea/WACS needs; ssh
 # is deliberately absent because Sefer authenticates with a token, never a key.
 git2 = { version = "0.21", features = ["https"] }
+# keyring 4 picks each platform's native store itself (Keychain, Credential
+# Manager, Secret Service over zbus) and reads entries keyring 3 wrote.
+keyring = "4"
 # An embedded W3C WebDriver server (WebdriverIO's driver over WKWebView,
 # WebView2 and WebKitGTK), so an agent or `pnpm test:desktop` can drive the real
 # app. Optional, and only the `webdriver` feature names it: the desktop
@@ -38,8 +41,7 @@ git2 = { version = "0.21", features = ["https"] }
 # build never compiles it. Not a `[target.'cfg(debug_assertions)']` dependency:
 # cargo evaluates that cfg without the profile, so it would reach release too.
 # See documentation/architecture/desktop.md, "Driving the app".
-tauri-plugin-wdio-webdriver = { version = "1.5", optional = true }
-
+tauri-plugin-wdio-webdriver = { version = "2.0.0-next.1", optional = true }
 
 [dev-dependencies]
 # Temp work trees for `src/git.rs`'s unit tests. Already in the lock file as a
@@ -51,21 +53,10 @@ tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 
-# `keyring` selects its backing store at compile time, and the feature that
-# names one store pulls that platform's dependencies (dbus on Linux). Enabling
-# all three everywhere would break the macOS build, so each target names its
-# own.
 [target.'cfg(target_os = "macos")'.dependencies]
-keyring = { version = "3", features = ["apple-native"] }
 # The driven build's App Nap opt-out (`NSProcessInfo` activity); only the
 # `webdriver` feature names it. Already in the lock file through Tauri.
 objc2-foundation = { version = "0.3", optional = true, features = ["NSProcessInfo", "NSString"] }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-keyring = { version = "3", features = ["windows-native"] }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-keyring = { version = "3", features = ["sync-secret-service"] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

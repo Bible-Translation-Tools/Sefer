@@ -15,6 +15,8 @@ export interface HeldMark {
 
 const [heldMark, setHeldMark] = createSignal<HeldMark | undefined>(undefined, {
   name: "heldMark",
+  // ownedWrite: Findings clears it from an onCleanup, an owned scope since Solid 2.0.5.
+  ownedWrite: true,
 });
 
 export { heldMark, setHeldMark };

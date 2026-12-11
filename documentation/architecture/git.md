@@ -154,7 +154,7 @@ repository, and libgit2 is reached from more than one window. So `src/core/git/r
   the exclusive lane and then commits through the port, and Web Locks would otherwise wait on
   themselves.
 - **The lifecycle.** `step` is a pure transition over `absent | opening | ready | busy | unhealthy |
-closing`, the order of its cases being the policy: closing refuses new work while running work
+  closing`, the order of its cases being the policy: closing refuses new work while running work
   ends; `unhealthy` (the repository did not open) refuses everything but a repair, which today is
   only `abort-merge`, and the next write looks again, so a failure that has passed does not strand
   the repository for the session; only `init` and `clone` may begin from `absent`. Nothing marks a

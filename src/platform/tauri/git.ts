@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Effect, Layer, Option } from "effect";
 
 import {
+  composedAgainstFirstParent,
   composedTimeline,
   Git,
   GitError,
@@ -181,9 +182,10 @@ const tauriGit = {
         bytes: () => show(repo, wire.id, relative),
       }));
     }),
-} satisfies Omit<GitService, "timeline">;
+} satisfies Omit<GitService, "timeline" | "againstFirstParent">;
 
 export const TauriGitLive: Layer.Layer<Git> = Layer.succeed(Git, {
   ...tauriGit,
   timeline: composedTimeline(tauriGit),
+  againstFirstParent: composedAgainstFirstParent(tauriGit),
 } satisfies GitService);

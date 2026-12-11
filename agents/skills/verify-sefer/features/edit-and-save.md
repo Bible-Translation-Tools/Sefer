@@ -3,14 +3,15 @@
 A person opens a project, changes a verse, and keeps the change. Autosave
 writes the edit to the book's file a moment after typing stops (about 1.5 s,
 at most 5 s); nothing is recorded. ⌘S (Ctrl+S) writes at once and opens
-nothing. The app bar's Save button opens Review, where Save records a version:
+nothing, and so does the app bar's Save button. Review (More menu → Save &
+Review, or `/project/<slug>/review`) is where Save records a version:
 a commit in History under their name and message.
 
 ## Sub-features
 
 - `open` opens a project from the projects page into its first book.
 - `edit` changes text in the editor; autosave writes it to the file.
-- `review` the Save button lists the changes no version holds yet, verse by verse.
+- `review` Review lists the changes no version holds yet, verse by verse.
 - `record` Save with a name and a message records a version.
 - `history` the version appears in History with that message and name.
 
@@ -18,8 +19,7 @@ a commit in History under their name and message.
 
 - Projects page → a project's **Open Project**.
 - In a book, type in the editor.
-- The app bar's Save button (it reads "Saved" once autosave has written), or
-  the More menu → Save & Review. ⌘S only writes.
+- The More menu → Save & Review. The app bar's Save button and ⌘S only write.
 - In Review, **Save**, then the two lines (name, what changed), then **Save**.
 - History: the sidebar's History, or `/project/<slug>/history`.
 
@@ -46,7 +46,8 @@ Preconditions:
   contains "VERIFY". With a WACS remote (`pnpm wacs:up`, `tools/wacs/`), the
   Online panel says the book's changes are on this device but not in the
   cloud yet.
-- **Review.** Click the app bar's Save button. The path is
+- **Review.** Go to `/project/small-nt/review` inside the app (pushState +
+  popstate, keeping `?fixture=1`). The path is
   `/project/small-nt/review`, `[data-review-units]` shows "Psalms 1:1" with the
   old and new text, and `[data-review-record]` is present.
 - **Record.** Click `[data-review-record]`. `snapshot -i` then shows the two

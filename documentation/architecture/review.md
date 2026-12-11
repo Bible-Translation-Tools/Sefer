@@ -147,7 +147,7 @@ own.
 
 - **Whose it is.** Side by side, a line above the cards (`SuggestionLine`): who offered it, its
   title, when — with **Decline…**, a note box, on that line. Inline, the cards name the author
-  (below) and **Decline…** sits beside Save and Cancel (`SuggestionDecline`, the same form and the
+  (below) and **Decline…** sits beside Save and Back to editor (`SuggestionDecline`, the same form and the
   same `declineSuggestion`); pressed, its note box takes the toolbar's next row. The rest of the
   side-by-side's notices stay out of the inline layout on purpose (the plan item, "The surface").
   The suggestion's side explains itself as its author's copy, as they last sent it, not as the
@@ -213,7 +213,7 @@ own.
 - **Nothing to show is not "No differences".** When the editor already reads everything the
   suggestion offers — its author reviewing their own, or a reviewer who took it already — the
   screen says so, and that Save brings it into the shared project and closes it. The inline layout
-  says it too (`SuggestionHere`), with Save and Cancel under it, since it has no cards to sit beside.
+  says it too (`SuggestionHere`), with Save and Back to editor under it, since it has no cards to sit beside.
 - **Save always sends**, to the shared project whatever the reviewer's own mode, even when the
   fast-forward left nothing new to record: the versions it brought are what the shared project lacks.
 - **The dialog's switch, "Close the suggestion as brought in"**, on by default: off keeps it open
@@ -324,7 +324,7 @@ the shared project · from Ana, Dec 2", "A suggestion for your project". The way
 in already chose the two sides, so the pickers (From, To) wait behind "Compare
 something else…". A pairing picked by hand keeps the chip of the two names
 ("Last version → In the editor"). **Save** is the header's one primary
-button, with Cancel, the way back (`useBackToEditor`), beside it; it opens a
+button, with Back to editor, the way back (`useBackToEditor`; not "Cancel": leaving undoes nothing, Reject does the undoing, Will 2026-12-07), beside it; it opens a
 dialog for its message, and the dialog stays
 open on its receipt: a line for this device and a line for the shared
 project ([sync](sync.md), "One reading for every surface"). That dialog is one machine,
@@ -369,7 +369,8 @@ design tweak, and both layouts read and write the same decisions (`PanelModel`,
 The verse-by-verse reading's own toolbar is the second row, every
 control one size: the kind filter, a View menu (layout, USFM markup),
 Decide all, and next and previous. On `/review` it is the cards only (`ReviewReader`'s `scope`
-prop); the whole book is the inline layout's. History and the Writer migration still offer
+prop); the whole book is the inline layout's. History follows `review.view` as Review does (the
+inline layout, below); in verse by verse, it and the Writer migration still offer
 both scopes, Changes / Whole book, remembered in `review.scope`. Whole book adds the editor's location strip
 above its two texts (`LocationStrip`, `Crumbs`): Book · Chapter listing only the
 books and chapters with changes and how many, picking one going to its first
@@ -571,7 +572,36 @@ The designer's layout, as Google Docs and Notion draw suggested edits, and
 here — it runs at Publish — is ruled in
 `planning/items/2026-12-02-inline-review-becomes-review-at-publish.mdx`.
 
-`src/app/ui/review/InlineReview.tsx` is the screen; its parts are in `review/inline/`:
+**One layout, two screens.** The inline layout is not Review's alone: History draws a version
+against its parent with it too, under the same `review.view` setting (Will, 2026-12-07). What the
+layout reads is `InlineSource` (`review/inline/source.ts`): the books, whether the text is editable,
+decisions and origins, and who made a change. Review fills it from its `PanelModel`
+(`reviewSource.ts`); History from the version's books, with nothing decided and the text
+read-only (`src/app/ui/panels/HistoryInline.tsx`). The shared parts are `InlineFrame.tsx` (the text
+beside the cards, the width remembered), `createInlineNav.ts` (the active card, the book on show,
+Next and Previous change) and `createInlineView.tsx` (band, fold, hide spacing, USFM and their ⋯ menu items). Hide spacing
+(`review.hideSpacing`, off by default, Will 2026-12-07) is `withoutSpacing` in `source.ts`: a
+change the engine calls whitespace-only goes into the book's `hidden` set, so it has no card and no
+mark and is never asked about; undecided, it takes its default (kept against your own work). The
+band washes the verse's own text, not its line: in the reading view one line is a whole paragraph,
+an empty `\s5` hidden inside it, and a line wash shaded every verse of it.
+Review adds the decisions on top: Save and Back to editor, Show final, Hide decided, Accept and Reject,
+Decide all. History adds none of those; its active card offers Adopt this version and Adopt before
+(`ChangeCard`'s `actions`), each only where adopting would change your text, and says "Yours
+differs" when your text reads otherwise now. The cards layout hides Adopt the same way rather than
+disabling it. Above History's cards: the version's title with a quiet way back on its row, then
+one book picker (a badge per book was a wall on a forty-book version) with the view's ⋯ beside it.
+While a picked version's changes are read the screen says so rather than showing the last
+version's, and your text is compared with the version a book at a time, when a card first asks
+(`createYours` in `panels/historyYours.ts`).
+
+"Its parent" is the first parent, read through `Git.againstFirstParent` (the Web answers from the
+book index, git2 from `<id>^`). A book's own history cannot answer it: like `git log -- <path>`,
+it leaves out a merge whose book matches one of its parents, so an accepted suggestion (a merge
+that took the suggester's side) used to show "changed only project files". The books' own
+histories answer only for a version with no parent here, the first or the edge of a shallow clone.
+
+`src/app/ui/review/InlineReview.tsx` is Review's screen; its parts are in `review/inline/`:
 `createInlineItems.ts` (one item per changed verse, its outcome, the pending and decided lists),
 `describeChange.ts` (what a card says a change does, markup-only changes in words),
 `ChangeCard.tsx`, `InlineText.tsx` (the one buffer), `ChangePopup.tsx` and `createWritten.ts`. A

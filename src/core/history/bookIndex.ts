@@ -205,6 +205,10 @@ const commitsById = (index: BookIndex): ReadonlyMap<string, IndexedCommit> => {
   return made;
 };
 
+/** One commit as the index holds it: its parents, and the books it changed against each. */
+export const commitIn = (index: BookIndex, id: string): IndexedCommit | undefined =>
+  commitsById(index).get(id);
+
 const enqueue = (
   parents: readonly string[],
   seen: Set<string>,

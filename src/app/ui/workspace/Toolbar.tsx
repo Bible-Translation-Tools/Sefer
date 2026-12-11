@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import ClipboardPaste from "lucide-solid/icons/clipboard-paste";
+import MoreVertical from "lucide-solid/icons/ellipsis-vertical";
 import ListOrdered from "lucide-solid/icons/list-ordered";
-import MoreVertical from "lucide-solid/icons/more-vertical";
 import SquareSlash from "lucide-solid/icons/square-slash";
 import { Show, createMemo, createSignal } from "solid-js";
 

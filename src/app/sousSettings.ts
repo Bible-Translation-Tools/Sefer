@@ -204,4 +204,24 @@ export const SOUS_SETTING_WORDS: Readonly<
     label: m.sous_setting_word_support_floor,
     description: m.sous_setting_word_support_floor_description,
   },
+  brackets: {
+    label: m.sous_setting_brackets,
+    description: m.sous_setting_brackets_description,
+  },
+  bracket_max_verses: {
+    label: m.sous_setting_bracket_max_verses,
+    description: m.sous_setting_bracket_max_verses_description,
+  },
+  sentence_spacing: {
+    label: m.sous_setting_sentence_spacing,
+    description: m.sous_setting_sentence_spacing_description,
+  },
+  sentence_spacing_max_bp: {
+    label: m.sous_setting_sentence_spacing_max_bp,
+    description: m.sous_setting_sentence_spacing_max_bp_description,
+  },
+  sentence_spacing_singles_min: {
+    label: m.sous_setting_sentence_spacing_singles_min,
+    description: m.sous_setting_sentence_spacing_singles_min_description,
+  },
 };

@@ -1,8 +1,8 @@
 diff --git a/index.cjs b/index.cjs
-index 27d19da57e8a2d2e5be0aec4d9988f1fc28c1e3b..caf1f395494a24dd00d9a1a63c6d3d8aedf64c99 100644
+index 465defd063069425de5f9dcfb545b47ea986f84f..927c8835d093a64354c77302af7ae9d5a1feaa7d 100644
 --- a/index.cjs
 +++ b/index.cjs
-@@ -11318,27 +11318,44 @@ async function _findMergeBase({ fs, cache, gitdir, oids }) {
+@@ -12320,27 +12320,44 @@ async function _findMergeBase({ fs, cache, gitdir, oids }) {
      return result
    };
    let heads = oids.map((oid, index) => ({ index, oid }));
@@ -51,10 +51,10 @@ index 27d19da57e8a2d2e5be0aec4d9988f1fc28c1e3b..caf1f395494a24dd00d9a1a63c6d3d8a
  
    if (common.size < 2) return [...common]
 diff --git a/index.js b/index.js
-index 74361cc030099751c9590a5757419bcab2314607..927a0614330094abbdbc63644ded98362e27ceff 100644
+index dc9cdc70c69f5cbe309833d6fdffe532fc37a003..d9a451565d9a6050b37ad0b41ec33c8f123f4ac9 100644
 --- a/index.js
 +++ b/index.js
-@@ -11305,27 +11305,44 @@ async function _findMergeBase({ fs, cache, gitdir, oids }) {
+@@ -12308,27 +12308,44 @@ async function _findMergeBase({ fs, cache, gitdir, oids }) {
      return result
    };
    let heads = oids.map((oid, index) => ({ index, oid }));

@@ -40,9 +40,9 @@ carry `data-row` (`action`, `switch`, `segments`, `page`).
 
 1. Switch: `press Meta+k`, `type '[data-testid="palette-input"]' "par empty"`;
    the row "Show empty paragraph markers" has `aria-checked="true"`. `press
-Enter`: the palette is still open and the row reads `aria-checked="false"`.
+   Enter`: the palette is still open and the row reads `aria-checked="false"`.
 2. Proof: Escape twice, `press Meta+Comma`, `snapshot -s
-'[data-setting="editor.annotateEmptyParagraphs"]'` shows the switch
+   '[data-setting="editor.annotateEmptyParagraphs"]'` shows the switch
    `checked=false`. Flip it again from the palette with Settings open: the
    page's switch follows without leaving the page.
 3. Segments: type "dark", Enter; `get attr html data-theme` is `dark` and the

@@ -217,7 +217,7 @@ Combining is the same Record (`settleWithShared`, below), not a press of its own
 6. `Remote.fastForward`: the branch moves and the work tree follows through a SAFE checkout; if it
    cannot, every Book is given its text back;
 7. every changed Book's baseline follows its file (`SaveCoordinator.takeDisk(book, "incoming",
-"keep")`), each one attempted and a failure listed rather than leaving the rest behind.
+   "keep")`), each one attempted and a failure listed rather than leaving the rest behind.
 
 Step 5 is what `pull` never did. It moved the files and left every open Book, and its baseline, on
 the old text, so the next save wrote the old text back over what had just arrived. Handing the Books

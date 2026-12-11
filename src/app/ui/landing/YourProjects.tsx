@@ -2,10 +2,10 @@ import { useSearch } from "@tanstack/solid-router";
 import { Effect, FileSystem, Result } from "effect";
 import ArrowRight from "lucide-solid/icons/arrow-right";
 import Download from "lucide-solid/icons/download";
+import MoreVertical from "lucide-solid/icons/ellipsis-vertical";
 import FolderOpen from "lucide-solid/icons/folder-open";
-import MoreVertical from "lucide-solid/icons/more-vertical";
 import PencilLine from "lucide-solid/icons/pencil-line";
-import Trash2 from "lucide-solid/icons/trash-2";
+import Trash2 from "lucide-solid/icons/trash";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";

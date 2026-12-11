@@ -4,7 +4,7 @@ import EyeOff from "lucide-solid/icons/eye-off";
 import KeyRound from "lucide-solid/icons/key-round";
 import Lock from "lucide-solid/icons/lock";
 import Mail from "lucide-solid/icons/mail";
-import SquareArrowOutUpRight from "lucide-solid/icons/square-arrow-out-up-right";
+import SquareArrowOutUpRight from "lucide-solid/icons/square-arrow-up-right-exit";
 import { Show, createSignal } from "solid-js";
 
 import { m } from "../../paraglide/messages";

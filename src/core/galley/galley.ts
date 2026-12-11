@@ -59,6 +59,7 @@ export type { Finding, Pattern } from "@wycliffeassociates/scripture-kitchen/sou
 export {
   booksByPattern,
   describe as describeFinding,
+  describeProject,
   markBefore,
   type MarkBefore,
   type Message as FindingMessage,

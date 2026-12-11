@@ -168,7 +168,12 @@ export function ChangeCard(props: {
   readonly active: boolean;
   readonly editable: boolean;
   readonly onActivate: () => void;
-  readonly onDecide: (outcome: "accepted" | "rejected") => void;
+  readonly onDecide?: (outcome: "accepted" | "rejected") => void;
+  /**
+   * What the active card offers instead of Accept and Reject, on a screen that
+   * does not decide: History's Adopt. Shown only on the active card.
+   */
+  readonly actions?: JSX.Element;
   /**
    * Decided cards stay in the list: Accept and Reject stay too, the chosen one
    * marked. The other switches sides; the chosen one again takes it back.
@@ -233,7 +238,7 @@ export function ChangeCard(props: {
                       onClick={(event: MouseEvent) => {
                         event.stopPropagation();
                         if (outcome() === side) props.onUndo?.();
-                        else props.onDecide(side);
+                        else props.onDecide?.(side);
                       }}
                     />
                   )}
@@ -334,6 +339,9 @@ function OpenCard(props: CardProps & { readonly ids: CardIds }) {
           </Button>
         </div>
       </Show>
+      <Show when={props.active ? props.actions : undefined}>
+        {(actions) => <div class="relative flex flex-wrap gap-2">{actions()}</div>}
+      </Show>
       <Show when={props.custom !== true && props.active && props.editable}>
         <div class="grid grid-cols-2 gap-2">
           <For each={["accepted", "rejected"] as const}>
@@ -354,7 +362,7 @@ function OpenCard(props: CardProps & { readonly ids: CardIds }) {
                 onClick={(event: MouseEvent) => {
                   event.stopPropagation();
                   if (props.outcome === side) props.onUndo?.();
-                  else props.onDecide(side);
+                  else props.onDecide?.(side);
                 }}
               >
                 {side === "accepted" ? m.review_accept() : m.review_reject()}

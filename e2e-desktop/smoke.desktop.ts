@@ -143,9 +143,11 @@ describe("the desktop app", () => {
 
   it("imports a folder onto the native disk and opens it", async () => {
     cpSync(path.join(root, "fixtures", "small-nt"), picked, { recursive: true });
-    await answerDialogs({ open: picked });
     // Import lives on the projects page only; a fresh launch lands on the empty workspace.
     await browser.execute(() => location.assign("/projects"));
+    // After the navigation, which reloads the page and would drop the stub.
+    await $("[data-testid='import-folder']").waitForExist({ timeout: 60_000 });
+    await answerDialogs({ open: picked });
     await $("[data-testid='import-folder']").click();
     await waitForText("books imported");
     await $("button=Close").click();
@@ -154,7 +156,15 @@ describe("the desktop app", () => {
     expect(existsSync(path.join(projects, "small-nt", "19-PSA.usfm"))).toBe(true);
     expect(existsSync(path.join(projects, "small-nt", ".git"))).toBe(true);
 
-    await $("button=Open Project").click();
+    // The label is "Open project", title-cased by CSS; the driver matches the text as written.
+    const opened = await browser.execute(() => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+        (candidate) => candidate.textContent?.trim().toLowerCase() === "open project",
+      );
+      button?.click();
+      return button !== undefined;
+    });
+    expect(opened).toBe(true);
     await $(editor).waitForDisplayed({ timeout: 90_000 });
   });
 
@@ -193,8 +203,25 @@ describe("the desktop app", () => {
     });
     expect(gitStatusOf(book)).toMatch(/^M/);
 
-    // In-app, not a reload: a reload would drop the unsaved edit.
-    await browser.keys([mod, "s"]);
+    // Review, in-app (a reload would drop the unsaved edit). The app bar's Save
+    // now only writes, so go to the review route the way History is reached.
+    await browser.execute(() => {
+      history.pushState(null, "", "/project/small-nt/review");
+      dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await $("[data-review-record]").waitForExist({ timeout: 60_000 });
+    // Save waits until every change is decided: accept the one edit.
+    await browser.execute(() =>
+      document.querySelector<HTMLButtonElement>("[data-inline-choice='accepted']")?.click(),
+    );
+    await browser.waitUntil(
+      () =>
+        browser.execute(
+          () =>
+            document.querySelector<HTMLButtonElement>("[data-review-record]")?.disabled === false,
+        ),
+      { timeout: 10_000, timeoutMsg: "Save never became available" },
+    );
     await $("[data-review-record]").click();
     await $("#commit-message").waitForDisplayed({ timeout: 30_000 });
     const name = await $("[role=dialog] input:not(#commit-message)");

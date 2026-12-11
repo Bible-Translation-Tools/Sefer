@@ -5,17 +5,14 @@ import {
   versesAddress,
   type Address,
 } from "@wycliffeassociates/sefer-text/location/address";
-import { createEffect, createMemo, createSignal, untrack, type Accessor } from "solid-js";
+import { createMemo, untrack } from "solid-js";
 
-import { designStandIn } from "#app/designStandIn";
-import { m } from "#app/paraglide/messages";
-import { suggestionDetails } from "#app/suggestions";
 import type { DecisionUnit, MergeSide } from "#core/galley";
 
 import { changed, type Replaced } from "../../diff";
-import type { PanelModel } from "../panelModel";
 import type { ReviewBook } from "../reader/types";
 import { editorWhat, type What } from "./describeChange";
+import type { InlineSource } from "./source";
 
 export interface Item {
   /** One per card: a verse both sides changed is two cards, one per side. */
@@ -59,60 +56,32 @@ const addressOf = (bookId: BookId, unit: DecisionUnit): Address => {
 };
 
 /**
- * Who made the other side's changes, for the cards: a suggestion's author
- * when this is a suggestion, else the other side's short name. Real commit
- * authors for the shared project are a later step.
- */
-function createTheirName(panel: PanelModel): Accessor<string> {
-  const [author, setAuthor] = createSignal<string | undefined>(undefined, {
-    name: "inlineSuggestionAuthor",
-  });
-  createEffect(
-    () => ({ project: panel.shell.project(), number: panel.route.search().pull }),
-    ({ project, number }) => {
-      if (project === undefined || number === undefined) return;
-      void suggestionDetails(panel.shell.services, project, number).then((held) =>
-        setAuthor(held?.suggestion.author),
-      );
-    },
-  );
-  // A design build's suggestion stands in after the screen opens, so it is read here, not fetched.
-  const standIn = (): string | undefined =>
-    __SEFER_DESIGN__
-      ? (designStandIn().author ?? designStandIn().suggestion?.suggestion.author)
-      : undefined;
-  return () => standIn() ?? author() ?? panel.sides.rightShort();
-}
-
-/** Who is editing on this device: "You", or the design build's stand-in. */
-const myName = (): string =>
-  (__SEFER_DESIGN__ ? designStandIn().editor : undefined) ?? m.review_you();
-
-/**
  * One card per changed verse, and per decided one. A decided card says what
  * was decided: its description is read from the verse as it stood before the
  * decision (`before`), so a take that made both sides read the same, or hand
  * edits after, do not change it.
  */
 export function createInlineItems(
-  panel: PanelModel,
+  source: InlineSource,
   before: (bookId: BookId, unitId: string) => Replaced | undefined,
 ) {
-  const theirName = createTheirName(panel);
   const items = createMemo(
     (): readonly Item[] => {
       const out: Item[] = [];
-      const theirs = theirName();
-      const mine = myName();
-      for (const book of panel.units.readerBooks()) {
+      const { mine, theirs } = source.names();
+      for (const book of source.books()) {
         for (const unit of book.skeleton.units) {
           // Published after the suggestion was made: quiet in the text, not a card.
           if (book.quiet?.has(unit.id) === true) continue;
-          const decided = panel.decisions.decisionFor(book.bookId, unit.id);
+          // Hidden by the person (`review.hideSpacing`): neither marked nor a card.
+          if (book.hidden?.has(unit.id) === true) continue;
+          const decided = source.decisionFor(book.bookId, unit.id);
           if (!changed(unit) && decided === undefined) continue;
           const key = itemKey(book.bookId, unit.id);
-          const reference = untrack(() => panel.shell.location.label(addressOf(book.bookId, unit)));
-          const origin = panel.units.originOf(book.bookId, [unit]);
+          const reference = untrack(() =>
+            source.shell.location.label(addressOf(book.bookId, unit)),
+          );
+          const origin = source.originOf(book.bookId, [unit]);
           const was = before(book.bookId, unit.id);
           // A markup-only change is described by its markers ("Removed a poetry line (\\q2)"), not as USFM text.
           const editor =
@@ -158,7 +127,7 @@ export function createInlineItems(
 
   const outcomeOf = (item: Item): Outcome => {
     // Only an explicit choice counts: the engine's presets still wait for one here.
-    const decided = panel.decisions.decisionFor(item.book.bookId, item.unit.id);
+    const decided = source.decisionFor(item.book.bookId, item.unit.id);
     if (decided === undefined) return undefined;
     return decided === item.accept ? "accepted" : "rejected";
   };
