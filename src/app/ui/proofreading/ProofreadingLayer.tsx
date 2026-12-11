@@ -26,6 +26,8 @@ interface Opened {
   readonly check: ProofCheck;
   readonly finding: Finding | undefined;
   readonly anchor: PopoverAnchor;
+  /** Below the words, or above them when there is more room there. */
+  readonly side: "top" | "bottom";
 }
 
 /**
@@ -80,13 +82,20 @@ export function ProofreadingLayer(props: {
     if (mark === undefined) return;
     const check = checkOfMark(mark, props.findingOf);
     if (check === undefined) return;
-    const x = event.clientX;
-    const y = event.clientY;
+    // The card sits against the squiggled words, not the click (paisano, 2026-12-11):
+    // the box around the clicked mark's drawing, which a wrapped verse spans whole.
+    const drawn = event.target instanceof Element ? event.target.closest(".proof-mark") : null;
+    const at0 = drawn?.getBoundingClientRect() ?? new DOMRect(event.clientX, event.clientY, 0, 0);
+    const box = (): DOMRect => (drawn?.isConnected === true ? drawn.getBoundingClientRect() : at0);
+    const view = props.host.getBoundingClientRect();
+    const above = at0.top - Math.max(view.top, 0);
+    const below = Math.min(view.bottom, globalThis.innerHeight) - at0.bottom;
     setOpened({
       mark,
       check,
       finding: mark.id === undefined ? undefined : props.findingOf(mark.id),
-      anchor: { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) },
+      anchor: { getBoundingClientRect: box },
+      side: above > below ? "top" : "bottom",
     });
   };
   createEffect(
@@ -120,6 +129,7 @@ export function ProofreadingLayer(props: {
           check={at.check}
           finding={at.finding}
           anchor={at.anchor}
+          side={at.side}
           place={placeOf(at.mark.from)}
           onClose={() => setOpened(undefined)}
           onIgnore={() => {

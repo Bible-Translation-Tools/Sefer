@@ -16,6 +16,7 @@ export interface ProofPopupProps {
   /** The host finding behind the mark; absent for the engine's own (verse numbers, markup). */
   readonly finding: Finding | undefined;
   readonly anchor: PopoverAnchor;
+  readonly side: "top" | "bottom";
   /** The verse the mark is in, labelled in the project's book names; the group's name when unknown. */
   readonly place: string | undefined;
   readonly onClose: () => void;
@@ -33,6 +34,30 @@ export interface ProofPopupProps {
  */
 export function ProofPopup(props: ProofPopupProps) {
   const [more, setMore] = createSignal(false, { name: "proofMore" });
+  // Draggable by its header, in case it still covers something (Thomas, 2026-12-11):
+  // the CSS `translate` moves it on top of where the popover placed it.
+  let card: HTMLElement | undefined;
+  const drag = (start: PointerEvent): void => {
+    if (card === undefined || start.button !== 0) return;
+    if (start.target instanceof Element && start.target.closest("button") !== null) return;
+    const panel = card;
+    const [x0, y0] = (panel.style.translate || "0px 0px").split(" ").map((v) => parseFloat(v) || 0);
+    const handle = start.currentTarget;
+    if (!(handle instanceof HTMLElement)) return;
+    handle.setPointerCapture(start.pointerId);
+    start.preventDefault();
+    const move = (event: PointerEvent): void => {
+      panel.style.translate = `${x0 + event.clientX - start.clientX}px ${y0 + event.clientY - start.clientY}px`;
+    };
+    const end = (): void => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  };
   const close = (then: () => void) => () => {
     props.onClose();
     then();
@@ -45,13 +70,18 @@ export function ProofPopup(props: ProofPopupProps) {
       onOpenChange={(open) => {
         if (!open) props.onClose();
       }}
-      side="bottom"
+      side={props.side}
       align="start"
+      contentRef={(panel) => (card = panel)}
       sideOffset={6}
       class="proof-card w-max max-w-[34rem] rounded-2xl border border-surface-border bg-surface-primary p-3! shadow-(--shadow-large)"
     >
       <div data-testid="proof-popup" class="flex flex-col gap-3">
-        <div class="flex items-center gap-2">
+        <div
+          class="-m-3 mb-0 flex cursor-grab touch-none items-center gap-2 p-3 pb-0 select-none active:cursor-grabbing"
+          data-testid="proof-drag"
+          onPointerDown={drag}
+        >
           <h2 class="min-w-0 flex-1 truncate font-semibold text-on-surface-primary">
             {props.place ?? groupName(props.check.group)}
           </h2>
