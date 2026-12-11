@@ -21,23 +21,20 @@ import {
   type ProofMark,
 } from "./proofreading";
 
-type ProofSide = "bottom" | "left" | "right" | "top";
-
-/** About how big the card draws, to tell whether a side has room for it. */
-const CARD = { width: 420, height: 220 };
+/** About how wide the card draws, and its gap from the words. */
+const CARD_WIDTH = 420;
+const GAP = 8;
 
 /**
- * Where the card goes against the squiggled words (paisano, 2026-12-11): its top
- * against their bottom while that leaves it inside the view; else beside them,
- * on whichever side has more room; above only when neither side can hold it.
+ * How far to slide the editor left so the card fits to the right of the words:
+ * no further than the page's spare room on the editor's left. Zero when it fits.
  */
-const sideFor = (words: DOMRect, editor: DOMRect): ProofSide => {
-  const bottom = Math.min(editor.bottom, globalThis.innerHeight);
-  if (bottom - words.bottom >= CARD.height) return "bottom";
-  const left = words.left - Math.max(editor.left, 0);
-  const right = Math.min(editor.right, globalThis.innerWidth) - words.right;
-  if (Math.max(left, right) >= CARD.width) return right >= left ? "right" : "left";
-  return "top";
+const slideFor = (words: DOMRect, panel: HTMLElement): number => {
+  const short = words.right + GAP + CARD_WIDTH + GAP - globalThis.innerWidth;
+  if (short <= 0) return 0;
+  const room =
+    panel.getBoundingClientRect().left - (panel.parentElement?.getBoundingClientRect().left ?? 0);
+  return Math.max(0, Math.min(short, room - GAP));
 };
 
 interface Opened {
@@ -45,7 +42,6 @@ interface Opened {
   readonly check: ProofCheck;
   readonly finding: Finding | undefined;
   readonly anchor: PopoverAnchor;
-  readonly side: ProofSide;
 }
 
 /**
@@ -100,20 +96,51 @@ export function ProofreadingLayer(props: {
     if (mark === undefined) return;
     const check = checkOfMark(mark, props.findingOf);
     if (check === undefined) return;
-    // The card sits against the squiggled words, not the click (paisano, 2026-12-11):
-    // the box around the clicked mark's drawing, which a wrapped verse spans whole.
+    // The card sits to the right of the squiggled words (Thomas, 2026-12-11), on
+    // the line that was clicked: a verse that wraps has one box per line.
     const drawn = event.target instanceof Element ? event.target.closest(".proof-mark") : null;
-    const at0 = drawn?.getBoundingClientRect() ?? new DOMRect(event.clientX, event.clientY, 0, 0);
-    const box = (): DOMRect => (drawn?.isConnected === true ? drawn.getBoundingClientRect() : at0);
-    const side = sideFor(at0, props.host.getBoundingClientRect());
-    setOpened({
-      mark,
-      check,
-      finding: mark.id === undefined ? undefined : props.findingOf(mark.id),
-      anchor: { getBoundingClientRect: box },
-      side,
-    });
+    const line = (): DOMRect | undefined =>
+      drawn?.isConnected === true
+        ? ([...drawn.getClientRects()].find((rect) => rect.top <= y && rect.bottom >= y) ??
+          drawn.getBoundingClientRect())
+        : undefined;
+    const y = event.clientY;
+    const at0 = line() ?? new DOMRect(event.clientX, event.clientY, 0, 0);
+    let last = at0;
+    const box = (): DOMRect => {
+      // Follows the words while the editor slides; the click's line moves with it.
+      const now = line();
+      if (now !== undefined) last = now;
+      return last;
+    };
+    // Short of room on the right: slide the editor left into the page's spare
+    // room first, then open the card once it has moved.
+    const panel = props.host.closest<HTMLElement>("[data-testid=refine-editor]");
+    const shift = panel === null ? 0 : slideFor(at0, panel);
+    const show = (): void => {
+      setOpened({
+        mark,
+        check,
+        finding: mark.id === undefined ? undefined : props.findingOf(mark.id),
+        anchor: { getBoundingClientRect: box },
+      });
+    };
+    if (panel === null || shift === 0) {
+      show();
+      return;
+    }
+    panel.style.transition = "translate 150ms ease-out";
+    panel.style.translate = `${-shift}px 0`;
+    slid = panel;
+    setTimeout(show, 160);
   };
+  // The editor slid for the card goes back when the card closes.
+  let slid: HTMLElement | undefined;
+  const slideBack = (): void => {
+    if (slid !== undefined) slid.style.translate = "";
+    slid = undefined;
+  };
+  onCleanup(slideBack);
   createEffect(
     () => props.host,
     (host) => {
@@ -145,9 +172,11 @@ export function ProofreadingLayer(props: {
           check={at.check}
           finding={at.finding}
           anchor={at.anchor}
-          side={at.side}
           place={placeOf(at.mark.from)}
-          onClose={() => setOpened(undefined)}
+          onClose={() => {
+            setOpened(undefined);
+            slideBack();
+          }}
           onIgnore={() => {
             if (at.finding?.suppression?.here !== undefined) fineHere(shell, at.finding);
             else setIgnored([...untrack(ignored), at.mark]);
