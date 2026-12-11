@@ -21,13 +21,31 @@ import {
   type ProofMark,
 } from "./proofreading";
 
+type ProofSide = "bottom" | "left" | "right" | "top";
+
+/** About how big the card draws, to tell whether a side has room for it. */
+const CARD = { width: 420, height: 220 };
+
+/**
+ * Where the card goes against the squiggled words (paisano, 2026-12-11): its top
+ * against their bottom while that leaves it inside the view; else beside them,
+ * on whichever side has more room; above only when neither side can hold it.
+ */
+const sideFor = (words: DOMRect, editor: DOMRect): ProofSide => {
+  const bottom = Math.min(editor.bottom, globalThis.innerHeight);
+  if (bottom - words.bottom >= CARD.height) return "bottom";
+  const left = words.left - Math.max(editor.left, 0);
+  const right = Math.min(editor.right, globalThis.innerWidth) - words.right;
+  if (Math.max(left, right) >= CARD.width) return right >= left ? "right" : "left";
+  return "top";
+};
+
 interface Opened {
   readonly mark: ProofMark;
   readonly check: ProofCheck;
   readonly finding: Finding | undefined;
   readonly anchor: PopoverAnchor;
-  /** Below the words, or above them when there is more room there. */
-  readonly side: "top" | "bottom";
+  readonly side: ProofSide;
 }
 
 /**
@@ -87,15 +105,13 @@ export function ProofreadingLayer(props: {
     const drawn = event.target instanceof Element ? event.target.closest(".proof-mark") : null;
     const at0 = drawn?.getBoundingClientRect() ?? new DOMRect(event.clientX, event.clientY, 0, 0);
     const box = (): DOMRect => (drawn?.isConnected === true ? drawn.getBoundingClientRect() : at0);
-    const view = props.host.getBoundingClientRect();
-    const above = at0.top - Math.max(view.top, 0);
-    const below = Math.min(view.bottom, globalThis.innerHeight) - at0.bottom;
+    const side = sideFor(at0, props.host.getBoundingClientRect());
     setOpened({
       mark,
       check,
       finding: mark.id === undefined ? undefined : props.findingOf(mark.id),
       anchor: { getBoundingClientRect: box },
-      side: above > below ? "top" : "bottom",
+      side,
     });
   };
   createEffect(
