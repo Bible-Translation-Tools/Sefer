@@ -183,6 +183,16 @@
   --proof-color: var(--proof-titles);
 }
 
+/* A proofreading card short of room on the right puts the books column away
+   while it is open (ProofreadingLayer's `proof-books-away`, on <html>); the
+   person's own Show/Hide books is untouched and comes back with the close. */
+.proof-books-away .project-panel {
+  display: none !important;
+}
+.proof-books-away .workspace-panel {
+  flex-basis: 100% !important;
+}
+
 /* While a proofreading card is open, the text greys and its squiggle stays bright
    (ProofreadingLayer's `proof-focus` and `proof-active`). */
 .cm-host.proof-focus .cm-content,

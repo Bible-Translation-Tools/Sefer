@@ -82,7 +82,11 @@ function Workspace() {
           title: m.shell_keep_dragging_to_close_the(),
           detail: m.shell_release_to_keep_it_open(),
         }}
-        class={showing() ? undefined : rail() ? "shrink-0! [flex-basis:auto]!" : "hidden"}
+        // `project-panel`: put away while a proofreading card needs the room (`app.css`).
+        class={cx(
+          "project-panel",
+          showing() ? undefined : rail() ? "shrink-0! [flex-basis:auto]!" : "hidden",
+        )}
       >
         <div class={cx("flex h-full flex-col", !showing() && "bg-surface-canvas")}>
           <Show when={rail()}>
@@ -107,10 +111,13 @@ function Workspace() {
       <Resizable.Handle
         edge
         label={m.shell_resize_the_project_panel()}
-        class={showing() ? undefined : "hidden"}
+        class={cx("project-panel", showing() ? undefined : "hidden")}
       />
       <Resizable.Panel
-        class={showing() ? "relative min-w-0" : "relative min-w-0 [flex-basis:100%]!"}
+        class={cx(
+          "workspace-panel",
+          showing() ? "relative min-w-0" : "relative min-w-0 [flex-basis:100%]!",
+        )}
       >
         <WorkspacePage tabs={pageTabs()} />
       </Resizable.Panel>

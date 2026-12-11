@@ -27,6 +27,12 @@ import {
  */
 const CARD_WIDTH = 420;
 const GAP = 8;
+/** The books column, put away while a card needs its room (`app.css`, `proof-books-away`). */
+const booksAway = (): boolean => document.documentElement.classList.contains("proof-books-away");
+const putBooksAway = (away: boolean): void => {
+  document.documentElement.classList.toggle("proof-books-away", away);
+};
+
 /** The app bar's own side padding (`px-4`): the card keeps the same distance from the window's edge. */
 const EDGE = 16;
 
@@ -144,12 +150,16 @@ export function ProofreadingLayer(props: {
     const was = panel === null ? 0 : parseFloat(panel.style.translate) || 0;
     const unslid = (rect: DOMRect): DOMRect =>
       new DOMRect(rect.x - was, rect.y, rect.width, rect.height);
-    const placement = placementFor(
-      unslid(at0),
-      panel,
-      unslid(props.host.getBoundingClientRect()),
-      -was,
-    );
+    const place = (): Placement =>
+      placementFor(unslid(at0), panel, unslid(props.host.getBoundingClientRect()), -was);
+    let placement = place();
+    // Still short of room: try with the books column put away (Thomas, 2026-12-11,
+    // for a 1280px window). Kept away only if that lets the card float right.
+    if (placement.kind !== "right" && !booksAway()) {
+      putBooksAway(true);
+      placement = place();
+      if (placement.kind !== "right") putBooksAway(false);
+    }
     const show = (): void => {
       setOpened({
         mark,
@@ -209,11 +219,13 @@ export function ProofreadingLayer(props: {
       host.classList.remove("proof-focus");
     };
   });
-  // The editor slid for the card goes back when the card closes.
+  // The editor slid for the card goes back when the card closes, and the books
+  // column put away for it comes back.
   let slid: HTMLElement | undefined;
   const slideBack = (): void => {
     if (slid !== undefined) slid.style.translate = "";
     slid = undefined;
+    putBooksAway(false);
   };
   onCleanup(slideBack);
   createEffect(

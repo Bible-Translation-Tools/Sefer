@@ -46,6 +46,10 @@ It mostly worked, but some cards still covered text. Our guesses at why:
 - If floating right would cover the editor, the editor panel slides left into the page's spare room
   (a CSS `translate`). The card opens once the slide lands, and the editor slides back when the card
   closes. Placement is worked out from the editor's unslid position, so a leftover slide cannot count twice.
+- Still short of room (a 1280px window), the books column is put away while the card is open:
+  `proof-books-away` on `<html>` hides `.project-panel` (`_app.tsx`, `app.css`), and the
+  saved Show/Hide books setting is left alone. It stays away only if that lets the card float
+  right, and comes back when the card closes.
 - When other panels (resources) leave no such room, the card is centred across the editor, just
   above or below the squiggle, on whichever side has more space. Only that side ever changes.
 - While a card is open, the editor's text greys and the squiggle it is about stays bright. The
