@@ -232,17 +232,23 @@ export function ProofreadingLayer(props: {
 
   // The verse the mark is in, in the project's own book names ("Mateo 2:1"),
   // read from the analysis only while it still measures this revision.
-  const placeOf = (offset: number): string | undefined => {
+  const placeOf = (mark: { readonly from: number; readonly to: number }): string | undefined => {
     const held = Option.getOrUndefined(services.projectAnalysis.analysis(props.bookId));
     if (held === undefined) return undefined;
-    try {
-      const address = held.analysis.addressAt(props.bookId, offset);
-      return address === undefined ? undefined : shell.location.label(address);
-    } catch {
-      // An analysis the engine has already freed (a book re-measured, a hot reload)
-      // throws instead of answering; the card then names the group, not the verse.
-      return undefined;
+    // A mark on a verse number starts on its marker, which belongs to no verse
+    // yet: ask a little way in, then at its end, so the card names the verse.
+    const points = [mark.from, mark.from + 1, Math.max(mark.from, mark.to - 1), mark.to];
+    for (const offset of points) {
+      try {
+        const address = held.analysis.addressAt(props.bookId, offset);
+        if (address !== undefined) return shell.location.label(address);
+      } catch {
+        // An analysis the engine has already freed (a book re-measured, a hot reload)
+        // throws instead of answering; the card then names the group, not the verse.
+        return undefined;
+      }
     }
+    return undefined;
   };
 
   return (
@@ -254,7 +260,7 @@ export function ProofreadingLayer(props: {
           finding={at.finding}
           anchor={at.anchor}
           side={at.side}
-          place={placeOf(at.mark.from)}
+          place={placeOf(at.mark)}
           onClose={() => {
             setOpened(undefined);
             slideBack();

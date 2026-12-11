@@ -24,6 +24,9 @@ export interface ProofPopupProps {
   readonly allow: { readonly label: string; readonly run: () => void } | undefined;
 }
 
+/** Half the answer row less half its gap, never narrower than the label. */
+const HALF = "min-w-fit flex-[1_1_calc(50%-4px)]";
+
 /**
  * A proofreading mark's popup, opened by a click on it: the verse it is in,
  * the engine's sentence, then the lint card's answers — a quick fix when there
@@ -106,22 +109,36 @@ export function ProofPopup(props: ProofPopupProps) {
           </p>
         </Show>
 
-        {/* Paisano's lint card: OK here and Always allow along the bottom, Turn off in the kebab, all md secondary (Thomas, 2026-12-10). */}
+        {/* Paisano's lint card: OK here and Always allow along the bottom (Thomas, 2026-12-10).
+            Equal halves when both fit on one line, else each the full width (2026-12-11):
+            each grows from half the row but never below its own label, so a long label
+            pushes it onto its own line, where it grows to the whole row. */}
         <div class="flex flex-wrap items-center gap-2">
           <Show when={props.mark.actions[0]}>
             {(fix) => (
-              <Button variant="accent" data-testid="proof-fix" onClick={close(fix().run)}>
+              <Button
+                variant="accent"
+                class={HALF}
+                data-testid="proof-fix"
+                onClick={close(fix().run)}
+              >
                 {fix().name}
               </Button>
             )}
           </Show>
-          <Button variant="accent" data-testid="proof-ignore" onClick={close(props.onIgnore)}>
+          <Button
+            variant="accent"
+            class={HALF}
+            data-testid="proof-ignore"
+            onClick={close(props.onIgnore)}
+          >
             {m.common_fine_here()}
           </Button>
           <Show when={props.allow}>
             {(answer) => (
               <Button
                 variant="accent"
+                class={HALF}
                 data-keep-case
                 data-testid="proof-allow"
                 onClick={close(answer().run)}
