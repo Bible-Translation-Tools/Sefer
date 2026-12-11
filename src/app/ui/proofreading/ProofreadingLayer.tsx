@@ -27,16 +27,36 @@ const GAP = 8;
 /** The app bar's own side padding (`px-4`): the card keeps the same distance from the window's edge. */
 const EDGE = 16;
 
+type Placement =
+  | { readonly kind: "right"; readonly slide: number }
+  | { readonly kind: "top" | "bottom" };
+
 /**
- * How far to slide the editor left so the card fits to the right of the words:
- * no further than the page's spare room on the editor's left. Zero when it fits.
+ * Where the card goes (Thomas, 2026-12-11). Floated to the window's right edge
+ * when that leaves the words clear, the editor sliding left into the page's spare
+ * room if that is what it takes. When other panels leave no such room, above or
+ * below the clicked line, whichever side has more space: never over the text.
  */
-const slideFor = (words: DOMRect, panel: HTMLElement): number => {
+const placementFor = (
+  words: DOMRect,
+  panel: HTMLElement | null,
+  editor: DOMRect,
+  /** How far the editor is slid left right now, so its spare room is measured unslid. */
+  slid: number,
+): Placement => {
   const short = words.right + GAP + CARD_WIDTH + EDGE - globalThis.innerWidth;
-  if (short <= 0) return 0;
+  if (short <= 0) return { kind: "right", slide: 0 };
   const room =
-    panel.getBoundingClientRect().left - (panel.parentElement?.getBoundingClientRect().left ?? 0);
-  return Math.max(0, Math.min(short, room - GAP));
+    panel === null
+      ? 0
+      : panel.getBoundingClientRect().left +
+        slid -
+        (panel.parentElement?.getBoundingClientRect().left ?? 0) -
+        GAP;
+  if (room >= short) return { kind: "right", slide: short };
+  const above = words.top - Math.max(editor.top, 0);
+  const below = Math.min(editor.bottom, globalThis.innerHeight) - words.bottom;
+  return { kind: above > below ? "top" : "bottom" };
 };
 
 interface Opened {
@@ -44,6 +64,7 @@ interface Opened {
   readonly check: ProofCheck;
   readonly finding: Finding | undefined;
   readonly anchor: PopoverAnchor;
+  readonly side: "left" | "top" | "bottom";
 }
 
 /**
@@ -98,8 +119,8 @@ export function ProofreadingLayer(props: {
     if (mark === undefined) return;
     const check = checkOfMark(mark, props.findingOf);
     if (check === undefined) return;
-    // The card sits to the right of the squiggled words (Thomas, 2026-12-11), on
-    // the line that was clicked: a verse that wraps has one box per line.
+    // The card is placed against the line that was clicked: a verse that wraps
+    // has one box per line.
     const drawn = event.target instanceof Element ? event.target.closest(".proof-mark") : null;
     const line = (): DOMRect | undefined =>
       drawn?.isConnected === true
@@ -115,31 +136,55 @@ export function ProofreadingLayer(props: {
       if (now !== undefined) last = now;
       return last;
     };
-    // Short of room on the right: slide the editor left into the page's spare
-    // room first, then open the card once it has moved.
     const panel = props.host.closest<HTMLElement>("[data-testid=refine-editor]");
-    const shift = panel === null ? 0 : slideFor(at0, panel);
+    // Placed from where things sit with the editor unslid: a slide left over from
+    // the last card would otherwise count twice (2026-12-11).
+    const was = panel === null ? 0 : parseFloat(panel.style.translate) || 0;
+    const unslid = (rect: DOMRect): DOMRect =>
+      new DOMRect(rect.x - was, rect.y, rect.width, rect.height);
+    const placement = placementFor(
+      unslid(at0),
+      panel,
+      unslid(props.host.getBoundingClientRect()),
+      -was,
+    );
     const show = (): void => {
       setOpened({
         mark,
         check,
         finding: mark.id === undefined ? undefined : props.findingOf(mark.id),
-        // Pushed as far right as it goes, level with the clicked line (Thomas,
-        // 2026-12-11): a point at the window's right edge, less the app bar's
-        // padding, at the line's top. The card opens to its left.
-        anchor: {
-          getBoundingClientRect: () => new DOMRect(globalThis.innerWidth - EDGE, box().top, 0, 0),
-        },
+        ...(placement.kind === "right"
+          ? {
+              // A point at the window's right edge, less the app bar's padding,
+              // level with the line's top; the card opens to its left.
+              anchor: {
+                getBoundingClientRect: () =>
+                  new DOMRect(globalThis.innerWidth - EDGE, box().top, 0, 0),
+              },
+              side: "left" as const,
+            }
+          : // The clicked line itself: the card opens off its top or bottom edge.
+            { anchor: { getBoundingClientRect: box }, side: placement.kind }),
       });
     };
-    if (panel === null || shift === 0) {
+    const slide = placement.kind === "right" ? placement.slide : 0;
+    if (panel === null || -slide === was) {
       show();
       return;
     }
     panel.style.transition = "translate 150ms ease-out";
-    panel.style.translate = `${-shift}px 0`;
+    panel.style.translate = slide === 0 ? "" : `${-slide}px 0`;
     slid = panel;
-    setTimeout(show, 160);
+    // Opened once the slide has landed, so the card is placed against where the
+    // words end up; a busy or background tab can stretch 150ms a long way.
+    let shown = false;
+    const once = (): void => {
+      if (shown) return;
+      shown = true;
+      show();
+    };
+    panel.addEventListener("transitionend", once, { once: true });
+    setTimeout(once, 600);
   };
   // The editor slid for the card goes back when the card closes.
   let slid: HTMLElement | undefined;
@@ -179,6 +224,7 @@ export function ProofreadingLayer(props: {
           check={at.check}
           finding={at.finding}
           anchor={at.anchor}
+          side={at.side}
           place={placeOf(at.mark.from)}
           onClose={() => {
             setOpened(undefined);

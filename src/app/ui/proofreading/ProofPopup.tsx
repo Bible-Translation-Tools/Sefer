@@ -16,6 +16,8 @@ export interface ProofPopupProps {
   /** The host finding behind the mark; absent for the engine's own (verse numbers, markup). */
   readonly finding: Finding | undefined;
   readonly anchor: PopoverAnchor;
+  /** Left of a point at the window's right edge, or off the clicked line's top or bottom. */
+  readonly side: "left" | "top" | "bottom";
   /** The verse the mark is in, labelled in the project's book names; the group's name when unknown. */
   readonly place: string | undefined;
   readonly onClose: () => void;
@@ -69,10 +71,10 @@ export function ProofPopup(props: ProofPopupProps) {
       onOpenChange={(open) => {
         if (!open) props.onClose();
       }}
-      side="left"
+      side={props.side}
       align="start"
       contentRef={(panel) => (card = panel)}
-      sideOffset={0}
+      sideOffset={props.side === "left" ? 0 : 6}
       class="proof-card w-max max-w-[34rem] rounded-2xl border border-surface-border bg-surface-primary p-3! shadow-(--shadow-large)"
     >
       <div data-testid="proof-popup" class="flex flex-col gap-3">
