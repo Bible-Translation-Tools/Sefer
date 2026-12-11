@@ -83,6 +83,8 @@ export interface ProofView {
   readonly ignored: readonly IgnoredMark[];
   /** Engine checks turned off this session, by the mark's source. */
   readonly off: ReadonlySet<string>;
+  /** The mark whose card is open, drawn bright while the rest of the text greys. */
+  readonly active: IgnoredMark | undefined;
 }
 
 /** An engine mark's place, as its popup saw it, for an Ignore that lasts the session. */
@@ -126,7 +128,11 @@ export const proofreadingFor = (
       group: check.group,
       breadth: check.breadth,
       rank: PROOF_GROUPS.indexOf(check.group),
-      markClass: `proof-${check.group}`,
+      // Drawn by the editor itself, so the brightness outlives a redraw of the line.
+      markClass:
+        view.active !== undefined && isIgnored([view.active], mark)
+          ? `proof-${check.group} proof-active`
+          : `proof-${check.group}`,
       ...(check.widen === undefined ? {} : { widen: check.widen }),
     };
   },

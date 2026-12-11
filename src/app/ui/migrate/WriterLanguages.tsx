@@ -144,7 +144,7 @@ function LanguageRow(props: {
 }
 
 /** The table alone, searching whatever `query` says: the Migrate screen's, or the WACS panel's. */
-export function WriterTable(props: {
+function WriterTable(props: {
   readonly query: string;
   readonly onPick: (code: string) => void;
   readonly class?: string;

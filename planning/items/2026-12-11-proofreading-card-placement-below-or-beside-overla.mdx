@@ -1,0 +1,69 @@
+---
+id: 2c9b6551-98cf-452a-a1ab-a4cab1ce3d23
+title: "Proofreading card placement: below-or-beside overlapped text; parked at always-right"
+kind: followup
+status: discussing
+created: 2026-12-11
+updated: 2026-12-11
+sha: ec03f05a
+tags: [proofreading]
+---
+
+
+For paisano, from Thomas (2026-12-11). The product owner found the proofreading card covering the
+squiggle, or the text that needs editing.
+
+## What was tried
+
+Your placement, in `ec03f05a` on `design/v1-misc-changes`: the card anchored through our `Popover`
+(ui-sdk's floating placement) to the box around the clicked `.proof-mark`. The card's top went
+against the words' bottom when it fit in the view; otherwise it went left or right, whichever had
+more room, and above as a last resort.
+
+It mostly worked, but some cards still covered text. Our guesses at why:
+
+- The choice of side used a guessed card size (420×220). A card with More… open, or a long
+  "Always allow" label, is bigger than that, and ui-sdk's collision handling then shifted it back
+  over the words.
+- A verse-wide mark (a verse gap) wraps over several lines, so its bounding box is the whole
+  paragraph. Placing against that box is right, but "below" can then be far from the line that
+  was clicked.
+- Moving it is not the same as covering nothing: below the words still covers the lines under
+  them, which may be the text being edited.
+
+## Where it is parked
+
+`ProofreadingLayer.tsx` (`placementFor`, the click handler) and `ProofPopup.tsx` on
+`design/v1-misc-changes`:
+
+- Everything is placed against the whole squiggle's box, not the click, so a card lands in the same
+  place wherever on its squiggle it is clicked.
+- When there is room, the card floats at the window's right edge, 16px in (the app bar's `px-4`),
+  level with the squiggle's top. Its anchor is a point at `innerWidth - 16`, and it opens to that point's left.
+- Floating right is the default whenever the card can sit clear of the editor itself (not only the
+  squiggle). The card is capped at 280px (`max-w-[280px]`, Thomas's call, matching `CARD_WIDTH`): with its old 34rem
+  cap, a long message made the card wider than the guess, and it spilled back over the text.
+- If floating right would cover the editor, the editor panel slides left into the page's spare room
+  (a CSS `translate`). The card opens once the slide lands, and the editor slides back when the card
+  closes. Placement is worked out from the editor's unslid position, so a leftover slide cannot count twice.
+- Still short of room (a 1280px window), the books column is put away while the card is open:
+  `proof-books-away` on `<html>` folds `.project-panel` to its rail (the Show books button stays) (`_app.tsx`, `app.css`), and the
+  saved Show/Hide books setting is left alone. It stays away only if that lets the card float
+  right, and comes back when the card closes.
+- When other panels (resources) leave no such room, the card is centred across the editor, just
+  above or below the squiggle, on whichever side has more space. Only that side ever changes.
+- While a card is open, the editor's text greys and the squiggle it is about stays bright. The
+  classes are `proof-focus` on `.cm-host` and `proof-active` on the mark, styled in `app.css`.
+  `proof-active` is drawn by the editor through `classify`'s `markClass` (`view.active`), so it
+  survives CodeMirror redrawing the line. It was first added to the DOM by hand, and a redraw a
+  second later wiped it.
+- The card can be dragged by its header.
+
+## Open questions for paisano
+
+- Measure the card before choosing a side, rather than guessing its size? Or hand ui-sdk a list of
+  allowed placements and let it pick, if its floating layer can?
+- Should a verse-wide mark anchor to the clicked line rather than its whole box (the parked version
+  does this)?
+- Sliding the editor is a designer's stand-in. Is it acceptable, or should the reference column or
+  the page make room instead?

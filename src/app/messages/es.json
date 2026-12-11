@@ -41,9 +41,6 @@
   "landing_import_zip_short": "zip",
   "landing_import_folder_short": "carpeta",
   "landing_import_writer_short": "importar proyectos individuales de Writer",
-  "landing_repos_label": "Qué repositorios",
-  "landing_repos_consolidated": "Consolidados",
-  "landing_repos_writer": "Repositorios de Writer",
   "landing_search_or_link": "Busca proyectos disponibles en WACS o pega el enlace de un repositorio",
   "landing_resize_columns": "Cambiar el tamaño de las columnas de proyectos",
   "writer_languages_loading": "Cargando idiomas…",
@@ -749,7 +746,6 @@
   "landing_sort": "Ordenar",
   "landing_on_this_device_as_name": "En este dispositivo, como {name}",
   "landing_open": "Abrir",
-  "landing_gateway_languages": "Idiomas puente",
   "landing_search_english_or_axd": "Busca 'english' o 'axd'…",
   "landing_go_online": "Conectarse",
   "landing_searching_is_off_while_offline": "La búsqueda de proyectos en WACS está desactivada mientras trabajas sin conexión.",
@@ -1752,7 +1748,7 @@
   "line_menu_style_wj": "Palabras de Jesús",
   "line_menu_style_fails": "Seleccione palabras dentro de un versículo para darles estilo",
   "status_save": "Guardar",
-  "status_saving": "Guardando cambios…",
+  "status_saving": "Guardando…",
   "line_menu_content": "Contenido",
   "line_menu_spacing": "Espaciado",
   "line_menu_titles": "Títulos",
@@ -1812,5 +1808,7 @@
   "findings_ignore": "Ignorar",
   "proof_mode": "Elementos para revisar",
   "proof_options": "Más opciones",
-  "proof_always_allow": "Permitir siempre"
+  "proof_always_allow": "Permitir siempre",
+  "settings_search_label": "Buscar en la configuración",
+  "settings_search_empty": "Ninguna configuración coincide con «{query}»."
 }
