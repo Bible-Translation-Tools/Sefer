@@ -65,8 +65,6 @@ interface Opened {
   readonly finding: Finding | undefined;
   readonly anchor: PopoverAnchor;
   readonly side: "left" | "top" | "bottom";
-  /** The squiggle's drawing, kept bright while the rest of the text greys. */
-  readonly drawn: Element | undefined;
 }
 
 /**
@@ -106,6 +104,7 @@ export function ProofreadingLayer(props: {
       hidden: hidden(),
       ignored: ignored(),
       off: off(),
+      active: opened()?.mark,
     }),
     (view) => {
       props.editor.setProofreading(proofreadingFor(view, props.findingOf));
@@ -127,8 +126,11 @@ export function ProofreadingLayer(props: {
     const at0 = drawn?.getBoundingClientRect() ?? new DOMRect(event.clientX, event.clientY, 0, 0);
     let last = at0;
     const box = (): DOMRect => {
-      // Follows the words while the editor slides or scrolls.
-      if (drawn?.isConnected === true) last = drawn.getBoundingClientRect();
+      // Follows the words while the editor slides or scrolls. A redraw (opening the
+      // card is one) replaces the drawing; the editor marks the new one active.
+      const now =
+        drawn?.isConnected === true ? drawn : props.host.querySelector(".proof-mark.proof-active");
+      if (now !== null) last = now.getBoundingClientRect();
       return last;
     };
     const panel = props.host.closest<HTMLElement>("[data-testid=refine-editor]");
@@ -170,7 +172,6 @@ export function ProofreadingLayer(props: {
               },
               side: placement.kind,
             }),
-        drawn: drawn ?? undefined,
       });
     };
     const slide = placement.kind === "right" ? placement.slide : 0;
@@ -193,15 +194,14 @@ export function ProofreadingLayer(props: {
     setTimeout(once, 600);
   };
   // While a card is open the text greys, all but its squiggle (Thomas, 2026-12-11),
-  // so the eye goes straight to it. Classes only: `app.css` draws it.
+  // so the eye goes straight to it: `proof-focus` here, `proof-active` on the mark
+  // through the editor's own markClass (`proofreadingFor`), so a redraw keeps it.
   createEffect(opened, (now) => {
     if (now === undefined) return;
     const { host } = props;
     host.classList.add("proof-focus");
-    now.drawn?.classList.add("proof-active");
     return () => {
       host.classList.remove("proof-focus");
-      now.drawn?.classList.remove("proof-active");
     };
   });
   // The editor slid for the card goes back when the card closes.

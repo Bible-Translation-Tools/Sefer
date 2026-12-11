@@ -46,8 +46,10 @@ It mostly worked, but some cards still covered text. Our guesses at why:
 - When other panels (resources) leave no such room, the card is centred across the editor, just
   above or below the squiggle, on whichever side has more space. Only that side ever changes.
 - While a card is open, the editor's text greys and the squiggle it is about stays bright. The
-  classes are `proof-focus` on `.cm-host` and `proof-active` on the drawn mark, styled in `app.css`.
-  If CodeMirror redraws that line while the card is open, the mark loses its brightness.
+  classes are `proof-focus` on `.cm-host` and `proof-active` on the mark, styled in `app.css`.
+  `proof-active` is drawn by the editor through `classify`'s `markClass` (`view.active`), so it
+  survives CodeMirror redrawing the line. It was first added to the DOM by hand, and a redraw a
+  second later wiped it.
 - The card can be dragged by its header.
 
 ## Open questions for paisano
