@@ -344,6 +344,7 @@ const appearanceRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
   {
     key: keys.techMode,
     label: m.settings_tech_mode(),
+    description: m.settings_tech_mode_description(),
     kind: "boolean",
     group: "appearance",
   },

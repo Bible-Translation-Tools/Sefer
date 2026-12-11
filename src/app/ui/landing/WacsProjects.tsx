@@ -1,12 +1,11 @@
 import { useNavigate } from "@tanstack/solid-router";
-import { Effect, Fiber, Stream } from "effect";
 import ArrowDown from "lucide-solid/icons/arrow-down";
 import ArrowUp from "lucide-solid/icons/arrow-up";
 import Download from "lucide-solid/icons/download";
 import Filter from "lucide-solid/icons/funnel";
 import SearchIcon from "lucide-solid/icons/search";
 import X from "lucide-solid/icons/x";
-import { For, Show, createEffect, createSignal, onCleanup } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
 
 import { sourceKey } from "#core/project/shareLink";
 import { through } from "#core/remote/transport";
@@ -20,7 +19,6 @@ import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
 import { shellKeys } from "../../settings";
 import { syncStatus } from "../../syncStatus";
-import { WriterTable } from "../migrate/WriterLanguages";
 import {
   Coachmark,
   Button,
@@ -32,7 +30,6 @@ import {
   MenuRadio,
   MenuSeparator,
   PanelHeader,
-  SegmentedControl,
   Tooltip,
   VirtualList,
   ariaSortOf,
@@ -393,33 +390,9 @@ const CatalogueRowView = (props: {
   </div>
 );
 
-type Repos = "consolidated" | "writer" | "gateway";
-
-const CatalogueToolbar = (props: {
-  readonly gatewaysOffered: boolean;
-  /** Writer repos are for tech and project managers (`techMode`). */
-  readonly writerOffered: boolean;
-  readonly filters: Filters;
-  readonly repos: Repos;
-  readonly onRepos: (repos: Repos) => void;
-}) => (
+const CatalogueToolbar = (props: { readonly filters: Filters }) => (
   <div class="flex flex-wrap items-center gap-3">
     <PanelHeader title={m.common_projects_available_on_wacs()} />
-    <SegmentedControl
-      size="md"
-      label={m.landing_repos_label()}
-      items={[
-        { value: "consolidated", label: m.landing_repos_consolidated() },
-        ...(props.writerOffered
-          ? [{ value: "writer" as const, label: m.landing_repos_writer() }]
-          : []),
-        ...(props.gatewaysOffered
-          ? [{ value: "gateway" as const, label: m.landing_gateway_languages() }]
-          : []),
-      ]}
-      value={props.repos}
-      onChange={props.onRepos}
-    />
     <Coachmark
       show={onboarding.step("projects") === "search"}
       title={m.onboarding_search_title()}
@@ -434,16 +407,8 @@ const CatalogueToolbar = (props: {
         wrapperClass="w-full"
         class="w-full"
         icon={<SearchIcon size={20} aria-hidden="true" />}
-        aria-label={
-          props.repos === "writer"
-            ? m.common_search_writer_projects_by_language()
-            : m.landing_search_or_link()
-        }
-        placeholder={
-          props.repos === "writer"
-            ? m.writer_languages_placeholder()
-            : m.landing_search_english_or_axd()
-        }
+        aria-label={m.landing_search_or_link()}
+        placeholder={m.landing_search_english_or_axd()}
         value={props.filters.query()}
         onInput={(event) => props.filters.setQuery(event.currentTarget.value)}
       />
@@ -589,21 +554,6 @@ export function WacsProjects(props: { readonly downloads: DownloadTracker }) {
   const shell = useShell();
   const { services } = shell;
   const catalogue = catalogueFor(services.settings);
-  const gatewaysOffered = services.settings.get(shellKeys(services.settings).showGatewayProjects);
-  // Live, so the Writer tutorial can switch tech mode on from this page.
-  const techKey = shellKeys(services.settings).techMode;
-  const [writerOffered, setWriterOffered] = createSignal(services.settings.get(techKey), {
-    name: "catalogueWriterOffered",
-  });
-  const techChanges = services.runtime.runFork(
-    Stream.runForEach(services.settings.changes(techKey), (on) =>
-      Effect.sync(() => setWriterOffered(on)),
-    ),
-  );
-  onCleanup(() => {
-    Effect.runFork(Fiber.interrupt(techChanges));
-  });
-
   const downloadReason = downloadReasonFor(services);
   const navigate = useNavigate();
   const open = (root: string): void =>
@@ -624,7 +574,6 @@ export function WacsProjects(props: { readonly downloads: DownloadTracker }) {
     const key = sourceKey(entry.gitUrl);
     return key === undefined ? undefined : held().get(key);
   };
-  const [repos, setRepos] = createSignal<Repos>("consolidated", { name: "catalogueRepos" });
 
   const download = (entry: CatalogueEntry, from: DOMRect): void => {
     // Untracked on purpose: a one-time read, not a dependency (Solid 2: STRICT_READ_UNTRACKED).
@@ -634,28 +583,9 @@ export function WacsProjects(props: { readonly downloads: DownloadTracker }) {
 
   return (
     <section class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <CatalogueToolbar
-        gatewaysOffered={gatewaysOffered}
-        writerOffered={writerOffered()}
-        filters={filters}
-        repos={repos()}
-        onRepos={(next) => {
-          setRepos(next);
-          if (next !== "writer") filters.setKind(next === "gateway" ? "gateway" : "translation");
-        }}
-      />
+      <CatalogueToolbar filters={filters} />
 
-      <Show when={repos() === "writer"}>
-        <WriterTable
-          query={filters.query()}
-          class="flex-1"
-          onPick={(language) => void navigate({ to: "/migrate", search: { language } })}
-        />
-      </Show>
-
-      <div
-        class={cx("flex min-h-0 min-w-0 flex-1 flex-col gap-3", repos() === "writer" && "hidden")}
-      >
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         <Show when={problem() !== ""}>
           <p class="rounded-md bg-surface-error px-3 py-2 text-small text-on-surface-error">
             {problem()}
