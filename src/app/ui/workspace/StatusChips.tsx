@@ -4,7 +4,7 @@ import CircleAlert from "lucide-solid/icons/circle-exclamation-point";
 import Save from "lucide-solid/icons/save";
 import Wifi from "lucide-solid/icons/wifi";
 import WifiOff from "lucide-solid/icons/wifi-off";
-import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
+import { For, createEffect, createSignal, onCleanup, untrack } from "solid-js";
 
 import type { ExternalChange } from "#core/project/project";
 
@@ -55,7 +55,7 @@ export function SaveButton() {
     shell.project()?.books.some((book) => shell.unsaved(book)) === true;
   const saving = (): boolean => shell.backup().kind === "saving";
   const failed = (): boolean => shell.backup().kind === "failed";
-  // A press always answers: "Saving changes…" for at least a moment, then, once
+  // A press always answers: "Saving…" for at least a moment, then, once
   // the write is done, a note that nothing needs pressing, since autosave
   // writes every change on its own.
   const [pressed, setPressed] = createSignal(false, { name: "saveButtonPressed" });
@@ -113,7 +113,20 @@ export function SaveButton() {
           release = setTimeout(settle, 800);
         }}
       >
-        <span class="whitespace-nowrap">{label()}</span>
+        {/* Every label drawn in one cell, only the current one visible, so the
+            button keeps the widest one's width and the bar never shifts. */}
+        <span class="inline-grid whitespace-nowrap">
+          <For each={[...new Set([m.app_bar_save_changes(), m.status_saving(), m.status_save()])]}>
+            {(text) => (
+              <span
+                class={cx("col-start-1 row-start-1", text !== label() && "invisible")}
+                aria-hidden={text === label() ? undefined : "true"}
+              >
+                {text}
+              </span>
+            )}
+          </For>
+        </span>
       </Button>
     </Tooltip>
   );
