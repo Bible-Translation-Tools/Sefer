@@ -24,13 +24,15 @@ import {
 /** About how wide the card draws, and its gap from the words. */
 const CARD_WIDTH = 420;
 const GAP = 8;
+/** The app bar's own side padding (`px-4`): the card keeps the same distance from the window's edge. */
+const EDGE = 16;
 
 /**
  * How far to slide the editor left so the card fits to the right of the words:
  * no further than the page's spare room on the editor's left. Zero when it fits.
  */
 const slideFor = (words: DOMRect, panel: HTMLElement): number => {
-  const short = words.right + GAP + CARD_WIDTH + GAP - globalThis.innerWidth;
+  const short = words.right + GAP + CARD_WIDTH + EDGE - globalThis.innerWidth;
   if (short <= 0) return 0;
   const room =
     panel.getBoundingClientRect().left - (panel.parentElement?.getBoundingClientRect().left ?? 0);
@@ -122,7 +124,12 @@ export function ProofreadingLayer(props: {
         mark,
         check,
         finding: mark.id === undefined ? undefined : props.findingOf(mark.id),
-        anchor: { getBoundingClientRect: box },
+        // Pushed as far right as it goes, level with the clicked line (Thomas,
+        // 2026-12-11): a point at the window's right edge, less the app bar's
+        // padding, at the line's top. The card opens to its left.
+        anchor: {
+          getBoundingClientRect: () => new DOMRect(globalThis.innerWidth - EDGE, box().top, 0, 0),
+        },
       });
     };
     if (panel === null || shift === 0) {

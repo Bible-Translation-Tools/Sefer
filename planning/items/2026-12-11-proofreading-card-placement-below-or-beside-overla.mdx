@@ -33,8 +33,9 @@ It mostly worked, but some cards still covered text. Our guesses at why:
 
 ## Where it is parked
 
-The commit after `ec03f05a` on `design/v1-misc-changes`: the card always sits to the RIGHT of the clicked
-line's box (`side="right"`, `align="start"`). When there is too little room, the editor panel slides
+The commit after `ec03f05a` on `design/v1-misc-changes`: the card is pushed as far right as the window allows,
+16px from its edge (the app bar's `px-4`), level with the top of the clicked line: its anchor is a point at
+`innerWidth - 16` and the line's top, and the card opens to that point's left. When it would cover the words, the editor panel slides
 left into the page's spare room first (a CSS `translate`) and slides back when the card closes. The
 card can also be dragged by its header. Code: `ProofreadingLayer.tsx` (`slideFor`, the click
 handler) and `ProofPopup.tsx`.

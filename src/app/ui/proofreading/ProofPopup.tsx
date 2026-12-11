@@ -69,10 +69,10 @@ export function ProofPopup(props: ProofPopupProps) {
       onOpenChange={(open) => {
         if (!open) props.onClose();
       }}
-      side="right"
+      side="left"
       align="start"
       contentRef={(panel) => (card = panel)}
-      sideOffset={6}
+      sideOffset={0}
       class="proof-card w-max max-w-[34rem] rounded-2xl border border-surface-border bg-surface-primary p-3! shadow-(--shadow-large)"
     >
       <div data-testid="proof-popup" class="flex flex-col gap-3">
