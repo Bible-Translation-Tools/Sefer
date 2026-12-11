@@ -1,5 +1,3 @@
-import MoreVertical from "lucide-solid/icons/ellipsis-vertical";
-import PowerOff from "lucide-solid/icons/power-off";
 import { Show, createSignal } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
@@ -7,7 +5,7 @@ import type { Finding } from "#core/findings/finding";
 import type { ProofCheck } from "#core/findings/proofreading";
 
 import { SousSentence } from "../panels/SousSentence";
-import { Button, IconButton, Menu, MenuItem, Popover, type PopoverAnchor } from "../primitives";
+import { Button, Popover, type PopoverAnchor } from "../primitives";
 import { checkText, groupName, type ProofMark } from "./proofreading";
 
 export interface ProofPopupProps {
@@ -22,9 +20,8 @@ export interface ProofPopupProps {
   readonly place: string | undefined;
   readonly onClose: () => void;
   readonly onIgnore: () => void;
-  /** Paisano's lint card answers: always allow the flagged text, turn its check off. */
+  /** Paisano's lint card answers: always allow the flagged text. Turning a check off is in Settings. */
   readonly allow: { readonly label: string; readonly run: () => void } | undefined;
-  readonly turnOff: { readonly label: string; readonly run: () => void } | undefined;
 }
 
 /**
@@ -86,30 +83,6 @@ export function ProofPopup(props: ProofPopupProps) {
           <h2 class="min-w-0 flex-1 truncate font-semibold text-on-surface-primary">
             {props.place ?? groupName(props.check.group)}
           </h2>
-          <Show when={props.turnOff}>
-            {(answer) => (
-              <Menu
-                label={groupName(props.check.group)}
-                side="bottom"
-                align="end"
-                trigger={
-                  <IconButton
-                    data-testid="proof-menu"
-                    label={m.proof_options()}
-                    icon={<MoreVertical />}
-                  />
-                }
-              >
-                <MenuItem
-                  data-testid="proof-turn-off"
-                  icon={<PowerOff aria-hidden="true" />}
-                  onSelect={close(answer().run)}
-                >
-                  {answer().label}
-                </MenuItem>
-              </Menu>
-            )}
-          </Show>
         </div>
         <p class="text-on-surface-primary">
           <Show when={props.finding?.described} fallback={props.mark.message}>

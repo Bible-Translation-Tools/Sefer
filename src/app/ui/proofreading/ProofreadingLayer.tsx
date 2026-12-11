@@ -10,16 +10,10 @@ import { settingSignal } from "#app/settingSignal";
 import type { Finding } from "#core/findings/finding";
 import type { ProofCheck } from "#core/findings/proofreading";
 
-import { allow, checkLabel, fineHere, flaggedText, turnOff } from "../../suppressAnswers";
+import { allow, fineHere, flaggedText } from "../../suppressAnswers";
 import { type PopoverAnchor } from "../primitives";
 import { ProofPopup } from "./ProofPopup";
-import {
-  checkOfMark,
-  groupName,
-  proofreadingFor,
-  type IgnoredMark,
-  type ProofMark,
-} from "./proofreading";
+import { checkOfMark, proofreadingFor, type IgnoredMark, type ProofMark } from "./proofreading";
 
 /**
  * The card's widest (its `max-w-[280px]` in `ProofPopup`; keep the two together),
@@ -99,8 +93,8 @@ export function ProofreadingLayer(props: {
     name: "proofreadingIgnored",
   });
   // Stand-ins for the engine's own marks (verse numbers, markup), which carry no
-  // stored answers: every card offers Always allow and Turn off (Thomas, 2026-12-10).
-  const [off, setOff] = createSignal<ReadonlySet<string>>(new Set(), { name: "proofreadingOff" });
+  // stored answers: every card offers Always allow (Thomas, 2026-12-10). Turning a check
+  // off is in Settings only (Thomas, 2026-12-11), so nothing is switched off here.
   const [opened, setOpened] = createSignal<Opened | undefined>(undefined, {
     name: "proofreadingOpened",
   });
@@ -114,7 +108,7 @@ export function ProofreadingLayer(props: {
       usfm: shell.mode() === "usfm",
       hidden: hidden(),
       ignored: ignored(),
-      off: off(),
+      off: new Set<string>(),
       active: opened()?.mark,
     }),
     (view) => {
@@ -289,18 +283,6 @@ export function ProofreadingLayer(props: {
                   run: () => allow(shell, at.finding!),
                 }
           }
-          turnOff={(() => {
-            const check = at.finding === undefined ? undefined : checkLabel(at.finding);
-            return check === undefined
-              ? {
-                  label: m.common_turn_off_check({ check: groupName(at.check.group) }),
-                  run: () => setOff(new Set([...untrack(off), at.mark.source])),
-                }
-              : {
-                  label: m.common_turn_off_check({ check }),
-                  run: () => turnOff(shell, at.finding!),
-                };
-          })()}
         />
       )}
     </Show>
