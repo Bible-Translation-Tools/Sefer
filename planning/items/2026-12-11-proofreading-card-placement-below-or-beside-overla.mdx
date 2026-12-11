@@ -41,13 +41,13 @@ It mostly worked, but some cards still covered text. Our guesses at why:
 - When there is room, the card floats at the window's right edge, 16px in (the app bar's `px-4`),
   level with the squiggle's top. Its anchor is a point at `innerWidth - 16`, and it opens to that point's left.
 - Floating right is the default whenever the card can sit clear of the editor itself (not only the
-  squiggle). The card is capped at 420px (`max-w-[420px]`, matching `CARD_WIDTH`): with its old 34rem
+  squiggle). The card is capped at 280px (`max-w-[280px]`, Thomas's call, matching `CARD_WIDTH`): with its old 34rem
   cap, a long message made the card wider than the guess, and it spilled back over the text.
 - If floating right would cover the editor, the editor panel slides left into the page's spare room
   (a CSS `translate`). The card opens once the slide lands, and the editor slides back when the card
   closes. Placement is worked out from the editor's unslid position, so a leftover slide cannot count twice.
 - Still short of room (a 1280px window), the books column is put away while the card is open:
-  `proof-books-away` on `<html>` hides `.project-panel` (`_app.tsx`, `app.css`), and the
+  `proof-books-away` on `<html>` folds `.project-panel` to its rail (the Show books button stays) (`_app.tsx`, `app.css`), and the
   saved Show/Hide books setting is left alone. It stays away only if that lets the card float
   right, and comes back when the card closes.
 - When other panels (resources) leave no such room, the card is centred across the editor, just

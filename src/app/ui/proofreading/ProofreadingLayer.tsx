@@ -22,10 +22,10 @@ import {
 } from "./proofreading";
 
 /**
- * The card's widest (its `max-w-[420px]` in `ProofPopup`; keep the two together),
+ * The card's widest (its `max-w-[280px]` in `ProofPopup`; keep the two together),
  * and its gap from the words. A guess here let a wide card spill back over the text.
  */
-const CARD_WIDTH = 420;
+const CARD_WIDTH = 280;
 const GAP = 8;
 /** The books column, put away while a card needs its room (`app.css`, `proof-books-away`). */
 const booksAway = (): boolean => document.documentElement.classList.contains("proof-books-away");

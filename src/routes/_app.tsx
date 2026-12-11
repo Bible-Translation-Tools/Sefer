@@ -101,7 +101,7 @@ function Workspace() {
               <SidebarButton showing={showing()} />
             </div>
           </Show>
-          <div class={showing() ? "min-h-0 flex-1" : "hidden"}>
+          <div class={cx("project-list", showing() ? "min-h-0 flex-1" : "hidden")}>
             <Show when={sidebarClaim()} fallback={<ProjectSidebar />} keyed>
               {(render) => render()}
             </Show>

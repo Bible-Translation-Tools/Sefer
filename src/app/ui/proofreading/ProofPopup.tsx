@@ -75,7 +75,7 @@ export function ProofPopup(props: ProofPopupProps) {
       align={props.side === "left" ? "start" : "center"}
       contentRef={(panel) => (card = panel)}
       sideOffset={props.side === "left" ? 0 : 6}
-      class="proof-card w-max max-w-[420px] rounded-2xl border border-surface-border bg-surface-primary p-3! shadow-(--shadow-large)"
+      class="proof-card w-max max-w-[280px] rounded-2xl border border-surface-border bg-surface-primary p-3! shadow-(--shadow-large)"
     >
       <div data-testid="proof-popup" class="flex flex-col gap-3">
         <div
