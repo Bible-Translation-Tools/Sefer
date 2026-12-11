@@ -21,7 +21,10 @@ import {
   type ProofMark,
 } from "./proofreading";
 
-/** About how wide the card draws, and its gap from the words. */
+/**
+ * The card's widest (its `max-w-[420px]` in `ProofPopup`; keep the two together),
+ * and its gap from the words. A guess here let a wide card spill back over the text.
+ */
 const CARD_WIDTH = 420;
 const GAP = 8;
 /** The app bar's own side padding (`px-4`): the card keeps the same distance from the window's edge. */
@@ -33,8 +36,8 @@ type Placement =
 
 /**
  * Where the card goes (Thomas, 2026-12-11). Floated to the window's right edge
- * when that leaves the words clear, the editor sliding left into the page's spare
- * room if that is what it takes. When other panels leave no such room, centred
+ * whenever it can sit clear of the editor's text, the editor sliding left into
+ * the page's spare room if that is what it takes: the default, over any other. When other panels leave no such room, centred
  * across the editor above or below the squiggle, whichever side has more space.
  */
 const placementFor = (
@@ -44,7 +47,9 @@ const placementFor = (
   /** How far the editor is slid left right now, so its spare room is measured unslid. */
   slid: number,
 ): Placement => {
-  const short = words.right + GAP + CARD_WIDTH + EDGE - globalThis.innerWidth;
+  // Clear of the whole editor, not only the squiggle: the card must cover no text.
+  const textRight = panel === null ? words.right : panel.getBoundingClientRect().right + slid;
+  const short = textRight + GAP + CARD_WIDTH + EDGE - globalThis.innerWidth;
   if (short <= 0) return { kind: "right", slide: 0 };
   const room =
     panel === null
