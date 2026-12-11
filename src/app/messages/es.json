@@ -1812,5 +1812,7 @@
   "findings_ignore": "Ignorar",
   "proof_mode": "Elementos para revisar",
   "proof_options": "Más opciones",
-  "proof_always_allow": "Permitir siempre"
+  "proof_always_allow": "Permitir siempre",
+  "settings_search_label": "Buscar en la configuración",
+  "settings_search_empty": "Ninguna configuración coincide con «{query}»."
 }

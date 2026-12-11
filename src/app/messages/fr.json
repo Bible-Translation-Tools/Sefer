@@ -1729,5 +1729,7 @@
   "findings_ignore": "Ignorer",
   "proof_mode": "Éléments à vérifier",
   "proof_options": "Plus d’options",
-  "proof_always_allow": "Toujours autoriser"
+  "proof_always_allow": "Toujours autoriser",
+  "settings_search_label": "Rechercher dans les paramètres",
+  "settings_search_empty": "Aucun paramètre ne correspond à « {query} »."
 }
