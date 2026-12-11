@@ -146,3 +146,52 @@
     transform: translateY(4px);
   }
 }
+
+/* Proofreading's squiggles: one colour per group (src/core/findings/proofreading.ts).
+   The class is the host's markClass, worn by CodeMirror's lint range. */
+.cm-host .cm-editor .cm-lintRange.proof-mark {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1.5px;
+  /* One blue for every group for now (Thomas, 2026-12-10); the per-group colours below wait. */
+  text-decoration-color: var(--proof-words);
+  background: none;
+  box-shadow: none;
+}
+.proof-verses {
+  --proof-color: var(--proof-verses);
+}
+.proof-usfm {
+  --proof-color: var(--proof-usfm);
+}
+.proof-completeness {
+  --proof-color: var(--proof-completeness);
+}
+.proof-characters {
+  --proof-color: var(--proof-characters);
+}
+.proof-punctuation {
+  --proof-color: var(--proof-punctuation);
+}
+.proof-words {
+  --proof-color: var(--proof-words);
+}
+.proof-numbers {
+  --proof-color: var(--proof-numbers);
+}
+.proof-titles {
+  --proof-color: var(--proof-titles);
+}
+
+/* The popup is the proofreading card alone: no producer line under it. */
+.cm-host .cm-editor .cm-diagnostic:has(.proof-card) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cm-host .cm-editor .cm-diagnostic:has(.proof-card) .cm-diagnosticSource {
+  display: none;
+}
+.cm-host .cm-editor .cm-tooltip-lint:has(.proof-card) {
+  padding: 0;
+}

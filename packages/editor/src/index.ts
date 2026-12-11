@@ -68,6 +68,12 @@ export { anchorFrom } from "./core/guards/clip";
 export { type ChapterRow } from "./core/model/docStructure";
 
 export { type CorpusAction, type CorpusFinding } from "./recipes/lint";
+export {
+  type ProofBreadth,
+  type ProofClass,
+  type ProofMark,
+  type Proofreading,
+} from "./recipes/proofreading";
 
 export { withoutScrolling } from "./core/scroll";
 

@@ -1,0 +1,109 @@
+---
+dublin_core:
+  conformsto: 'rc0.2'
+  contributor:
+    - 'Aaron C. Fenlason, B. A. in Religion; M. A. in Biblical Languages; Th.M. in Pedagogy; Ph.D. in Biblical Studies, Old Testament'
+    - 'Adam W. Nagelvoort, M.Div. Academic Ministries, Columbia International University'
+    - 'Alrick G. Headley, M.Div.; Th.M.'
+    - 'Bram van den Heuvel, M.A.'
+    - 'C. Harry Harriss, M.Div.'
+    - 'Dave Statezni, B.A. Original Languages; M.Div. Fuller Theological Seminary'
+    - 'David Trombold, M.Div.'
+    - 'Elizabeth Oakes, B.A. in Religious Studies; and Linguistics'
+    - 'Forest Deal'
+    - 'George "Drew" Curley, M.Div.; Ph.D. and Professor of Biblical Languages'
+    - 'Hendrik "Henry" de Vries'
+    - 'Henry Whitney, B.A. in Education'
+    - 'Jesse Griffin, B.A. in Biblical Studies; M.A. in Biblical Languages'
+    - 'James N. Pohlig, M.Div. Concordia Theological Seminary; M.A. in Linguistics, University of Texas at Arlington; D.Litt. Stellenbosch University in Biblical Languages'
+    - 'John Hutchins, B.A. in Bible and Theology; M.A. in New Testament; M.A. in Biblical Languages'
+    - 'Larry T. Brooks, M.Div., Assemblies of God Theological Seminary'
+    - 'Larry Sallee, D.Min.'
+    - 'Paul M. Fahnestock, M.Div. Reformed Theological Seminary; D.Min. Pittsburgh Theological Seminary'
+    - 'Perry Oakes, Ph.D. in Old Testament; MA in Linguistics'
+    - 'Peter Smircich, B.A. in Philosophy'
+    - 'Robert W. Johnson, B.S./M.S., Chemical Engineering'
+    - 'Susan Quigley, M.A. in Linguistics'
+    - 'W. Thomas Warren, B.A. in Bible, Belhaven College; M.Div. Trinity Evangelical Divinity School; D.Min. Reformed Theological Seminary'
+    - 'Timothy Neu, Ph.D. Biblical Studies'
+    - 'Ward Pyles, M.Div. Western Baptist Theological Seminary'
+    - 'Dean Ropp'
+    - 'Gene Mullen'
+    - 'James Vigen'
+    - 'Leonard Smith'
+    - 'Michael Francis'
+    - 'Nicholas Alsop'
+    - 'Door43 World Missions Community'
+    - 'Wycliffe Associates Staff'
+  creator: 'Door43 World Missions Community'
+  description: "An open-licensed update of the ASV, intended to provide a 'form-centric' understanding of the Bible. It increases the translator's understanding of the lexical and grammatical composition of the underlying text by adhering closely to the word order and structure of the originals."
+  format: 'text/usfm'
+  identifier: 'ulb'
+  issued: '2024-07-12'
+  language:
+    direction: 'ltr'
+    identifier: 'en'
+    title: 'English (proofreading demo)'
+  modified: '2024-07-12'
+  publisher: 'Wycliffe Associates'
+  relation:
+    - 'en/tw'
+    - 'en/tq'
+    - 'en/tn'
+  rights: 'CC BY-SA 4.0'
+  source:
+    -
+      identifier: 'asv'
+      language: 'en'
+      version: '1901'
+  subject: 'Bible'
+  title: 'Proofreading demo (six letters, planted mistakes)'
+  type: 'bundle'
+  version: '24-07'
+checking:
+  checking_entity:
+    - 'Wycliffe Associates'
+  checking_level: '3'
+projects:
+  -
+    title: 'Philippians'
+    versification: 'ufw'
+    identifier: 'php'
+    sort: 50
+    path: './51-PHP.usfm'
+    categories: [ 'bible-nt' ]
+  -
+    title: 'Colossians'
+    versification: 'ufw'
+    identifier: 'col'
+    sort: 51
+    path: './52-COL.usfm'
+    categories: [ 'bible-nt' ]
+  -
+    title: '1 Thessalonians'
+    versification: 'ufw'
+    identifier: '1th'
+    sort: 52
+    path: './53-1TH.usfm'
+    categories: [ 'bible-nt' ]
+  -
+    title: '2 Thessalonians'
+    versification: 'ufw'
+    identifier: '2th'
+    sort: 53
+    path: './54-2TH.usfm'
+    categories: [ 'bible-nt' ]
+  -
+    title: 'Titus'
+    versification: 'ufw'
+    identifier: 'tit'
+    sort: 56
+    path: './57-TIT.usfm'
+    categories: [ 'bible-nt' ]
+  -
+    title: 'James'
+    versification: 'ufw'
+    identifier: 'jas'
+    sort: 59
+    path: './60-JAS.usfm'
+    categories: [ 'bible-nt' ]

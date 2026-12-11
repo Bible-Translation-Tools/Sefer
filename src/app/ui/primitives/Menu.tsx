@@ -21,6 +21,7 @@ import {
 
 import { cx, variants, type ClassValue } from "./cx";
 import { wrappedTrigger, type PopoverAlign, type PopoverSide } from "./Popover";
+import { SwitchTrack } from "./Switch";
 
 export type MenuSize = "md" | "lg";
 
@@ -231,6 +232,29 @@ export function MenuCheckbox(
       >
         <Check size={12} strokeWidth={3} />
       </span>
+    </MenuCheckboxItem>
+  );
+}
+
+/** A switch in a menu: on or off, and the menu stays open. */
+export function MenuSwitch(
+  props: RowProps & { readonly checked: boolean; readonly onChange: (checked: boolean) => void },
+) {
+  const size = useSize();
+  const value = createUniqueId();
+  return (
+    <MenuCheckboxItem
+      value={value}
+      checked={props.checked}
+      onCheckedChange={(next) => props.onChange(next)}
+      disabled={props.disabled}
+      title={props.title}
+      data-testid={props["data-testid"]}
+      class={row({ size: size() }, cx("group", props.class))}
+    >
+      {props.icon}
+      <span class="min-w-0 flex-1 truncate">{props.children}</span>
+      <SwitchTrack checked={props.checked} />
     </MenuCheckboxItem>
   );
 }

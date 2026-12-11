@@ -119,6 +119,10 @@ const LastLocations = Schema.Record(
 
 export type LastLocations = typeof LastLocations.Type;
 
+/** Project root → the proofreading groups the person hid there ("Don't show this category"). */
+const HiddenProofGroups = Schema.Record(Schema.String, Schema.Array(Schema.String));
+export type HiddenProofGroups = typeof HiddenProofGroups.Type;
+
 /** One project's remembered place. */
 export type LastLocation = LastLocations[string];
 
@@ -172,6 +176,10 @@ export interface ShellKeys {
   readonly syncReferences: SettingKey<boolean>;
   readonly findingsFilter: SettingKey<FindingsFilterPreference>;
   readonly sousSettings: SettingKey<SousOverrides>;
+  /** Proofreading squiggles in the editor. Off until the person turns them on. */
+  readonly proofreading: SettingKey<boolean>;
+  /** The groups hidden per project. */
+  readonly hiddenProofGroups: SettingKey<HiddenProofGroups>;
   readonly sidebarOpen: SettingKey<boolean>;
   /**
    * Refine's language panels split in two — the gateways beside the heart
@@ -255,6 +263,8 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
       FINDINGS_FILTER_DEFAULT,
     ),
     sousSettings: settings.register("sous.settings", SousOverrides, {}),
+    proofreading: settings.register("proofreading.on", Schema.Boolean, false),
+    hiddenProofGroups: settings.register("proofreading.hiddenGroups", HiddenProofGroups, {}),
     sidebarOpen: settings.register("workspace.sidebarOpen", Schema.Boolean, true),
     referenceSplit: settings.register("workspace.referenceSplit", Schema.Boolean, false),
     sidebarWidth: settings.register("workspace.sidebarWidth", Schema.Number, SIDEBAR_WIDTH.default),

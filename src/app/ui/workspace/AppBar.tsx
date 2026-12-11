@@ -1,26 +1,39 @@
 import type { JSX } from "@solidjs/web";
 import { useNavigate, useRouterState } from "@tanstack/solid-router";
-import Bell from "lucide-solid/icons/bell";
+import { Effect } from "effect";
 import BookType from "lucide-solid/icons/book-type";
 import CloudUpload from "lucide-solid/icons/cloud-upload";
 import FileText from "lucide-solid/icons/file-text";
 import GitCompare from "lucide-solid/icons/git-compare";
 import ListChecks from "lucide-solid/icons/list-checks";
+import LogIn from "lucide-solid/icons/log-in";
 import MenuIcon from "lucide-solid/icons/menu";
 import Redo2 from "lucide-solid/icons/redo-2";
 import HistoryIcon from "lucide-solid/icons/rotate-ccw-clock";
-import Rows3 from "lucide-solid/icons/rows-3";
 import SettingsIcon from "lucide-solid/icons/settings";
 import Share2 from "lucide-solid/icons/share-2";
 import Undo2 from "lucide-solid/icons/undo-2";
+import UserIcon from "lucide-solid/icons/user";
 import { For, Show, createSignal } from "solid-js";
 
 import { findCommand, runCommand } from "../../commands";
 import { m } from "../../paraglide/messages";
 import { useShell } from "../../ProjectContext";
+import { shellKeys } from "../../settings";
+import { settingSignal } from "../../settingSignal";
 import { syncWatch } from "../../syncWatch";
+import { createAccount } from "../cloud/account";
 import { SyncChip } from "../cloud/SyncButton";
-import { IconButton, Kbd, Menu, MenuItem, MenuSeparator, SegmentedControl } from "../primitives";
+import {
+  Button,
+  IconButton,
+  Kbd,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  SegmentedControl,
+  Switch,
+} from "../primitives";
 import { AccountButton } from "./AccountButton";
 import { NetworkChip, SaveButton } from "./StatusChips";
 
@@ -47,8 +60,8 @@ function BarButton(props: {
   );
 }
 
-/** Refine is the book as it reads; Form Mode is the same book one verse per line. */
-type Mode = "refine" | "form" | "terms";
+/** Refine is the editor (Form mode is a switch in its ⋯ menu); Spiritual terms is its own page. */
+type Mode = "refine" | "terms";
 
 /**
  * Keys the editor handles itself rather than through a registered command
@@ -132,7 +145,6 @@ function MainMenu() {
   const navigate = useNavigate();
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "appBarMenuOpen" });
-  const attention = () => shell.findingCounts().errors + shell.findingCounts().warnings;
   const go = (to: "/project/$slug/review"): void =>
     void navigate({ to, params: { slug: shell.slug() }, search: {} });
 
@@ -145,12 +157,14 @@ function MainMenu() {
       onOpenChange={setOpen}
       class="w-72 rounded-[12px]! py-3!"
       trigger={
-        <BarButton
-          label={m.menu_main()}
-          testId="app-bar-menu"
-          pressed={open() ? "true" : "false"}
+        <Button
+          variant="tertiary"
+          data-testid="app-bar-menu"
+          aria-pressed={open() ? "true" : "false"}
           icon={<MenuIcon size={20} />}
-        />
+        >
+          <span class="whitespace-nowrap max-md:sr-only">{m.menu_main()}</span>
+        </Button>
       }
     >
       <CommandItem id="book.undo" testId="menu-undo" label={m.common_undo()} icon={<Undo2 />} />
@@ -199,23 +213,12 @@ function MainMenu() {
       />
       <MenuSeparator />
       <CommandItem
-        id="findings.open"
-        testId="menu-alerts"
-        label={m.common_findings()}
-        icon={<Bell />}
-      >
-        <Show when={attention() > 0}>
-          <span class="min-w-6 rounded-full bg-surface-error px-1.5 text-center text-smallest leading-5 font-semibold text-on-surface-error">
-            {attention() > 999 ? "999+" : attention()}
-          </span>
-        </Show>
-      </CommandItem>
-      <CommandItem
         id="project.settings"
         testId="menu-settings"
         label={m.common_settings()}
         icon={<SettingsIcon />}
       />
+      <AccountRow />
     </Menu>
   );
 }
@@ -266,11 +269,11 @@ function ModeControl(props: {
   onChange: (next: Mode) => void;
 }) {
   return (
-    <div class="mx-auto w-full max-w-[30rem] max-md:w-auto">
+    <div class="mx-2 flex min-w-0 flex-1 justify-center max-md:flex-none">
       <SegmentedControl<Mode>
         label={m.workspace_mode()}
         iconsWhenNarrow
-        class="w-full max-md:w-auto"
+        class="w-full max-w-[calc(30rem+9px)] max-md:w-auto md:*:flex-1 md:*:basis-0"
         value={props.mode}
         onChange={props.onChange}
         items={[
@@ -278,12 +281,6 @@ function ModeControl(props: {
             value: "refine",
             label: m.workspace_refine(),
             icon: <FileText aria-hidden="true" />,
-            disabled: !props.open,
-          },
-          {
-            value: "form",
-            label: m.workspace_form_mode(),
-            icon: <Rows3 aria-hidden="true" />,
             disabled: !props.open,
           },
           {
@@ -298,9 +295,48 @@ function ModeControl(props: {
   );
 }
 
+/**
+ * The ☰ menu's last row, under Settings: "Sign in…" when signed out, else the
+ * person's name and email; either opens the account panel. An icon, never a
+ * picture (Thomas, 2026-12-10).
+ */
+function AccountRow() {
+  const account = createAccount(useShell());
+  return (
+    <MenuItem
+      class={MENU_ROW}
+      data-testid="app-bar-account"
+      icon={
+        <Show when={account.session()} fallback={<LogIn />}>
+          <UserIcon />
+        </Show>
+      }
+      // After the menu has closed, so the panel's focus is not taken back.
+      onSelect={() => setTimeout(() => account.setPanelOpen(true))}
+    >
+      <Show when={account.session()} fallback={m.account_sign_in_button()}>
+        {(held) => (
+          <span class="flex min-w-0 flex-col">
+            <span class="truncate" data-keep-case>
+              {account.profile()?.fullName || held().username}
+            </span>
+            <span
+              class="truncate text-smallest font-normal text-on-surface-tertiary"
+              data-keep-case
+            >
+              {account.profile()?.email || `@${held().username}`}
+            </span>
+          </span>
+        )}
+      </Show>
+    </MenuItem>
+  );
+}
+
 export function AppBar() {
   const navigate = useNavigate();
   const shell = useShell();
+  let menuAt: HTMLSpanElement | undefined;
 
   const path = useRouterState({ select: (state) => state.location.pathname });
   const within = (): string => path().replace(/^\/project\/[^/]+/, "");
@@ -317,16 +353,24 @@ export function AppBar() {
       : "false";
   const terms = (): "true" | "false" => at("/terms");
 
+  const proofreading = settingSignal(
+    shell.services,
+    shellKeys(shell.services.settings).proofreading,
+  );
+  const setProofreading = (on: boolean): void =>
+    void shell.services.run(
+      Effect.ignore(
+        shell.services.settings.set(shellKeys(shell.services.settings).proofreading, on),
+      ),
+    );
   const mode = (): Mode | undefined => {
     if (terms() === "true") return "terms";
     if (refining() !== "true") return undefined;
-    return shell.lineByLine() ? "form" : "refine";
+    return "refine";
   };
   const goTo = (next: Mode): void => {
-    if (next === "refine" || next === "form") {
-      // Choosing a view shows that view: out of USFM, into reading or one verse per line.
-      shell.setMode("default");
-      shell.setLineByLine(next === "form");
+    if (next === "refine") {
+      // Refine is the editor; Form mode and USFM are switches in its ⋯ menu (Thomas, 2026-12-09).
       if (refining() !== "true")
         void navigate({ to: "/project/$slug", params: { slug: shell.slug() } });
     } else if (next === "terms")
@@ -361,6 +405,14 @@ export function AppBar() {
 
       <div class="flex shrink-0 items-center gap-2">
         <Show when={open()}>
+          {/* Proofreading's squiggles, left of Save: on or off, in any view (Thomas, 2026-12-09). */}
+          <Switch
+            class="h-12 shrink-0 px-2 whitespace-nowrap"
+            label={m.proof_mode()}
+            labelFirst
+            checked={proofreading()}
+            onChange={setProofreading}
+          />
           <SaveButton />
           <BarButton
             label={m.common_undo()}
@@ -370,8 +422,15 @@ export function AppBar() {
             onClick={() => runCommand("book.undo")}
           />
         </Show>
-        <MainMenu />
-        <AccountButton />
+        <span ref={(element) => (menuAt = element)} class="inline-flex">
+          <MainMenu />
+        </span>
+        {/* The account panel hangs off the ☰ button; its row is the menu's last (Thomas, 2026-12-10). */}
+        <AccountButton
+          anchor={{
+            getBoundingClientRect: () => menuAt?.getBoundingClientRect() ?? new DOMRect(),
+          }}
+        />
       </div>
     </nav>
   );

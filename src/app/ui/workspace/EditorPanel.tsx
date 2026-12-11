@@ -112,20 +112,26 @@ export function EditorPanel(props: {
             <Search aria-hidden="true" />
             {m.refine_search_words()}
           </Button>
-          <BookTools>
-            <Show when={props.reference !== false}>
-              <Button
-                variant="tertiary"
-                data-testid="refine-reference"
-                onClick={() => shell.setReferenceSplit(props.split !== true)}
-              >
-                <Show when={props.split === true} fallback={<PanelLeftOpen aria-hidden="true" />}>
-                  <PanelLeftClose aria-hidden="true" />
-                </Show>
-                {props.split === true ? m.refine_hide_reference() : m.refine_show_reference()}
-              </Button>
-            </Show>
-          </BookTools>
+          <Show when={props.reference !== false}>
+            <Button
+              variant="tertiary"
+              data-testid="refine-reference"
+              onClick={() => shell.setReferenceSplit(props.split !== true)}
+            >
+              <Show when={props.split === true} fallback={<PanelLeftOpen aria-hidden="true" />}>
+                <PanelLeftClose aria-hidden="true" />
+              </Show>
+              {props.split === true ? m.refine_hide_reference() : m.refine_show_reference()}
+            </Button>
+          </Show>
+          {/* The view switches and Match formatting are in the ⋯ menu (Thomas, 2026-12-10). */}
+          <BookTools
+            reference={
+              props.reference === false
+                ? undefined
+                : { shown: props.split === true, set: (on) => shell.setReferenceSplit(on) }
+            }
+          />
         </div>
       </div>
       {/* The panel's width, in every view (Will, 2026-11-17): a zero-height

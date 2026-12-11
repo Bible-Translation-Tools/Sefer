@@ -1,0 +1,282 @@
+[
+  {
+    "id": "php-missing-verse",
+    "book": "PHP",
+    "at": "1:21",
+    "find": "\\v 21 For to me",
+    "replace": "For to me",
+    "meant": "verses: a verse number missing, its text run into the verse before"
+  },
+  {
+    "id": "php-doubled",
+    "book": "PHP",
+    "at": "1:3",
+    "find": "I thank my God",
+    "replace": "I thank my my God",
+    "meant": "words: a word written twice"
+  },
+  {
+    "id": "php-lowercase-christ",
+    "book": "PHP",
+    "at": "2:5",
+    "find": "in Christ Jesus",
+    "replace": "in christ Jesus",
+    "meant": "words: a name in lowercase"
+  },
+  {
+    "id": "php-double-comma",
+    "book": "PHP",
+    "at": "2:25",
+    "find": "my brother and fellow worker",
+    "replace": "my brother,, and fellow worker",
+    "meant": "punctuation: doubled comma"
+  },
+  {
+    "id": "php-digit-in-word",
+    "book": "PHP",
+    "at": "3:5",
+    "find": "on the eighth day",
+    "replace": "on the e1ghth day",
+    "meant": "numbers: a digit inside a word"
+  },
+  {
+    "id": "php-letter-run",
+    "book": "PHP",
+    "at": "3:13",
+    "find": "straining forward",
+    "replace": "strainiiiing forward",
+    "meant": "words: one letter held too long"
+  },
+  {
+    "id": "col-stray-symbol",
+    "book": "COL",
+    "at": "1:3",
+    "find": "We give thanks to God",
+    "replace": "We give thanks to God#",
+    "meant": "characters: a symbol the project never uses"
+  },
+  {
+    "id": "col-question-comma",
+    "book": "COL",
+    "at": "2:8",
+    "find": "empty deceit, according",
+    "replace": "empty deceit?, according",
+    "meant": "punctuation: an odd run of marks"
+  },
+  {
+    "id": "col-verse-order",
+    "book": "COL",
+    "at": "2:16",
+    "find": "\\v 16 So then",
+    "replace": "\\v 17 So then",
+    "meant": "verses: a verse number repeated (16 written as 17)"
+  },
+  {
+    "id": "col-lowercase-sentence",
+    "book": "COL",
+    "at": "4:7",
+    "find": "He is a beloved brother",
+    "replace": "he is a beloved brother",
+    "meant": "words: a sentence that starts in lowercase"
+  },
+  {
+    "id": "col-zero-width",
+    "book": "COL",
+    "at": "4:12",
+    "find": "Epaphras greets you",
+    "replace": "Epaphras gre​ets you",
+    "meant": "characters: an invisible zero-width space inside a word"
+  },
+  {
+    "id": "col-unclosed-footnote",
+    "book": "COL",
+    "at": "4:16",
+    "find": "from Laodicea.",
+    "replace": "from Laodicea.\\f + \\ft Or, the letter written to Laodicea.",
+    "meant": "usfm: a footnote that is never closed"
+  },
+  {
+    "id": "1th-curly-quote",
+    "book": "1TH",
+    "at": "2:13",
+    "find": "God's message",
+    "replace": "God’s message",
+    "meant": "characters: a curly apostrophe where the project writes straight ones"
+  },
+  {
+    "id": "1th-semicolon-pair",
+    "book": "1TH",
+    "at": "2:9",
+    "find": "our labor and toil.",
+    "replace": "our labor and toil;;",
+    "meant": "punctuation: doubled semicolon"
+  },
+  {
+    "id": "1th-empty-verse",
+    "book": "1TH",
+    "at": "4:17",
+    "find": "\\v 17 Then we who are alive, who are left, will together with them be caught up in the clouds to meet the Lord in the air. In this way we will always be with the Lord.",
+    "replace": "\\v 17",
+    "meant": "completeness: a verse left empty"
+  },
+  {
+    "id": "1th-lord-lowercase",
+    "book": "1TH",
+    "at": "4:16",
+    "find": "For the Lord himself",
+    "replace": "For the lord himself",
+    "meant": "words: maybe wrong — 'lord' is lowercase here, capitalised elsewhere"
+  },
+  {
+    "id": "2th-repeated-verse",
+    "book": "2TH",
+    "at": "3:3",
+    "find": "\\v 3 But the Lord",
+    "replace": "\\v 2 But the Lord",
+    "meant": "verses: a verse number written twice"
+  },
+  {
+    "id": "2th-digit",
+    "book": "2TH",
+    "at": "1:11",
+    "find": "every good purpose",
+    "replace": "every g00d purpose",
+    "meant": "numbers: zeros typed for the letter o"
+  },
+  {
+    "id": "2th-doubled-across",
+    "book": "2TH",
+    "at": "1:3",
+    "find": "is growing more and more",
+    "replace": "is growing more and more and",
+    "meant": "words: maybe fine — repetition the project uses on purpose, and one too many"
+  },
+  {
+    "id": "2th-remark",
+    "book": "2TH",
+    "at": "3:17",
+    "find": "I, Paul,",
+    "replace": "\\rem check this with Paul's other letters\nI, Paul,",
+    "meant": "usfm: a remark in the middle of a verse"
+  },
+  {
+    "id": "tit-backslash",
+    "book": "TIT",
+    "at": "1:12",
+    "find": "lazy gluttons",
+    "replace": "lazy\\gluttons",
+    "meant": "usfm or characters: a stray backslash in the text"
+  },
+  {
+    "id": "tit-replacement-char",
+    "book": "TIT",
+    "at": "2:2",
+    "find": "dignified",
+    "replace": "dign�fied",
+    "meant": "characters: a letter lost in an import (�)"
+  },
+  {
+    "id": "tit-casing-tychicus",
+    "book": "TIT",
+    "at": "3:12",
+    "find": "Artemas or Tychicus",
+    "replace": "Artemas or tychicus",
+    "meant": "words: a name in lowercase"
+  },
+  {
+    "id": "tit-missing-verse",
+    "book": "TIT",
+    "at": "2:11",
+    "find": "\\v 11 For the grace",
+    "replace": "For the grace",
+    "meant": "verses: a verse number missing"
+  },
+  {
+    "id": "jas-chapter-label-1",
+    "book": "JAS",
+    "at": "1:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 1\n\\p",
+    "meant": "titles: chapter labels, the pattern"
+  },
+  {
+    "id": "jas-chapter-label-2",
+    "book": "JAS",
+    "at": "2:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 2\n\\p",
+    "meant": "titles: chapter labels, the pattern"
+  },
+  {
+    "id": "jas-chapter-label-3",
+    "book": "JAS",
+    "at": "3:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter Three\n\\p",
+    "meant": "titles: one chapter label written differently"
+  },
+  {
+    "id": "jas-chapter-label-4",
+    "book": "JAS",
+    "at": "4:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 4\n\\p",
+    "meant": "titles: chapter labels, the pattern"
+  },
+  {
+    "id": "jas-chapter-label-5",
+    "book": "JAS",
+    "at": "5:0",
+    "find": "\\p",
+    "replace": "\\cl Chapter 4\n\\p",
+    "meant": "titles: a chapter label with the wrong number"
+  },
+  {
+    "id": "jas-double-space",
+    "book": "JAS",
+    "at": "1:19",
+    "find": "quick to hear",
+    "replace": "quick to  hear",
+    "meant": "characters: two spaces"
+  },
+  {
+    "id": "jas-run-together",
+    "book": "JAS",
+    "at": "1:22",
+    "find": "doers of the word",
+    "replace": "doersoftheword",
+    "meant": "words: maybe wrong — words written without spaces"
+  },
+  {
+    "id": "jas-doubled",
+    "book": "JAS",
+    "at": "3:8",
+    "find": "tame the tongue",
+    "replace": "tame the the tongue",
+    "meant": "words: a word written twice"
+  },
+  {
+    "id": "jas-numerals",
+    "book": "JAS",
+    "at": "5:17",
+    "find": "for three years and six months",
+    "replace": "for 3 years and 6 months",
+    "meant": "numbers: maybe fine — numerals where the project writes numbers as words"
+  },
+  {
+    "id": "jas-exclaim-comma",
+    "book": "JAS",
+    "at": "5:7",
+    "find": "Be patient, then, brothers,",
+    "replace": "Be patient, then! , brothers,",
+    "meant": "punctuation: a mark followed by a stray comma"
+  },
+  {
+    "id": "jas-letter-run",
+    "book": "JAS",
+    "at": "3:5",
+    "find": "great things",
+    "replace": "greeeeat things",
+    "meant": "words: one letter held too long"
+  }
+]

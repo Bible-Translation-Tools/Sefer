@@ -13,12 +13,20 @@ export { FilterList } from "./FilterList";
 export { Input } from "./Input";
 export { Kbd, KBD_CLASS } from "./Kbd";
 export { MultiSelect } from "./MultiSelect";
-export { Menu, MenuCheckbox, MenuItem, MenuLabel, MenuRadio, MenuSeparator } from "./Menu";
+export {
+  Menu,
+  MenuCheckbox,
+  MenuItem,
+  MenuLabel,
+  MenuRadio,
+  MenuSeparator,
+  MenuSwitch,
+} from "./Menu";
 export { Popover, type PopoverAnchor } from "./Popover";
 export { Resizable } from "./Resizable";
 export { SegmentedControl } from "./SegmentedControl";
 export { Select } from "./Select";
-export { Switch } from "./Switch";
+export { Switch, SwitchTrack } from "./Switch";
 export { ariaSortOf, sortIcon, type SortDirection } from "./Table";
 export { Toaster } from "./Toaster";
 export { VirtualList, type VirtualSection } from "./VirtualList";

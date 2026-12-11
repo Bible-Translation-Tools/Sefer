@@ -7,6 +7,7 @@ import jude from "../../../fixtures/small-nt/66-JUD.usfm?raw";
 import malformed from "../../../fixtures/small-nt/99-BAD.usfm?raw";
 import { MemoryFileSystemLive, type MemorySeed } from "../fileSystem/memory";
 import { EN_ULB_SEEDED, enUlbSeededFiles } from "./enUlbSeeded";
+import { PROOFREADING_DEMO, proofreadingDemoFiles } from "./proofreadingDemo";
 
 export const SMALL_NT = "small-nt";
 
@@ -37,11 +38,14 @@ export const FixtureFileSystemLive: Layer.Layer<FileSystem.FileSystem> =
 export const fixtureRoots = (projectsRoot: string): readonly string[] => [
   SMALL_NT_ROOT,
   `${projectsRoot}/${EN_ULB_SEEDED}`,
+  `${projectsRoot}/${PROOFREADING_DEMO}`,
 ];
 
 export const fixtureFileSystem = (projectsRoot: string): Layer.Layer<FileSystem.FileSystem> => {
   const ulb: Record<string, string> = {};
   for (const [name, text] of Object.entries(enUlbSeededFiles()))
     ulb[`${projectsRoot}/${EN_ULB_SEEDED}/${name}`] = text;
+  for (const [name, text] of Object.entries(proofreadingDemoFiles()))
+    ulb[`${projectsRoot}/${PROOFREADING_DEMO}/${name}`] = text;
   return MemoryFileSystemLive({ ...smallNtSeed(), ...ulb });
 };
