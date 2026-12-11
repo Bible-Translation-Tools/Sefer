@@ -36,13 +36,18 @@ It mostly worked, but some cards still covered text. Our guesses at why:
 `ProofreadingLayer.tsx` (`placementFor`, the click handler) and `ProofPopup.tsx` on
 `design/v1-misc-changes`:
 
+- Everything is placed against the whole squiggle's box, not the click, so a card lands in the same
+  place wherever on its squiggle it is clicked.
 - When there is room, the card floats at the window's right edge, 16px in (the app bar's `px-4`),
-  level with the clicked line. Its anchor is a point at `innerWidth - 16`, and it opens to that point's left.
+  level with the squiggle's top. Its anchor is a point at `innerWidth - 16`, and it opens to that point's left.
 - If floating right would cover the words, the editor panel slides left into the page's spare room
   (a CSS `translate`). The card opens once the slide lands, and the editor slides back when the card
   closes. Placement is worked out from the editor's unslid position, so a leftover slide cannot count twice.
-- When other panels (resources) leave no such room, the card sits above or below the clicked line,
-  on whichever side has more space. It is anchored to the line's box, so it never covers that line.
+- When other panels (resources) leave no such room, the card is centred across the editor, just
+  above or below the squiggle, on whichever side has more space. Only that side ever changes.
+- While a card is open, the editor's text greys and the squiggle it is about stays bright. The
+  classes are `proof-focus` on `.cm-host` and `proof-active` on the drawn mark, styled in `app.css`.
+  If CodeMirror redraws that line while the card is open, the mark loses its brightness.
 - The card can be dragged by its header.
 
 ## Open questions for paisano

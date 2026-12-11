@@ -34,8 +34,8 @@ type Placement =
 /**
  * Where the card goes (Thomas, 2026-12-11). Floated to the window's right edge
  * when that leaves the words clear, the editor sliding left into the page's spare
- * room if that is what it takes. When other panels leave no such room, above or
- * below the clicked line, whichever side has more space: never over the text.
+ * room if that is what it takes. When other panels leave no such room, centred
+ * across the editor above or below the squiggle, whichever side has more space.
  */
 const placementFor = (
   words: DOMRect,
@@ -65,6 +65,8 @@ interface Opened {
   readonly finding: Finding | undefined;
   readonly anchor: PopoverAnchor;
   readonly side: "left" | "top" | "bottom";
+  /** The squiggle's drawing, kept bright while the rest of the text greys. */
+  readonly drawn: Element | undefined;
 }
 
 /**
@@ -119,21 +121,14 @@ export function ProofreadingLayer(props: {
     if (mark === undefined) return;
     const check = checkOfMark(mark, props.findingOf);
     if (check === undefined) return;
-    // The card is placed against the line that was clicked: a verse that wraps
-    // has one box per line.
+    // The card is placed against the whole squiggle, not the click: wherever on a
+    // wrapped verse it is clicked, the card lands in the same place (Thomas, 2026-12-11).
     const drawn = event.target instanceof Element ? event.target.closest(".proof-mark") : null;
-    const line = (): DOMRect | undefined =>
-      drawn?.isConnected === true
-        ? ([...drawn.getClientRects()].find((rect) => rect.top <= y && rect.bottom >= y) ??
-          drawn.getBoundingClientRect())
-        : undefined;
-    const y = event.clientY;
-    const at0 = line() ?? new DOMRect(event.clientX, event.clientY, 0, 0);
+    const at0 = drawn?.getBoundingClientRect() ?? new DOMRect(event.clientX, event.clientY, 0, 0);
     let last = at0;
     const box = (): DOMRect => {
-      // Follows the words while the editor slides; the click's line moves with it.
-      const now = line();
-      if (now !== undefined) last = now;
+      // Follows the words while the editor slides or scrolls.
+      if (drawn?.isConnected === true) last = drawn.getBoundingClientRect();
       return last;
     };
     const panel = props.host.closest<HTMLElement>("[data-testid=refine-editor]");
@@ -156,15 +151,26 @@ export function ProofreadingLayer(props: {
         ...(placement.kind === "right"
           ? {
               // A point at the window's right edge, less the app bar's padding,
-              // level with the line's top; the card opens to its left.
+              // level with the squiggle's top; the card opens to its left.
               anchor: {
                 getBoundingClientRect: () =>
                   new DOMRect(globalThis.innerWidth - EDGE, box().top, 0, 0),
               },
               side: "left" as const,
             }
-          : // The clicked line itself: the card opens off its top or bottom edge.
-            { anchor: { getBoundingClientRect: box }, side: placement.kind }),
+          : {
+              // Over the editor: centred across it, just above or below the
+              // squiggle, so only the side it opens on ever changes.
+              anchor: {
+                getBoundingClientRect: () => {
+                  const words = box();
+                  const editor = (panel ?? props.host).getBoundingClientRect();
+                  return new DOMRect(editor.left + editor.width / 2, words.top, 0, words.height);
+                },
+              },
+              side: placement.kind,
+            }),
+        drawn: drawn ?? undefined,
       });
     };
     const slide = placement.kind === "right" ? placement.slide : 0;
@@ -186,6 +192,18 @@ export function ProofreadingLayer(props: {
     panel.addEventListener("transitionend", once, { once: true });
     setTimeout(once, 600);
   };
+  // While a card is open the text greys, all but its squiggle (Thomas, 2026-12-11),
+  // so the eye goes straight to it. Classes only: `app.css` draws it.
+  createEffect(opened, (now) => {
+    if (now === undefined) return;
+    const { host } = props;
+    host.classList.add("proof-focus");
+    now.drawn?.classList.add("proof-active");
+    return () => {
+      host.classList.remove("proof-focus");
+      now.drawn?.classList.remove("proof-active");
+    };
+  });
   // The editor slid for the card goes back when the card closes.
   let slid: HTMLElement | undefined;
   const slideBack = (): void => {

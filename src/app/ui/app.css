@@ -183,6 +183,18 @@
   --proof-color: var(--proof-titles);
 }
 
+/* While a proofreading card is open, the text greys and its squiggle stays bright
+   (ProofreadingLayer's `proof-focus` and `proof-active`). */
+.cm-host.proof-focus .cm-content,
+.cm-host.proof-focus .cm-content * {
+  color: var(--on-surface-tertiary);
+  transition: color 120ms ease-out;
+}
+.cm-host.proof-focus .cm-content .proof-active,
+.cm-host.proof-focus .cm-content .proof-active * {
+  color: var(--on-surface-primary);
+}
+
 /* The popup is the proofreading card alone: no producer line under it. */
 .cm-host .cm-editor .cm-diagnostic:has(.proof-card) {
   padding: 0;
