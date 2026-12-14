@@ -29,6 +29,7 @@ import {
 } from "../primitives";
 import { findingMessage } from "../rules/labelMessages";
 import { SearchDialog } from "../search/SearchDialog";
+import { BackToEditor } from "../workspace/BackToEditor";
 import { EditorPanel } from "../workspace/EditorPanel";
 import { claimSidebar } from "../workspace/sidebarSlot";
 import { codeHelp, codeLabel } from "./findingLabels";
@@ -351,9 +352,15 @@ export function FindingsPanel(props: { readonly code?: string | undefined } = {}
           class="flex min-h-0 flex-col"
         >
           <aside class="flex min-h-0 w-full flex-1 flex-col" data-findings={summary().shown}>
-            {/* The title and its one filter share a row. */}
-            <div class="flex items-center justify-between gap-3 px-3 pt-3 pb-2">
-              <h1 class="text-h3 font-semibold text-on-surface-primary">{m.proof_mode()}</h1>
+            {/* The title and the quiet way back (as History's), the filter under them:
+                "Items to Review" no longer fits beside it in a narrow column. */}
+            <div class="flex flex-col gap-2 px-3 pt-3 pb-2">
+              <div class="flex items-center gap-3">
+                <h1 class="min-w-0 flex-1 text-h3 font-semibold text-on-surface-primary">
+                  {m.proof_mode()}
+                </h1>
+                <BackToEditor quiet />
+              </div>
               <FindingsFilters state={filters} facets={summary().facets} shown={issues().length} />
             </div>
             <div
