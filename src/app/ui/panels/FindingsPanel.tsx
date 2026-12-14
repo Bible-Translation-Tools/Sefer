@@ -353,7 +353,7 @@ export function FindingsPanel(props: { readonly code?: string | undefined } = {}
           <aside class="flex min-h-0 w-full flex-1 flex-col" data-findings={summary().shown}>
             {/* The title and its one filter share a row. */}
             <div class="flex items-center justify-between gap-3 px-3 pt-3 pb-2">
-              <h1 class="text-h3 font-semibold text-on-surface-primary">{m.common_findings()}</h1>
+              <h1 class="text-h3 font-semibold text-on-surface-primary">{m.proof_mode()}</h1>
               <FindingsFilters state={filters} facets={summary().facets} shown={issues().length} />
             </div>
             <div

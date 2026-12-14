@@ -10,7 +10,7 @@ const validateSearch = (search: Record<string, unknown>): { code?: string } =>
 
 export const Route = createFileRoute("/_app/project/$slug/findings")({
   validateSearch,
-  head: () => ({ meta: [{ title: m.page_title({ page: m.common_findings() }) }] }),
+  head: () => ({ meta: [{ title: m.page_title({ page: m.proof_mode() }) }] }),
   component: () => {
     const search = Route.useSearch();
     return <ShellGate>{() => <FindingsPanel code={search().code} />}</ShellGate>;

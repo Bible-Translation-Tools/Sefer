@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { useNavigate, useRouterState } from "@tanstack/solid-router";
 import { Effect } from "effect";
+import Bell from "lucide-solid/icons/bell";
 import BookType from "lucide-solid/icons/book-type";
 import CloudUpload from "lucide-solid/icons/cloud-upload";
 import FileText from "lucide-solid/icons/file-text";
@@ -138,13 +139,14 @@ function CommandItem(props: {
 
 /**
  * The app bar's one menu (☰): what used to sit on the bar as separate buttons
- * — Redo, History, sending and receiving, Save, Share, Findings, Settings —
+ * — Redo, History, sending and receiving, Save, Share, Items to Review, Settings —
  * in the designer's order. Undo stays on the bar as well.
  */
 function MainMenu() {
   const navigate = useNavigate();
   const shell = useShell();
   const [open, setOpen] = createSignal(false, { name: "appBarMenuOpen" });
+  const attention = (): number => shell.findingCounts().errors + shell.findingCounts().warnings;
   const go = (to: "/project/$slug/review"): void =>
     void navigate({ to, params: { slug: shell.slug() }, search: {} });
 
@@ -212,6 +214,15 @@ function MainMenu() {
         icon={<BookType />}
       />
       <MenuSeparator />
+      {/* Every card in the project as one list, filterable by check (Will, 2026-12-14):
+          the editor's switch shows them one at a time; this is the list to work through. */}
+      <CommandItem id="findings.open" testId="menu-alerts" label={m.proof_mode()} icon={<Bell />}>
+        <Show when={attention() > 0}>
+          <span class="min-w-6 rounded-full bg-surface-error px-1.5 text-center text-smallest leading-5 font-semibold text-on-surface-error">
+            {attention() > 999 ? "999+" : attention()}
+          </span>
+        </Show>
+      </CommandItem>
       <CommandItem
         id="project.settings"
         testId="menu-settings"
