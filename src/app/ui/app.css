@@ -183,20 +183,6 @@
   --proof-color: var(--proof-titles);
 }
 
-/* A proofreading card short of room on the right folds the books column to its rail
-   while it is open (ProofreadingLayer's `proof-books-away`, on <html>); the
-   person's own Show/Hide books is untouched and comes back with the close. */
-.proof-books-away .project-panel {
-  flex: 0 0 auto !important;
-}
-.proof-books-away .project-list,
-.proof-books-away [data-slot="resizable-handle"].project-panel {
-  display: none !important;
-}
-.proof-books-away .workspace-panel {
-  flex-basis: 100% !important;
-}
-
 /* While a proofreading card is open, the text greys and its squiggle stays bright
    (ProofreadingLayer's `proof-focus` and `proof-active`). */
 .cm-host.proof-focus .cm-content,

@@ -144,6 +144,16 @@ export interface BookEditorMount extends EditorHandle {
   setProofreading(proofreading: Proofreading | null): void;
   /** The proofreading mark at a document position, for the host's popup. */
   proofAt(at: number): ProofMark | undefined;
+  /** The screen box of the character at a document position (`side` -1: the one before it), or null when it is not drawn. */
+  coordsAt(
+    at: number,
+    side?: -1 | 1,
+  ): {
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+  } | null;
   /** What the linter draws now. */
   diagnostics(): readonly DrawnDiagnostic[];
   /** Called when the drawn set changes, not on every lint pass. Returns the detach. */
@@ -496,6 +506,7 @@ export function mountBookEditor(options: BookEditorOptions): BookEditorMount {
       forceLinting(created);
     },
     proofAt: (at: number) => proofAt(created, at),
+    coordsAt: (at: number, side?: -1 | 1) => created.coordsAtPos(at, side),
     resume: (place: RememberedPlace) => {
       const at = placeOf(created.state, place);
       if (at === undefined || at <= 0) return undefined;

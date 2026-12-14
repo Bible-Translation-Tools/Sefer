@@ -13,9 +13,10 @@ export interface ProofPopupProps {
   readonly check: ProofCheck;
   /** The host finding behind the mark; absent for the engine's own (verse numbers, markup). */
   readonly finding: Finding | undefined;
+  /** The squiggle on the clicked line: the card opens below it, or above when there is no room. */
   readonly anchor: PopoverAnchor;
-  /** Left of a point at the window's right edge, or centred above or below the squiggle. */
-  readonly side: "left" | "top" | "bottom";
+  /** Opened from the keyboard: focus goes to its first answer, and back to the text on close. */
+  readonly fromKeyboard: boolean;
   /** The verse the mark is in, labelled in the project's book names; the group's name when unknown. */
   readonly place: string | undefined;
   readonly onClose: () => void;
@@ -70,10 +71,17 @@ export function ProofPopup(props: ProofPopupProps) {
       onOpenChange={(open) => {
         if (!open) props.onClose();
       }}
-      side={props.side}
-      align={props.side === "left" ? "start" : "center"}
-      contentRef={(panel) => (card = panel)}
-      sideOffset={props.side === "left" ? 0 : 6}
+      side="bottom"
+      align="center"
+      contentRef={(panel) => {
+        card = panel;
+        // The popover moves focus only when a control opens it; this one mounts open.
+        if (props.fromKeyboard)
+          setTimeout(() =>
+            panel.querySelector<HTMLElement>("[data-proof-answers] button")?.focus(),
+          );
+      }}
+      sideOffset={6}
       class="proof-card w-max max-w-[280px] rounded-2xl border border-surface-border bg-surface-primary p-3! shadow-(--shadow-large)"
     >
       <div data-testid="proof-popup" class="flex flex-col gap-3">
@@ -112,7 +120,7 @@ export function ProofPopup(props: ProofPopupProps) {
             Equal halves when both fit on one line, else each the full width (2026-12-11):
             each grows from half the row but never below its own label, so a long label
             pushes it onto its own line, where it grows to the whole row. */}
-        <div class="flex flex-wrap items-center gap-2">
+        <div data-proof-answers class="flex flex-wrap items-center gap-2">
           <Show when={props.mark.actions[0]}>
             {(fix) => (
               <Button

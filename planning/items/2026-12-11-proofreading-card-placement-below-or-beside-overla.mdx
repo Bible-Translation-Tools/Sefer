@@ -2,9 +2,9 @@
 id: 2c9b6551-98cf-452a-a1ab-a4cab1ce3d23
 title: "Proofreading card placement: below-or-beside overlapped text; parked at always-right"
 kind: followup
-status: discussing
+status: done
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-14
 sha: ec03f05a
 tags: [proofreading]
 ---
@@ -67,3 +67,17 @@ It mostly worked, but some cards still covered text. Our guesses at why:
   does this)?
 - Sliding the editor is a designer's stand-in. Is it acceptable, or should the reference column or
   the page make room instead?
+
+## What landed (2026-12-14)
+
+The anchored version, with the two inputs fixed rather than the placement steered by hand:
+
+- The anchor is the squiggle's part on the clicked line (or the caret's line, from the keyboard),
+  read through the editor's `coordsAt`, so a wrapped verse-wide mark places the card by the line
+  that was clicked, not its whole paragraph.
+- The card asks for below, centred; ui-sdk measures the real card and flips it above or shifts it
+  along when it does not fit. No guessed size, no side chosen in our code.
+- The right-edge float, the editor slide and `proof-books-away` are gone, and with them the
+  question of routing them through the shell.
+- `Mod-.` (Show the issue at the cursor) opens the card for the mark at the caret, focus on its
+  first answer, back to the text on Esc.

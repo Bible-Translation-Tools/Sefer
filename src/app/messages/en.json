@@ -2073,6 +2073,7 @@
   "proof_check_digit": "A number sits in a place this project rarely has one. Check it belongs in the text.",
   "proof_more": "More…",
   "proof_always_allow": "Always allow",
+  "proof_show_here": "Show the issue at the cursor",
   "proof_less": "Less",
   "proof_usfm_errors": "This book has USFM errors. Turn on USFM to see them.",
   "settings_search_label": "Search settings",
