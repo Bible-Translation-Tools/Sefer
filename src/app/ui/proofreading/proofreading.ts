@@ -1,26 +1,28 @@
 import type { ProofClass, ProofMark, Proofreading } from "@wycliffeassociates/sefer-editor";
 
 import { m } from "#app/paraglide/messages";
+import { sousWords } from "#app/sousWords";
 import type { Finding } from "#core/findings/finding";
+import type { SousCatalog } from "#core/findings/messages";
 import {
   PROOF_GROUPS,
   proofCheckOf,
   type ProofCheck,
   type ProofGroup,
 } from "#core/findings/proofreading";
+import { FINDING_MESSAGES_EN } from "#core/galley/galley";
 
-/** A group's name, as the popup's header says it. */
-export const groupName = (group: ProofGroup): string =>
-  ({
-    verses: m.proof_group_verses,
-    usfm: m.proof_group_usfm,
-    completeness: m.proof_group_completeness,
-    characters: m.proof_group_characters,
-    punctuation: m.proof_group_punctuation,
-    words: m.proof_group_words,
-    numbers: m.proof_group_numbers,
-    titles: m.proof_group_titles,
-  })[group]();
+import { codeHelp } from "../panels/findingLabels";
+
+/** A group's name, as the popup's header says it: the Sous catalog's `group.<id>`. */
+export const groupName = (group: ProofGroup): string => {
+  const id = `group.${group}`;
+  // SAFETY: a catalog is the Sous JSON, keyed by every id it holds; group.<id> is one of
+  // them, missing only where a language has not translated it yet (undefined).
+  const said = (catalog: SousCatalog): string | undefined =>
+    (catalog as Readonly<Record<string, { readonly headline?: string } | undefined>>)[id]?.headline;
+  return said(sousWords().catalog) ?? said(FINDING_MESSAGES_EN) ?? group;
+};
 
 const CHECK_TEXT: Readonly<Record<string, () => string>> = {
   verse_missing: m.proof_check_verse_missing,
@@ -56,7 +58,9 @@ const CHECK_TEXT: Readonly<Record<string, () => string>> = {
 
 /** The popup's short why-and-what for a check. */
 export const checkText = (check: ProofCheck): string =>
-  (CHECK_TEXT[check.check] ?? m.proof_check_usfm)();
+  (check.check === undefined ? undefined : CHECK_TEXT[check.check]?.()) ??
+  codeHelp(check.code) ??
+  m.proof_check_usfm();
 
 /** The check behind a drawn mark: a host finding by its id, an engine one by its source. */
 export const checkOfMark = (
@@ -64,8 +68,7 @@ export const checkOfMark = (
   findingOf: (id: string) => Finding | undefined,
 ): ProofCheck | undefined => {
   const finding = mark.id === undefined ? undefined : findingOf(mark.id);
-  if (finding !== undefined)
-    return proofCheckOf(finding.producer, finding.code, finding.described?.id);
+  if (finding !== undefined) return proofCheckOf(finding.producer, finding.code, finding.described);
   const slash = mark.source.indexOf("/");
   return slash < 0
     ? undefined
