@@ -18,12 +18,15 @@ import { assignmentAt, isContainerClass } from "./model/registry";
 
 /** The verse the caret is in: the last one whose marker starts at or before it, or -1 before the first. */
 export const verseIndexAt = (structure: DocStructure, pos: number): number => {
-  let found = -1;
-  for (let k = 0; k < structure.verses.length; k++) {
-    if (structure.verses[k].markerFrom > pos) break;
-    found = k;
+  // Verses are in document order; a binary search, since the linter asks once per mark.
+  let low = 0;
+  let high = structure.verses.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (structure.verses[mid].markerFrom > pos) high = mid;
+    else low = mid + 1;
   }
-  return found;
+  return low - 1;
 };
 
 /** Lines that are not a verse's text: a heading, a chapter number, a book's front matter. */

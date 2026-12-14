@@ -3,6 +3,7 @@ import { StateEffect, StateField, type EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 import { structureAt } from "../core/model/docStructure";
+import { verseIndexAt } from "../core/verseLines";
 
 /**
  * Proofreading: the host's way of looking at the linter's marks.
@@ -135,14 +136,7 @@ export function proofread(state: EditorState, marks: CmDiagnostic[]): CmDiagnost
   const structure = structureAt(state);
   const chapterOf = (at: number): number =>
     structure.chapters.findIndex((row) => at >= row.from && at <= row.to);
-  const verseOf = (at: number): number => {
-    let found = -1;
-    for (let i = 0; i < structure.verses.length; i++) {
-      if (structure.verses[i].markerFrom > at) break;
-      found = i;
-    }
-    return found;
-  };
+  const verseOf = (at: number): number => verseIndexAt(structure, at);
 
   const widened = (mark: CmDiagnostic, how: ProofClass["widen"]): CmDiagnostic => {
     if (how === undefined) return mark;
@@ -173,18 +167,35 @@ export function proofread(state: EditorState, marks: CmDiagnostic[]): CmDiagnost
 
   const chapters = new Set<number>();
   const verses = new Set<number>();
+  // The spans shown so far, by `from`; they never overlap, so `to` is in order too.
   const spans: { from: number; to: number }[] = [];
+  const spanSlot = (from: number): number => {
+    let low = 0;
+    let high = spans.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (spans[mid].from < from) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  };
+  const overlapsSpan = (from: number, to: number): boolean => {
+    const slot = spanSlot(from);
+    return (
+      (slot > 0 && spans[slot - 1].to > from) || (slot < spans.length && spans[slot].from < to)
+    );
+  };
   const out: CmDiagnostic[] = [];
   for (const { mark, kind, id } of classed) {
     const chapter = chapterOf(mark.from);
     const verse = verseOf(mark.from);
     if (kind.breadth !== "chapter" && chapters.has(chapter)) continue;
     if (kind.breadth === "span" && verses.has(verse)) continue;
-    if (kind.breadth === "span" && spans.some((s) => mark.from < s.to && mark.to > s.from))
-      continue;
+    if (kind.breadth === "span" && overlapsSpan(mark.from, mark.to)) continue;
     if (kind.breadth === "chapter") chapters.add(chapter);
     if (kind.breadth === "verse") verses.add(verse);
-    if (kind.breadth === "span") spans.push({ from: mark.from, to: mark.to });
+    if (kind.breadth === "span")
+      spans.splice(spanSlot(mark.from), 0, { from: mark.from, to: mark.to });
     const shown: CmDiagnostic = { ...mark, markClass: `proof-mark ${kind.markClass}` };
     proofOf.set(shown, {
       group: kind.group,
