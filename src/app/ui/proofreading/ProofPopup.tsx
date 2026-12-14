@@ -20,7 +20,8 @@ export interface ProofPopupProps {
   /** The verse the mark is in, labelled in the project's book names; the group's name when unknown. */
   readonly place: string | undefined;
   readonly onClose: () => void;
-  readonly onIgnore: () => void;
+  /** OK here; absent where the mark may not be waved through (the markup's own errors). */
+  readonly onIgnore: (() => void) | undefined;
   /** Paisano's lint card answers: always allow the flagged text. Turning a check off is in Settings. */
   readonly allow: { readonly label: string; readonly run: () => void } | undefined;
 }
@@ -133,14 +134,18 @@ export function ProofPopup(props: ProofPopupProps) {
               </Button>
             )}
           </Show>
-          <Button
-            variant="accent"
-            class={HALF}
-            data-testid="proof-ignore"
-            onClick={close(props.onIgnore)}
-          >
-            {m.common_fine_here()}
-          </Button>
+          <Show when={props.onIgnore}>
+            {(okHere) => (
+              <Button
+                variant="accent"
+                class={HALF}
+                data-testid="proof-ignore"
+                onClick={close(okHere())}
+              >
+                {m.common_fine_here()}
+              </Button>
+            )}
+          </Show>
           <Show when={props.allow}>
             {(answer) => (
               <Button

@@ -80,18 +80,12 @@ export interface ProofView {
   readonly on: boolean;
   /** USFM mode: the markup's own errors show there, and only there. */
   readonly usfm: boolean;
-  /** The groups hidden in this project. */
-  readonly hidden: ReadonlySet<string>;
-  /** Engine marks Ignored this session (`isIgnored`): they have no stored "fine here". */
-  readonly ignored: readonly IgnoredMark[];
-  /** Engine checks turned off this session, by the mark's source. */
-  readonly off: ReadonlySet<string>;
   /** The mark whose card is open, drawn bright while the rest of the text greys. */
-  readonly active: IgnoredMark | undefined;
+  readonly active: ActiveMark | undefined;
 }
 
-/** An engine mark's place, as its popup saw it, for an Ignore that lasts the session. */
-export interface IgnoredMark {
+/** The open card's mark, as the editor drew it (widened, for a verse-wide one). */
+export interface ActiveMark {
   readonly source: string;
   readonly from: number;
   readonly to: number;
@@ -101,19 +95,18 @@ export interface IgnoredMark {
 const MARKER_REACH = 12;
 
 /**
- * Whether a mark is one Ignored this session. By overlap, not by its start: the
- * editor widens a verse-wide mark to its whole verse after classifying it, so the
- * popup's range covers the verse while the classified mark sits on the verse
- * marker just after it (a verse gap is found at `\\v 22`, drawn over verse 20).
+ * Whether a mark is the open card's. By overlap, not by its start: the editor
+ * widens a verse-wide mark to its whole verse after classifying it, so the card's
+ * range covers the verse while the classified mark sits on the verse marker just
+ * after it (a verse gap is found at `\\v 22`, drawn over verse 20).
  */
-const isIgnored = (
-  ignored: readonly IgnoredMark[],
+const isActive = (
+  active: ActiveMark,
   mark: { readonly source: string; readonly from: number; readonly to: number },
 ): boolean =>
-  ignored.some(
-    (each) =>
-      each.source === mark.source && mark.from >= each.from && mark.from <= each.to + MARKER_REACH,
-  );
+  active.source === mark.source &&
+  mark.from >= active.from &&
+  mark.from <= active.to + MARKER_REACH;
 
 /** What the editor needs to sort its marks: the group of each, or nothing to leave it out. */
 export const proofreadingFor = (
@@ -122,18 +115,16 @@ export const proofreadingFor = (
 ): Proofreading => ({
   classify: (mark): ProofClass | undefined => {
     const check = checkOfMark(mark, findingOf);
-    if (check === undefined || isIgnored(view.ignored, mark)) return undefined;
-    if (view.off.has(mark.source)) return undefined;
+    if (check === undefined) return undefined;
     // Markup errors are USFM's business: shown in USFM mode whatever the switch says.
-    if (check.group === "usfm" ? !view.usfm : !view.on || view.hidden.has(check.group))
-      return undefined;
+    if (check.group === "usfm" ? !view.usfm : !view.on) return undefined;
     return {
       group: check.group,
       breadth: check.breadth,
       rank: PROOF_GROUPS.indexOf(check.group),
       // Drawn by the editor itself, so the brightness outlives a redraw of the line.
       markClass:
-        view.active !== undefined && isIgnored([view.active], mark)
+        view.active !== undefined && isActive(view.active, mark)
           ? `proof-${check.group} proof-active`
           : `proof-${check.group}`,
       ...(check.widen === undefined ? {} : { widen: check.widen }),

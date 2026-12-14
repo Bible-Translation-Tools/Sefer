@@ -50,6 +50,11 @@ export interface ProofMark {
   readonly to: number;
   /** The mark's buttons: an engine fix, the host's own answers. */
   readonly actions: readonly { readonly name: string; readonly run: () => void }[];
+  /**
+   * OK here, for a mark the host has nowhere to store an answer for (the engine's
+   * own): hidden while this editor lives, its place following the text through edits.
+   */
+  readonly dismiss: () => void;
 }
 
 export interface Proofreading {
@@ -72,11 +77,48 @@ export const proofField = StateField.define<Proofreading | null>({
   },
 });
 
+/** Where a dismissed mark was found (before any widening), and by whom. */
+interface Dismissed {
+  readonly source: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+const dismissProof = StateEffect.define<Dismissed>();
+
+/** The marks dismissed with OK here, mapped through every edit so they stay on their text. */
+const dismissedField = StateField.define<readonly Dismissed[]>({
+  create: () => [],
+  update(held, tr) {
+    let next =
+      tr.docChanged && held.length > 0
+        ? held.map((each) => ({
+            source: each.source,
+            from: tr.changes.mapPos(each.from, 1),
+            to: Math.max(tr.changes.mapPos(each.from, 1), tr.changes.mapPos(each.to, -1)),
+          }))
+        : held;
+    for (const effect of tr.effects) if (effect.is(dismissProof)) next = [...next, effect.value];
+    return next;
+  },
+});
+
+/** The proofreading state the editor carries: the host's grouping and the marks dismissed. */
+export const proofreadingState = [proofField, dismissedField];
+
+/** Whether proofreading changed in a way the linter must redraw for: a new grouping, a dismissal. */
+export const proofreadingChanged = (before: EditorState, after: EditorState): boolean =>
+  after.field(proofField, false) !== before.field(proofField, false) ||
+  after.field(dismissedField, false) !== before.field(dismissedField, false);
+
 /** A host finding's id, carried beside the CodeMirror diagnostic built from it. */
 export const hostIdOf = new WeakMap<CmDiagnostic, string>();
 
 /** What proofreading made of a drawn mark, for the host's popup (`proofAt`). */
-const proofOf = new WeakMap<CmDiagnostic, Omit<ProofMark, "actions">>();
+const proofOf = new WeakMap<
+  CmDiagnostic,
+  Omit<ProofMark, "actions" | "dismiss"> & { readonly found: Dismissed }
+>();
 
 /**
  * The proofreading mark at `at`, the narrowest when marks nest, with its
@@ -92,10 +134,12 @@ export function proofAt(view: EditorView, at: number): ProofMark | undefined {
   const { mark, from, to } = best;
   const held = proofOf.get(mark);
   if (held === undefined) return undefined;
+  const { found, ...shown } = held;
   return {
-    ...held,
+    ...shown,
     from,
     to,
+    dismiss: () => view.dispatch({ effects: dismissProof.of(found) }),
     actions: (mark.actions ?? []).map((action) => ({
       name: action.name,
       run: () => action.apply(view, from, to),
@@ -137,6 +181,11 @@ export function proofread(state: EditorState, marks: CmDiagnostic[]): CmDiagnost
   const chapterOf = (at: number): number =>
     structure.chapters.findIndex((row) => at >= row.from && at <= row.to);
   const verseOf = (at: number): number => verseIndexAt(structure, at);
+  const dismissed = state.field(dismissedField, false) ?? [];
+  const isDismissed = (mark: CmDiagnostic): boolean =>
+    dismissed.some(
+      (each) => each.source === (mark.source ?? "") && mark.from <= each.to && mark.to >= each.from,
+    );
 
   const widened = (mark: CmDiagnostic, how: ProofClass["widen"]): CmDiagnostic => {
     if (how === undefined) return mark;
@@ -149,6 +198,8 @@ export function proofread(state: EditorState, marks: CmDiagnostic[]): CmDiagnost
   };
 
   const classed = marks.flatMap((mark) => {
+    if (isDismissed(mark)) return [];
+    const found: Dismissed = { source: mark.source ?? "", from: mark.from, to: mark.to };
     const id = hostIdOf.get(mark);
     const kind = config.classify({
       source: mark.source ?? "",
@@ -156,7 +207,7 @@ export function proofread(state: EditorState, marks: CmDiagnostic[]): CmDiagnost
       from: mark.from,
       to: mark.to,
     });
-    return kind === undefined ? [] : [{ mark: widened(mark, kind.widen), kind, id }];
+    return kind === undefined ? [] : [{ mark: widened(mark, kind.widen), kind, id, found }];
   });
   classed.sort(
     (a, b) =>
@@ -186,7 +237,7 @@ export function proofread(state: EditorState, marks: CmDiagnostic[]): CmDiagnost
     );
   };
   const out: CmDiagnostic[] = [];
-  for (const { mark, kind, id } of classed) {
+  for (const { mark, kind, id, found } of classed) {
     const chapter = chapterOf(mark.from);
     const verse = verseOf(mark.from);
     if (kind.breadth !== "chapter" && chapters.has(chapter)) continue;
@@ -205,6 +256,7 @@ export function proofread(state: EditorState, marks: CmDiagnostic[]): CmDiagnost
       ...(mark.renderMessage === undefined ? {} : { renderMessage: mark.renderMessage }),
       from: mark.from,
       to: mark.to,
+      found,
     });
     if (id !== undefined) hostIdOf.set(shown, id);
     out.push(shown);

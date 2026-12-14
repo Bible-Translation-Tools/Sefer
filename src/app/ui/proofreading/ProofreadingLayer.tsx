@@ -1,7 +1,7 @@
 import type { BookEditorMount, EditorBook } from "@wycliffeassociates/sefer-editor";
 import type { BookId } from "@wycliffeassociates/sefer-text/book";
 import { Option } from "effect";
-import { Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
+import { Show, createEffect, createSignal, onCleanup } from "solid-js";
 
 import { m } from "#app/paraglide/messages";
 import { useShell } from "#app/ProjectContext";
@@ -14,7 +14,7 @@ import { registerCommand } from "../../commands";
 import { allow, fineHere, flaggedText } from "../../suppressAnswers";
 import { type PopoverAnchor } from "../primitives";
 import { ProofPopup } from "./ProofPopup";
-import { checkOfMark, proofreadingFor, type IgnoredMark, type ProofMark } from "./proofreading";
+import { checkOfMark, proofreadingFor, type ProofMark } from "./proofreading";
 
 /** A screen box, as the editor reports one for a document position. */
 interface Box {
@@ -91,27 +91,14 @@ export function ProofreadingLayer(props: {
   const services = shell.services;
   const keys = shellKeys(services.settings);
   const on = settingSignal(services, keys.proofreading);
-  const hiddenAll = settingSignal(services, keys.hiddenProofGroups);
-  const [ignored, setIgnored] = createSignal<readonly IgnoredMark[]>([], {
-    name: "proofreadingIgnored",
-  });
-  // Stand-ins for the engine's own marks (verse numbers, markup), which carry no
-  // stored answers: every card offers Always allow (Thomas, 2026-12-10). Turning a check
-  // off is in Settings only (Thomas, 2026-12-11), so nothing is switched off here.
   const [opened, setOpened] = createSignal<Opened | undefined>(undefined, {
     name: "proofreadingOpened",
   });
-
-  const root = (): string => shell.project()?.root ?? "";
-  const hidden = createMemo(() => new Set(hiddenAll()[root()] ?? []), { name: "proofHidden" });
 
   createEffect(
     () => ({
       on: on(),
       usfm: shell.mode() === "usfm",
-      hidden: hidden(),
-      ignored: ignored(),
-      off: new Set<string>(),
       active: opened()?.mark,
     }),
     (view) => {
@@ -204,6 +191,19 @@ export function ProofreadingLayer(props: {
     return undefined;
   };
 
+  /**
+   * OK here by kind of mark (Will, 2026-12-14). A host finding stores it in the
+   * project. The engine's verse numbering has nowhere to store it, so the editor
+   * hides that one mark while it lives (a verse left out on purpose, Matthew 17:21).
+   * The markup's own errors get none: broken USFM is fixed, not waved through.
+   */
+  const okHere = (at: Opened): (() => void) | undefined => {
+    const finding = at.finding;
+    if (finding?.suppression?.here !== undefined) return () => fineHere(shell, finding);
+    if (at.check.group === "usfm") return undefined;
+    return at.mark.dismiss;
+  };
+
   return (
     <Show when={opened()} keyed>
       {(at) => (
@@ -215,25 +215,10 @@ export function ProofreadingLayer(props: {
           fromKeyboard={at.fromKeyboard}
           place={placeOf(at.mark)}
           onClose={() => setOpened(undefined)}
-          onIgnore={() => {
-            if (at.finding?.suppression?.here !== undefined) fineHere(shell, at.finding);
-            else setIgnored([...untrack(ignored), at.mark]);
-          }}
+          onIgnore={okHere(at)}
           allow={
             at.finding?.suppression?.everywhere === undefined
-              ? (() => {
-                  const text = props.textBetween(at.mark.from, at.mark.to);
-                  return {
-                    // A verse-wide mark would quote the whole verse; past a few words, the plain answer.
-                    label:
-                      text.length <= 24 && !text.includes("\n")
-                        ? m.common_always_allow_text({ text })
-                        : m.proof_always_allow(),
-                    // The engine gives no stable key for "this kind of thing", so this
-                    // stand-in allows the one place, as OK here does.
-                    run: () => setIgnored([...untrack(ignored), at.mark]),
-                  };
-                })()
+              ? undefined
               : {
                   label: m.common_always_allow_text({ text: flaggedText(shell, at.finding) }),
                   run: () => allow(shell, at.finding!),
