@@ -30,6 +30,7 @@ import {
   MenuRadio,
   MenuSeparator,
   PanelHeader,
+  SegmentedControl,
   Tooltip,
   VirtualList,
   ariaSortOf,
@@ -390,9 +391,25 @@ const CatalogueRowView = (props: {
   </div>
 );
 
-const CatalogueToolbar = (props: { readonly filters: Filters }) => (
+const CatalogueToolbar = (props: {
+  readonly filters: Filters;
+  /** Gateway-language repos, behind Settings' `projects.showGateways`. */
+  readonly gatewaysOffered: boolean;
+}) => (
   <div class="flex flex-wrap items-center gap-3">
     <PanelHeader title={m.common_projects_available_on_wacs()} />
+    <Show when={props.gatewaysOffered}>
+      <SegmentedControl
+        size="md"
+        label={m.landing_repos_label()}
+        items={[
+          { value: "translation" as const, label: m.landing_repos_consolidated() },
+          { value: "gateway" as const, label: m.landing_gateway_languages() },
+        ]}
+        value={props.filters.kind()}
+        onChange={props.filters.setKind}
+      />
+    </Show>
     <Coachmark
       show={onboarding.step("projects") === "search"}
       title={m.onboarding_search_title()}
@@ -583,7 +600,10 @@ export function WacsProjects(props: { readonly downloads: DownloadTracker }) {
 
   return (
     <section class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <CatalogueToolbar filters={filters} />
+      <CatalogueToolbar
+        filters={filters}
+        gatewaysOffered={services.settings.get(shellKeys(services.settings).showGatewayProjects)}
+      />
 
       <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         <Show when={problem() !== ""}>
