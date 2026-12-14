@@ -210,14 +210,3 @@
 }
 
 /* The popup is the proofreading card alone: no producer line under it. */
-.cm-host .cm-editor .cm-diagnostic:has(.proof-card) {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.cm-host .cm-editor .cm-diagnostic:has(.proof-card) .cm-diagnosticSource {
-  display: none;
-}
-.cm-host .cm-editor .cm-tooltip-lint:has(.proof-card) {
-  padding: 0;
-}

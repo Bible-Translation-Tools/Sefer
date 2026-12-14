@@ -1679,7 +1679,6 @@
   "sync_chip_uploaded": "Subido {when}",
   "sync_chip_waiting": "{count} guardados sin subir",
   "status_saved": "Guardado",
-  "status_saved_tooltip": "Todos los cambios están en una versión guardada.",
   "status_unsaved": "Cambios sin guardar",
   "status_unsaved_tooltip": "Tus cambios se mantienen a salvo en este dispositivo mientras escribes. Guardar los registra como una versión.",
   "status_not_saved": "Cambios sin copia de seguridad",
@@ -1797,7 +1796,6 @@
   "review_versions_upload": "Subir",
   "review_versions_uploading": "Subiendo…",
   "cloud_everything_is_on_wacs": "Todo está en WACS",
-  "app_bar_saved_review_tooltip": "Guardado en este dispositivo. Revisa tus cambios para conservarlos como una versión.",
   "app_bar_autosaved": "Todos los cambios se guardan automáticamente.",
   "app_bar_save_changes": "Guardar",
   "findings_filter": "Filtrar",
@@ -1810,7 +1808,6 @@
   "findings_filter_row": "{label} ({count})",
   "findings_ignore": "Ignorar",
   "proof_mode": "Elementos para revisar",
-  "proof_options": "Más opciones",
   "proof_always_allow": "Permitir siempre",
   "settings_search_label": "Buscar en la configuración",
   "settings_search_empty": "Ninguna configuración coincide con «{query}»."

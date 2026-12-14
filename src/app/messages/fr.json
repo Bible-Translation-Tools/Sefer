@@ -1714,7 +1714,6 @@
   "review_versions_upload": "Téléverser",
   "review_versions_uploading": "Téléversement…",
   "cloud_everything_is_on_wacs": "Tout est sur WACS",
-  "app_bar_saved_review_tooltip": "Enregistré sur cet appareil. Vérifiez vos modifications pour les garder comme version.",
   "app_bar_autosaved": "Toutes les modifications sont enregistrées automatiquement.",
   "app_bar_save_changes": "Enregistrer",
   "findings_filter": "Filtrer",
@@ -1727,7 +1726,6 @@
   "findings_filter_row": "{label} ({count})",
   "findings_ignore": "Ignorer",
   "proof_mode": "Éléments à vérifier",
-  "proof_options": "Plus d’options",
   "proof_always_allow": "Toujours autoriser",
   "settings_search_label": "Rechercher dans les paramètres",
   "settings_search_empty": "Aucun paramètre ne correspond à « {query} »."
