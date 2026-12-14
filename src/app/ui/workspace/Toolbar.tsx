@@ -194,8 +194,8 @@ function useUsfmErrors(): () => boolean {
 
 /**
  * The book's tools, at the end of the editor's own header: search, what the
- * header puts between (Show reference), and the book's kebab — the USFM and
- * One chapter switches, and Formatting.
+ * header puts between (Show reference), and the book's ⋯ menu — the Show USFM
+ * and Form Mode switches, and Match formatting.
  */
 // Module-level, not per mount: turning Show resources on re-lays the workspace and
 // remounts this header, and the menu should stay open across that.

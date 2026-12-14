@@ -8,7 +8,7 @@ The project keeps following those Writer projects until told to stop.
 
 ## Sub-features
 
-- `languages` the projects page's **Writer repos** lists languages with Writer projects; search by code or the start of a word in a name.
+- `languages` **Migrate from Writer** lists languages with Writer projects; search by code or the start of a word in a name.
 - `books` `/migrate` lists the language's books by testament, each marked checking, the owner, `choose · N`, or refused.
 - `choose` a book's copies as rows (who, status, updated, health, passages that differ); a radio picks one; **Compare** reads two.
 - `recommended` "Use the recommended one for N books": Primary, else newest Active, never Inactive.
@@ -19,7 +19,7 @@ The project keeps following those Writer projects until told to stop.
 
 ## How to get to it (user POV)
 
-- Projects page → **Writer repos** (in "Projects Available on WACS") → a language row.
+- Settings → **Consolidating Writer repos** on, then the projects page's **Migrate from Writer** → a language row.
 - Projects page drop zone → "import individual Writer projects".
 - `/migrate` directly; `/migrate?language=<code>` lists that language's books on arrival.
 - From a project: the sidebar's **Add a book…** (`/migrate?into=<root>`).

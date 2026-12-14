@@ -30,8 +30,7 @@ const HALF = "min-w-fit flex-[1_1_calc(50%-4px)]";
 /**
  * A proofreading mark's popup, opened by a click on it: the verse it is in,
  * the engine's sentence, then the lint card's answers — a quick fix when there
- * is one, OK here, Always allow where the finding has it, and Turn off in the
- * kebab at the top right.
+ * is one, OK here, and Always allow. Turning a check off is in Settings.
  */
 export function ProofPopup(props: ProofPopupProps) {
   const [more, setMore] = createSignal(false, { name: "proofMore" });
