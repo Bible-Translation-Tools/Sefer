@@ -171,8 +171,10 @@ export function ChapterLabelsDialog(props: {
   /** The project's most used word: how many chapters read it, every book summed. */
   const mostUsed = createMemo((): { readonly word: string; readonly count: number } | undefined => {
     const totals = new Map<string, number>();
+    // Psalms' own word ("Psalm") is not the project's: it keeps it, and nothing else should take it.
     for (const row of rows())
-      for (const [word, count] of row.words) totals.set(word, (totals.get(word) ?? 0) + count);
+      if (row.id !== "PSA")
+        for (const [word, count] of row.words) totals.set(word, (totals.get(word) ?? 0) + count);
     let best: { word: string; count: number } | undefined;
     for (const [word, count] of totals)
       if (best === undefined || count > best.count) best = { word, count };
@@ -336,7 +338,8 @@ export function ChapterLabelsDialog(props: {
           <Button
             variant="primary"
             disabled={
-              (consistent() && choices().size === 0 && ownWord() === undefined) ||
+              (choices().size === 0 &&
+                (word() === "" || (consistent() && ownWord() === undefined))) ||
               rows().every((row) => wordFor(row) === undefined)
             }
             data-testid="chapter-labels-standardize"
