@@ -75,14 +75,16 @@ const LEAVE = "";
 const OTHER = "other";
 
 /**
- * Chapter labels, per book: opened from a chapter's title. Each book with
- * labels is a row: leave it, or pick the word its chapters should read (its
- * own words, most used first, or another), and Standardize makes each chosen
- * book one book label with that word (`chapterLabels.standardize`). Labels a
- * book writes its own way ("Psalm One") are listed under it and never changed;
- * one whose number is not its chapter's can be renumbered or removed
- * (`chapterLabels.fix`). A project with no labels reads numbers only, which is
- * fine; "Add a word" lists every book so one can be given.
+ * Chapter labels: opened from a chapter's title. It opens on the one fix most
+ * Bibles want (Will, 2026-12-15): every book gets one label before chapter 1
+ * with the project's most used word, and the labels chapters write their own
+ * way go (`chapterLabels.standardize`); a printer that wants no labels drops
+ * them downstream, but cannot put back ones that were never written. Psalms
+ * keeps its own word ("Psalm"). The word can be changed, and "Adjust per book"
+ * folds away a row per book: leave it, or pick its word, with the labels it
+ * writes its own way listed under it to remove, renumber or go to one at a
+ * time (`chapterLabels.fix`). A project with no labels reads numbers only,
+ * which is fine; "Add a word" opens the same fix with no word yet.
  */
 export function ChapterLabelsDialog(props: {
   readonly open: boolean;
@@ -91,7 +93,12 @@ export function ChapterLabelsDialog(props: {
   const shell = useShell();
   const [adding, setAdding] = createSignal(false);
   const openChange = (open: boolean): void => {
-    if (!open) setAdding(false);
+    if (!open) {
+      setAdding(false);
+      setOwnWord(undefined);
+      setChoices(new Map());
+      setTyped(new Map());
+    }
     props.onOpenChange(open);
   };
   const books = createMemo((): readonly Row[] => {
@@ -119,8 +126,8 @@ export function ChapterLabelsDialog(props: {
       ];
     });
   });
-  const rows = createMemo(() => books().filter((row) => row.labeled || adding()));
-  const unlabeled = createMemo(() => books().filter((row) => !row.labeled).length);
+  /** Every book once any has a label (or a word is being added): a book without one gets the word too. */
+  const rows = createMemo(() => (adding() || books().some((row) => row.labeled) ? books() : []));
   const navigate = useNavigate();
   /** Into the book at the label, as Search opens a hit; the dialog closes. */
   const goTo = (row: Row, label: ChapterLabel): void => {
@@ -131,20 +138,22 @@ export function ChapterLabelsDialog(props: {
       params: { slug: shell.slug(), book: encodeURIComponent(row.id) },
     });
   };
-  const keptCount = createMemo(() => books().reduce((sum, row) => sum + row.kept.length, 0));
-  const removeKept = (only?: BookId): void => {
-    runCommand("chapterLabels.removeKept", only === undefined ? {} : { books: [only] });
-  };
   const fix = (row: Row, label: ChapterLabel, action: "renumber" | "remove"): void => {
     runCommand("chapterLabels.fix", { book: row.id, from: label.from, action });
   };
 
   const [choices, setChoices] = createSignal<ReadonlyMap<BookId, string>>(new Map());
   const [typed, setTyped] = createSignal<ReadonlyMap<BookId, string>>(new Map());
-  const [everyWord, setEveryWord] = createSignal("");
+  /** The word typed over the recommended one; `undefined` until Change is used. */
+  const [ownWord, setOwnWord] = createSignal<string | undefined>(undefined);
+  const word = (): string => (ownWord() ?? mostUsed()?.word ?? "").trim();
 
-  /** What a row's select shows: what was picked, else its most used word, else leave it. */
-  const choiceOf = (row: Row): string => choices().get(row.id) ?? row.words[0]?.[0] ?? LEAVE;
+  /** Psalms keeps the word it already has ("Psalm"); every other book takes the project's. */
+  const ownOf = (row: Row): string | undefined =>
+    row.id === "PSA" && row.labeled ? (row.words[0]?.[0] ?? LEAVE) : undefined;
+  /** What a row's select shows: what was picked, else what the recommended fix gives it. */
+  const choiceOf = (row: Row): string =>
+    choices().get(row.id) ?? ownOf(row) ?? (word() === "" ? LEAVE : word());
   const choose = (id: BookId, value: string): void => {
     setChoices(new Map(choices()).set(id, value));
   };
@@ -171,7 +180,7 @@ export function ChapterLabelsDialog(props: {
   });
 
   const difference = (row: Row): Difference | undefined =>
-    row.labeled ? differenceOf(row, mostUsed()?.word) : undefined;
+    row.labeled ? differenceOf(row, ownOf(row) ?? (word() || undefined)) : undefined;
   /** Books to look at first; books already standard fold away below them. */
   const differing = createMemo(() =>
     rows().filter((row) => row.labeled && difference(row) !== undefined),
@@ -180,22 +189,7 @@ export function ChapterLabelsDialog(props: {
     rows().filter((row) => row.labeled && difference(row) === undefined),
   );
   const wordless = createMemo(() => rows().filter((row) => !row.labeled));
-
-  const useEverywhere = (given?: string): void => {
-    const word = (given ?? everyWord()).trim();
-    if (word === "") return;
-    // One write per map: a signal read back in the same pass still holds what
-    // it held before (Solid 2), so a write per row kept only the last row.
-    const chose = new Map(choices());
-    const wrote = new Map(typed());
-    for (const row of rows()) {
-      const own = row.words.some(([candidate]) => candidate === word);
-      chose.set(row.id, own ? word : OTHER);
-      if (!own) wrote.set(row.id, word);
-    }
-    setChoices(chose);
-    setTyped(wrote);
-  };
+  const consistent = (): boolean => differing().length === 0 && wordless().length === 0;
 
   const standardize = (): void => {
     const chosen = new Map<BookId, string>();
@@ -238,6 +232,9 @@ export function ChapterLabelsDialog(props: {
           onChange={(event) => choose(row.id, event.currentTarget.value)}
         >
           <option value={LEAVE}>{m.chapter_labels_leave()}</option>
+          <Show when={word() !== "" && !row.words.some(([own]) => own === word())}>
+            <option value={word()}>{word()}</option>
+          </Show>
           <For each={row.words}>
             {([word, count]) => (
               <option value={word}>
@@ -269,20 +266,6 @@ export function ChapterLabelsDialog(props: {
               class="size-4 shrink-0 transition-transform group-open:rotate-90"
             />
             <span class="min-w-0 flex-1">{m.chapter_labels_kept({ count: row.kept.length })}</span>
-            <Show when={row.kept.length > 1}>
-              <Button
-                size="sm"
-                variant="tertiary"
-                data-testid="chapter-labels-remove-book"
-                onClick={(event) => {
-                  // Inside the summary: act, without opening or closing it.
-                  event.preventDefault();
-                  removeKept(row.id);
-                }}
-              >
-                {m.chapter_labels_remove_all()}
-              </Button>
-            </Show>
           </summary>
           <ul class="mt-1 flex flex-col gap-1 ps-4">
             <For each={row.kept}>
@@ -352,7 +335,10 @@ export function ChapterLabelsDialog(props: {
           </Button>
           <Button
             variant="primary"
-            disabled={rows().every((row) => wordFor(row) === undefined)}
+            disabled={
+              (consistent() && choices().size === 0 && ownWord() === undefined) ||
+              rows().every((row) => wordFor(row) === undefined)
+            }
             data-testid="chapter-labels-standardize"
             onClick={standardize}
           >
@@ -376,72 +362,68 @@ export function ChapterLabelsDialog(props: {
           </div>
         }
       >
-        <div class="flex items-center gap-controls pb-3">
-          <Input
-            aria-label={m.chapter_labels_every_book()}
-            placeholder={m.chapter_labels_every_book_placeholder()}
-            wrapperClass="flex-1"
-            value={everyWord()}
-            onInput={(event) => setEveryWord(event.currentTarget.value)}
-          />
-          <Button
-            variant="secondary"
-            disabled={everyWord().trim() === ""}
-            onClick={() => useEverywhere()}
+        <div class="flex flex-col gap-2 pb-3" data-testid="chapter-labels-fix">
+          <Show
+            when={!consistent() || ownWord() !== undefined || word() === ""}
+            fallback={
+              <p class="text-on-surface-secondary">
+                {m.chapter_labels_consistent({ word: word() })}
+              </p>
+            }
           >
-            {m.chapter_labels_use_everywhere()}
-          </Button>
-        </div>
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 pb-3">
-          <Show when={keptCount() > 0}>
-            <Button
-              variant="secondary"
-              data-testid="chapter-labels-remove-kept"
-              onClick={() => removeKept()}
+            <Show when={!consistent() && books().some((row) => row.labeled)}>
+              <p class="font-medium">{m.chapter_labels_inconsistent()}</p>
+            </Show>
+            <Show
+              when={ownWord() !== undefined || word() === ""}
+              fallback={
+                <p class="flex flex-wrap items-center gap-x-2">
+                  <span>{m.chapter_labels_use_word({ word: word() })}</span>
+                  <Button
+                    size="sm"
+                    variant="tertiary"
+                    data-testid="chapter-labels-change-word"
+                    onClick={() => setOwnWord(word())}
+                  >
+                    {m.chapter_labels_change_word()}
+                  </Button>
+                </p>
+              }
             >
-              {m.chapter_labels_remove_kept_everywhere({ count: keptCount() })}
-            </Button>
-          </Show>
-          <Show when={mostUsed()}>
-            {(most) => (
-              <Button
-                variant="tertiary"
-                data-testid="chapter-labels-use-most"
-                onClick={() => useEverywhere(most().word)}
-              >
-                {m.chapter_labels_use_most({ word: most().word, count: most().count })}
-              </Button>
-            )}
-          </Show>
-          <Show when={!adding() && unlabeled() > 0}>
-            <Button variant="tertiary" onClick={() => setAdding(true)}>
-              {m.chapter_labels_add_word_others({ count: unlabeled() })}
-            </Button>
+              <Input
+                aria-label={m.chapter_labels_word()}
+                placeholder={m.chapter_labels_every_book_placeholder()}
+                value={ownWord() ?? ""}
+                onInput={(event) => setOwnWord(event.currentTarget.value)}
+              />
+            </Show>
+            <p class="text-small text-on-surface-tertiary">{m.chapter_labels_adjust_hint()}</p>
           </Show>
         </div>
-        <div class="max-h-[60vh] overflow-y-auto" data-testid="chapter-labels-books">
-          <For each={differing()}>{bookRow}</For>
-          <Show when={wordless().length > 0}>
-            <p class="pt-4 pb-1 text-smallest font-medium text-on-surface-tertiary">
-              {m.chapter_labels_without_word()}
-            </p>
-            <For each={wordless()}>{bookRow}</For>
-          </Show>
-          <Show when={standard().length > 0}>
-            <details
-              class="border-t border-surface-border"
-              open={differing().length === 0 && wordless().length === 0}
-            >
-              <summary class="cursor-pointer py-3 text-small text-on-surface-secondary">
-                {m.chapter_labels_already_standard({
-                  count: standard().length,
-                  word: mostUsed()?.word ?? "",
-                })}
-              </summary>
+        <details class="group border-t border-surface-border" data-testid="chapter-labels-books">
+          <summary class="flex cursor-pointer list-none items-center gap-2 py-3 text-small text-on-surface-secondary">
+            <ChevronRight
+              aria-hidden="true"
+              class="size-4 shrink-0 transition-transform group-open:rotate-90"
+            />
+            {m.chapter_labels_adjust()}
+          </summary>
+          <div class="max-h-[50vh] overflow-y-auto">
+            <For each={differing()}>{bookRow}</For>
+            <Show when={wordless().length > 0}>
+              <p class="pt-4 pb-1 text-smallest font-medium text-on-surface-tertiary">
+                {m.chapter_labels_without_word()}
+              </p>
+              <For each={wordless()}>{bookRow}</For>
+            </Show>
+            <Show when={standard().length > 0}>
+              <p class="pt-4 pb-1 text-smallest font-medium text-on-surface-tertiary">
+                {m.chapter_labels_already_standard({ count: standard().length, word: word() })}
+              </p>
               <For each={standard()}>{bookRow}</For>
-            </details>
-          </Show>
-        </div>
+            </Show>
+          </div>
+        </details>
       </Show>
     </Dialog>
   );
