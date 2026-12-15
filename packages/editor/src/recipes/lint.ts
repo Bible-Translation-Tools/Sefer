@@ -31,13 +31,7 @@ import {
   suggestedNumber,
 } from "../core/verseLines";
 import { diagnosticWords, fixWords, phrase, type PhraseKey } from "../core/words";
-import {
-  hostIdOf,
-  proofField,
-  proofread,
-  proofreadingChanged,
-  proofreadingState,
-} from "./proofreading";
+import { hostIdOf, proofField, proofread } from "./proofreading";
 
 interface Finding {
   code: number;
@@ -430,7 +424,7 @@ export function usfmLinter(
 ): Extension {
   return [
     sousField,
-    proofreadingState,
+    proofField,
     flaggedTitles,
     linter(
       (view) => {
@@ -449,7 +443,7 @@ export function usfmLinter(
         tooltipFilter: (diagnostics, state) =>
           state.field(proofField, false) ? [] : leaveNumbersToTheMenu(diagnostics, state),
         needsRefresh: (update) =>
-          proofreadingChanged(update.startState, update.state) ||
+          update.state.field(proofField, false) !== update.startState.field(proofField, false) ||
           update.state.field(sousField, false) !== update.startState.field(sousField, false) ||
           update.transactions.some((tr) => tr.reconfigured),
       },

@@ -79,7 +79,11 @@ export function ProofPopup(props: ProofPopupProps) {
         // The popover moves focus only when a control opens it; this one mounts open.
         if (props.fromKeyboard)
           setTimeout(() =>
-            panel.querySelector<HTMLElement>("[data-proof-answers] button")?.focus(),
+            // The first answer, else More (a mark with no answers, as the engine's).
+            (
+              panel.querySelector<HTMLElement>("[data-proof-answers] button") ??
+              panel.querySelector<HTMLElement>("button")
+            )?.focus(),
           );
       }}
       sideOffset={6}
@@ -121,45 +125,47 @@ export function ProofPopup(props: ProofPopupProps) {
             Equal halves when both fit on one line, else each the full width (2026-12-11):
             each grows from half the row but never below its own label, so a long label
             pushes it onto its own line, where it grows to the whole row. */}
-        <div data-proof-answers class="flex flex-wrap items-center gap-2">
-          <Show when={props.mark.actions[0]}>
-            {(fix) => (
-              <Button
-                variant="accent"
-                class={HALF}
-                data-testid="proof-fix"
-                onClick={close(fix().run)}
-              >
-                {fix().name}
-              </Button>
-            )}
-          </Show>
-          <Show when={props.onIgnore}>
-            {(okHere) => (
-              <Button
-                variant="accent"
-                class={HALF}
-                data-testid="proof-ignore"
-                onClick={close(okHere())}
-              >
-                {m.common_fine_here()}
-              </Button>
-            )}
-          </Show>
-          <Show when={props.allow}>
-            {(answer) => (
-              <Button
-                variant="accent"
-                class={HALF}
-                data-keep-case
-                data-testid="proof-allow"
-                onClick={close(answer().run)}
-              >
-                {answer().label}
-              </Button>
-            )}
-          </Show>
-        </div>
+        <Show when={props.mark.actions[0] ?? props.onIgnore ?? props.allow}>
+          <div data-proof-answers class="flex flex-wrap items-center gap-2">
+            <Show when={props.mark.actions[0]}>
+              {(fix) => (
+                <Button
+                  variant="accent"
+                  class={HALF}
+                  data-testid="proof-fix"
+                  onClick={close(fix().run)}
+                >
+                  {fix().name}
+                </Button>
+              )}
+            </Show>
+            <Show when={props.onIgnore}>
+              {(okHere) => (
+                <Button
+                  variant="accent"
+                  class={HALF}
+                  data-testid="proof-ignore"
+                  onClick={close(okHere())}
+                >
+                  {m.common_fine_here()}
+                </Button>
+              )}
+            </Show>
+            <Show when={props.allow}>
+              {(answer) => (
+                <Button
+                  variant="accent"
+                  class={HALF}
+                  data-keep-case
+                  data-testid="proof-allow"
+                  onClick={close(answer().run)}
+                >
+                  {answer().label}
+                </Button>
+              )}
+            </Show>
+          </div>
+        </Show>
       </div>
     </Popover>
   );

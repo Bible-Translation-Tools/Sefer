@@ -192,16 +192,14 @@ export function ProofreadingLayer(props: {
   };
 
   /**
-   * OK here by kind of mark (Will, 2026-12-14). A host finding stores it in the
-   * project. The engine's verse numbering has nowhere to store it, so the editor
-   * hides that one mark while it lives (a verse left out on purpose, Matthew 17:21).
-   * The markup's own errors get none: broken USFM is fixed, not waved through.
+   * OK here only on a Sous finding (Will, 2026-12-15): it is saved, and listed
+   * under See warnings you've hidden. Every other producer's mark gets none, as an
+   * answer that is not kept anywhere would only hide the mark until a reload.
    */
   const okHere = (at: Opened): (() => void) | undefined => {
     const finding = at.finding;
-    if (finding?.suppression?.here !== undefined) return () => fineHere(shell, finding);
-    if (at.check.group === "usfm") return undefined;
-    return at.mark.dismiss;
+    if (finding?.producer !== "sous" || finding.suppression === undefined) return undefined;
+    return () => fineHere(shell, finding);
   };
 
   return (
@@ -217,7 +215,7 @@ export function ProofreadingLayer(props: {
           onClose={() => setOpened(undefined)}
           onIgnore={okHere(at)}
           allow={
-            at.finding?.suppression?.everywhere === undefined
+            at.finding?.producer !== "sous" || at.finding.suppression?.everywhere === undefined
               ? undefined
               : {
                   label: m.common_always_allow_text({ text: flaggedText(shell, at.finding) }),
