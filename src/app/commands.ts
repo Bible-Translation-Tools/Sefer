@@ -96,6 +96,7 @@ export interface ShellBridge {
   readonly setImportOpen: (open: boolean) => void;
   readonly setBookNamesOpen: (open: boolean) => void;
   readonly setChapterLabelsOpen: (open: boolean) => void;
+  readonly setHiddenWarningsOpen: (open: boolean) => void;
   /** Opens the app bar's Account popover: the sign-in form, or who is signed in. */
   readonly openAccount: () => void;
   /** Whole book or one chapter, saved and applied at once (`setChapterScope`, shell/reader.ts). */
@@ -733,6 +734,13 @@ const syncCommands = (bridge: ShellBridge, h: Helpers) => {
       },
     }),
 
+    // The palette's junk drawer: the one list of what was hidden (OK here, Always allow).
+    registerCommand({
+      id: "findings.hidden",
+      title: m.command_hidden_warnings,
+      when: hasProject,
+      run: () => bridge.setHiddenWarningsOpen(true),
+    }),
     registerCommand({
       id: "findings.open",
       title: m.common_findings,
