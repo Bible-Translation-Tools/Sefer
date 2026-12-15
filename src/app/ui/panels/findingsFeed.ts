@@ -17,6 +17,14 @@ export interface FindingsRow {
   readonly front: boolean;
 }
 
+/** Where a row's findings are, as a person reads it: "Colossians 4:16", or the book's front matter. */
+export const placeOf = (row: FindingsRow): string =>
+  row.front
+    ? m.findings_book_front_matter({ book: row.bookName })
+    : row.excerpt.label.startsWith(row.bookName)
+      ? row.excerpt.label
+      : `${row.bookName} ${row.excerpt.label}`;
+
 export interface FindingsFeedOptions {
   readonly findings: Accessor<readonly Finding[]>;
   readonly view: Accessor<FindingsView>;

@@ -139,6 +139,9 @@ export interface Shell {
   /** The chapter labels dialog (ui/rules/ChapterLabels.tsx): a chapter's title and the palette open it. */
   readonly chapterLabelsOpen: Accessor<boolean>;
   readonly setChapterLabelsOpen: (open: boolean) => void;
+  /** The warnings hidden on this device (ui/panels/HiddenWarnings.tsx): the palette opens it. */
+  readonly hiddenWarningsOpen: Accessor<boolean>;
+  readonly setHiddenWarningsOpen: (open: boolean) => void;
 
   readonly findingCounts: Accessor<{ readonly errors: number; readonly warnings: number }>;
 
@@ -256,6 +259,9 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
   const [bookNamesOpen, setBookNamesOpen] = createSignal(false, { name: "bookNamesOpen" });
   const [chapterLabelsOpen, setChapterLabelsOpen] = createSignal(false, {
     name: "chapterLabelsOpen",
+  });
+  const [hiddenWarningsOpen, setHiddenWarningsOpen] = createSignal(false, {
+    name: "hiddenWarningsOpen",
   });
   const [cursor, setCursor] = createSignal(0, { name: "findingCursor" });
   const [reveal, setReveal] = createSignal<Reveal | undefined>(undefined, { name: "reveal" });
@@ -426,6 +432,10 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setChapterLabelsOpen: (open) => {
       setChapterLabelsOpen(open);
     },
+    hiddenWarningsOpen,
+    setHiddenWarningsOpen: (open) => {
+      setHiddenWarningsOpen(open);
+    },
     findingCounts,
     summaryOf,
     bookCensus,
@@ -475,6 +485,7 @@ const makeShell = (services: Services, navigate: Navigate): Shell => {
     setImportOpen: shell.setImportOpen,
     setBookNamesOpen: shell.setBookNamesOpen,
     setChapterLabelsOpen: shell.setChapterLabelsOpen,
+    setHiddenWarningsOpen: shell.setHiddenWarningsOpen,
     // After the palette has closed, so its dismissal does not close the popover too.
     openAccount: () => {
       setTimeout(() => createAccount(shell).setPanelOpen(true));

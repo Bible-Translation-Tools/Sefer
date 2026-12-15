@@ -33,7 +33,7 @@ import { BackToEditor } from "../workspace/BackToEditor";
 import { EditorPanel } from "../workspace/EditorPanel";
 import { claimSidebar } from "../workspace/sidebarSlot";
 import { codeHelp, codeLabel } from "./findingLabels";
-import { createFindingsFeed, foldRuns, type FindingsRow } from "./findingsFeed";
+import { createFindingsFeed, foldRuns, placeOf, type FindingsRow } from "./findingsFeed";
 import { createFindingsFilter, type FindingsFilterState } from "./findingsFilter";
 import { FindingsFilters } from "./FindingsFilters";
 import { FindingsSidebar } from "./FindingsSidebar";
@@ -76,13 +76,6 @@ interface Issue {
   readonly row: FindingsRow;
   readonly finding: Finding;
 }
-
-const placeOf = (row: FindingsRow): string =>
-  row.front
-    ? m.findings_book_front_matter({ book: row.bookName })
-    : row.excerpt.label.startsWith(row.bookName)
-      ? row.excerpt.label
-      : `${row.bookName} ${row.excerpt.label}`;
 
 /**
  * The issue's ⋯ menu: Paisano's answers to a finding, held out of the way

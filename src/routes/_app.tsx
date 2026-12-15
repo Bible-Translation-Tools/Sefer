@@ -7,6 +7,7 @@ import { readyShell, useShell, useShellState } from "#app/ProjectContext";
 import { SIDEBAR_WIDTH } from "#app/settings";
 import { CommandPalette } from "#app/ui/CommandPalette";
 import { ImportDocumentDialog } from "#app/ui/import/ImportDocumentDialog";
+import { HiddenWarningsDialog } from "#app/ui/panels/HiddenWarnings";
 import { PageDoor, Resizable, Toaster, cx } from "#app/ui/primitives";
 import { BookNamesDialog } from "#app/ui/rules/BookNames";
 import { ChapterLabelsDialog } from "#app/ui/rules/ChapterLabels";
@@ -184,6 +185,13 @@ function Chrome() {
         {(ready) => (
           <Show when={ready().chapterLabelsOpen()}>
             <ChapterLabelsDialog open onOpenChange={ready().setChapterLabelsOpen} />
+          </Show>
+        )}
+      </Show>
+      <Show when={shell()}>
+        {(ready) => (
+          <Show when={ready().hiddenWarningsOpen()}>
+            <HiddenWarningsDialog onOpenChange={ready().setHiddenWarningsOpen} />
           </Show>
         )}
       </Show>

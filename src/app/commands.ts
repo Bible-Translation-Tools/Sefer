@@ -96,6 +96,7 @@ export interface ShellBridge {
   readonly setImportOpen: (open: boolean) => void;
   readonly setBookNamesOpen: (open: boolean) => void;
   readonly setChapterLabelsOpen: (open: boolean) => void;
+  readonly setHiddenWarningsOpen: (open: boolean) => void;
   /** Opens the app bar's Account popover: the sign-in form, or who is signed in. */
   readonly openAccount: () => void;
   /** Whole book or one chapter, saved and applied at once (`setChapterScope`, shell/reader.ts). */
@@ -733,6 +734,13 @@ const syncCommands = (bridge: ShellBridge, h: Helpers) => {
       },
     }),
 
+    // The palette's junk drawer: the one list of what was hidden (OK here, Always allow).
+    registerCommand({
+      id: "findings.hidden",
+      title: m.command_hidden_warnings,
+      when: hasProject,
+      run: () => bridge.setHiddenWarningsOpen(true),
+    }),
     registerCommand({
       id: "findings.open",
       title: m.proof_mode,
@@ -1061,7 +1069,7 @@ const overlayProject = (
  * older than its text. One cross-book edit, so one Undo.
  */
 const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
-  // The palette's one way in; the three below are the dialog's own actions.
+  // The palette's one way in; the two below are the dialog's own actions.
   registerCommand({
     id: "chapterLabels.open",
     title: m.command_chapter_labels,
@@ -1085,7 +1093,12 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
           stale = true;
           return null;
         }
-        return standardize(chapterLabelsOf(held.value.analysis), word.trim());
+        // The book's one label says it now: labels written their own way go too
+        // (Will, 2026-12-15: `\cl` before chapter 1 and that's it).
+        const labels = chapterLabelsOf(held.value.analysis);
+        return [...standardize(labels, word.trim()), ...keptAsWritten(labels).map(removed)].sort(
+          (a, b) => a.from - b.from,
+        );
       });
       if (operation === null) {
         toasts.info({ title: stale ? m.chapter_labels_stale() : m.chapter_labels_nothing() });
@@ -1134,46 +1147,6 @@ const chapterLabelCommands = (bridge: ShellBridge, h: Helpers) => [
         }
         const change = action === "remove" ? removed(label) : renumbered(label);
         return change === undefined ? null : [change];
-      });
-      if (operation === null) {
-        toasts.info({ title: stale ? m.chapter_labels_stale() : m.chapter_labels_nothing() });
-        return;
-      }
-      bridge.changed({ kind: "book.apply", books: operation.books });
-    },
-  }),
-  /**
-   * Every chapter label written its own way taken out, in the books given
-   * (`{ books }`) or in every book: most translations name every chapter the
-   * same way, so a `\cl` after `\c` that is not the book's word is noise.
-   * The book's label, or the bare number, then names each chapter. One Undo.
-   */
-  registerCommand({
-    id: "chapterLabels.removeKept",
-    title: m.command_remove_kept_chapter_labels,
-    palette: false,
-    when: h.hasProject,
-    run: (argument) => {
-      const given: unknown =
-        typeof argument === "object" && argument !== null
-          ? Reflect.get(argument, "books")
-          : undefined;
-      const only = Array.isArray(given)
-        ? new Set(given.filter((id): id is string => typeof id === "string"))
-        : undefined;
-      const analyses = bridge.services.projectAnalysis;
-      let stale = false;
-      const operation = h.multibook.runAcrossBooks("chapterLabels", (book) => {
-        if (only !== undefined && !only.has(book.id)) return null;
-        const held = analyses.analysis(book.id);
-        if (Option.isNone(held)) return null;
-        const kept = keptAsWritten(chapterLabelsOf(held.value.analysis));
-        if (kept.length === 0) return null;
-        if (!analyses.fresh(book.id, book.source().stamp)) {
-          stale = true;
-          return null;
-        }
-        return kept.map(removed);
       });
       if (operation === null) {
         toasts.info({ title: stale ? m.chapter_labels_stale() : m.chapter_labels_nothing() });
