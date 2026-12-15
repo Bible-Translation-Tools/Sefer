@@ -83,6 +83,12 @@ export {
   type SettingKey as SousSettingKey,
   type SousSettingsValues,
 } from "@wycliffeassociates/scripture-kitchen/sous-settings";
+export {
+  classify as classifyFinding,
+  classifyDiagnostic,
+  type Group as FindingGroup,
+  type Scope as FindingScope,
+} from "@wycliffeassociates/scripture-kitchen/sous-groups";
 export type { BookCensus as BookToc } from "@wycliffeassociates/scripture-kitchen/toc-reader";
 export type { MaskMap };
 

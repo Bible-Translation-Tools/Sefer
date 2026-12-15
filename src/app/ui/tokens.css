@@ -134,6 +134,16 @@
 
   --surface-error: var(--error-95);
   --on-surface-error: var(--error-40);
+
+  /* Proofreading's groups: a squiggle and a dot each, dark enough to read on the page. */
+  --proof-verses: #3f8a1d;
+  --proof-usfm: #3d3d3d;
+  --proof-completeness: #d6334f;
+  --proof-characters: #d9620b;
+  --proof-punctuation: #a87e00;
+  --proof-words: #2f7fe0;
+  --proof-numbers: #8e4fd6;
+  --proof-titles: #0f8f80;
   --surface-warning: var(--warning-95);
   --on-surface-warning: var(--warning-30);
 
@@ -218,6 +228,15 @@
 
   --surface-error: var(--error-20);
   --on-surface-error: var(--error-80);
+
+  --proof-verses: #8bd46a;
+  --proof-usfm: #d6d6d6;
+  --proof-completeness: #ff8095;
+  --proof-characters: #ffa45c;
+  --proof-punctuation: #f2c94c;
+  --proof-words: #7fb4ff;
+  --proof-numbers: #c59dff;
+  --proof-titles: #4fd8c6;
   --surface-warning: var(--warning-20);
   --on-surface-warning: var(--warning-80);
   --surface-highlight: var(--warning-25);
@@ -266,6 +285,15 @@
 
     --surface-error: var(--error-20);
     --on-surface-error: var(--error-80);
+
+    --proof-verses: #8bd46a;
+    --proof-usfm: #d6d6d6;
+    --proof-completeness: #ff8095;
+    --proof-characters: #ffa45c;
+    --proof-punctuation: #f2c94c;
+    --proof-words: #7fb4ff;
+    --proof-numbers: #c59dff;
+    --proof-titles: #4fd8c6;
     --surface-warning: var(--warning-20);
     --on-surface-warning: var(--warning-80);
     --surface-highlight: var(--warning-25);
@@ -328,6 +356,14 @@
   --color-surface-border: var(--surface-border);
   --color-surface-overlay: var(--surface-overlay);
   --color-surface-error: var(--surface-error);
+  --color-proof-verses: var(--proof-verses);
+  --color-proof-usfm: var(--proof-usfm);
+  --color-proof-completeness: var(--proof-completeness);
+  --color-proof-characters: var(--proof-characters);
+  --color-proof-punctuation: var(--proof-punctuation);
+  --color-proof-words: var(--proof-words);
+  --color-proof-numbers: var(--proof-numbers);
+  --color-proof-titles: var(--proof-titles);
   --color-surface-warning: var(--surface-warning);
   --color-surface-highlight: var(--surface-highlight);
   --color-surface-success: var(--surface-success);

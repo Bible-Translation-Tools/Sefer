@@ -12,6 +12,13 @@ const LEVELS = ["off", "verdicts", "spans", "all"] as const;
 type Level = (typeof LEVELS)[number];
 
 /** How the book shows while typing: USFM, Refine's reading view, or Form Mode (one verse per box). */
+/** small-nt's Open project: `?fixture=1` seeds the proofreading demo beside it. */
+const smallNt = (page: Page) =>
+  page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "small-nt", exact: true }) })
+    .getByRole("button", { name: /^open project$/i });
+
 const VIEWS = ["usfm", "reading", "form"] as const;
 type View = (typeof VIEWS)[number];
 
@@ -251,7 +258,7 @@ const measure = async (
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: options.throttle });
   try {
     await page.goto(`${base}/projects?fixture=1`);
-    const open = page.getByRole("button", { name: "Open project", exact: true });
+    const open = smallNt(page);
     await open.waitFor();
     const set = await page.evaluate((next) => {
       const surface = globalThis.__sefer?.observability;
@@ -266,13 +273,13 @@ const measure = async (
     await page.locator(".cm-editor").first().waitFor();
     const projectOpenMs = performance.now() - openStarted;
 
-    if (view === "usfm") {
-      // USFM is a switch in the book's More menu; Escape closes the menu.
+    // Refine's reading view is where a book opens. USFM and Form Mode are switches in
+    // the book's ⋯ menu; Escape closes it.
+    if (view !== "reading") {
       await page.getByTestId("toolbar-kebab").click();
-      await page.getByRole("switch", { name: "USFM" }).click();
+      await page.getByRole("switch", { name: view === "usfm" ? "Show USFM" : "Form Mode" }).click();
       await page.keyboard.press("Escape");
-    } else
-      await page.getByRole("radio", { name: view === "form" ? "Form Mode" : "Refine" }).click();
+    }
     await page.locator(".cm-line:has-text('meditates day and night')").click();
     await page.keyboard.press("End");
     await typeAt(page, options.warmup, options.cadence);
@@ -314,9 +321,10 @@ const measure = async (
     const heap = metrics.metrics.find((metric) => metric.name === "JSHeapUsedSize")?.value ?? 0;
 
     const compareStarted = performance.now();
-    await page.getByTestId("app-bar-more").click();
-    await page.getByRole("menuitem", { name: "Compare" }).click();
-    const differ = page.getByText(/^[1-9]\d* book\(s\) differ/u);
+    // Compare is in the app bar's ☰ menu; Review is ready when its record row shows.
+    await page.getByTestId("app-bar-menu").click();
+    await page.getByTestId("menu-compare").click();
+    const differ = page.locator("[data-review-record]");
     const compared = await differ.waitFor({ timeout: 15_000 }).then(
       () => true,
       () => false,
@@ -437,7 +445,7 @@ const main = async (): Promise<void> => {
     browser = await chromium.launch({ headless: !options.headed });
     const warm = await browser.newPage();
     await warm.goto(`${base}/projects?fixture=1`);
-    await warm.getByRole("button", { name: "Open project", exact: true }).waitFor();
+    await smallNt(warm).waitFor();
     await warm.close();
 
     const measurements: Measurement[] = [];

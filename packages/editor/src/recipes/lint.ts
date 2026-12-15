@@ -31,6 +31,7 @@ import {
   suggestedNumber,
 } from "../core/verseLines";
 import { diagnosticWords, fixWords, phrase, type PhraseKey } from "../core/words";
+import { hostIdOf, proofField, proofread } from "./proofreading";
 
 interface Finding {
   code: number;
@@ -346,7 +347,7 @@ function corpusDiagnostics(
   for (const f of corpusFindings(state)) {
     if (f.from < 0 || f.to > length || f.from > f.to) continue;
     if (suppressHidden() && isHidden(state, f.from, f.to)) continue;
-    out.push({
+    const diagnostic: CmDiagnostic = {
       from: f.from,
       to: Math.max(f.to, Math.min(f.from + 1, length)),
       severity: f.severity,
@@ -358,7 +359,9 @@ function corpusDiagnostics(
         name: action.name,
         apply: () => action.run(),
       })),
-    });
+    };
+    hostIdOf.set(diagnostic, f.id);
+    out.push(diagnostic);
   }
   return out;
 }
@@ -421,18 +424,26 @@ export function usfmLinter(
 ): Extension {
   return [
     sousField,
+    proofField,
     flaggedTitles,
     linter(
       (view) => {
-        return ontoNumbers(view.state, [
+        const marks = [
           ...onionDiagnostics(view.state, isHidden, suppressHidden),
           ...corpusDiagnostics(view.state, isHidden, suppressHidden),
-        ]);
+        ];
+        // Proofreading draws every mark where it was found, with its own popup;
+        // the verse numbers' menus are for when it is off.
+        return view.state.field(proofField, false)
+          ? proofread(view.state, marks)
+          : ontoNumbers(view.state, marks);
       },
       {
         delay: 150,
-        tooltipFilter: leaveNumbersToTheMenu,
+        tooltipFilter: (diagnostics, state) =>
+          state.field(proofField, false) ? [] : leaveNumbersToTheMenu(diagnostics, state),
         needsRefresh: (update) =>
+          update.state.field(proofField, false) !== update.startState.field(proofField, false) ||
           update.state.field(sousField, false) !== update.startState.field(sousField, false) ||
           update.transactions.some((tr) => tr.reconfigured),
       },

@@ -743,7 +743,7 @@ const syncCommands = (bridge: ShellBridge, h: Helpers) => {
     }),
     registerCommand({
       id: "findings.open",
-      title: m.common_findings,
+      title: m.proof_mode,
       when: hasProject,
       run: () => {
         void bridge.navigate({

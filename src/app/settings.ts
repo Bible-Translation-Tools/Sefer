@@ -172,6 +172,8 @@ export interface ShellKeys {
   readonly syncReferences: SettingKey<boolean>;
   readonly findingsFilter: SettingKey<FindingsFilterPreference>;
   readonly sousSettings: SettingKey<SousOverrides>;
+  /** Proofreading squiggles in the editor. Off until the person turns them on. */
+  readonly proofreading: SettingKey<boolean>;
   readonly sidebarOpen: SettingKey<boolean>;
   /**
    * Refine's language panels split in two — the gateways beside the heart
@@ -255,6 +257,7 @@ export const shellKeys = (settings: SettingsService): ShellKeys => {
       FINDINGS_FILTER_DEFAULT,
     ),
     sousSettings: settings.register("sous.settings", SousOverrides, {}),
+    proofreading: settings.register("proofreading.on", Schema.Boolean, false),
     sidebarOpen: settings.register("workspace.sidebarOpen", Schema.Boolean, true),
     referenceSplit: settings.register("workspace.referenceSplit", Schema.Boolean, false),
     sidebarWidth: settings.register("workspace.sidebarWidth", Schema.Number, SIDEBAR_WIDTH.default),
@@ -334,6 +337,7 @@ const appearanceRows = (keys: ShellKeys): readonly AnyDescriptor[] => [
   {
     key: keys.techMode,
     label: m.settings_tech_mode(),
+    description: m.settings_tech_mode_description(),
     kind: "boolean",
     group: "appearance",
   },

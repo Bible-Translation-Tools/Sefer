@@ -17,8 +17,8 @@ import { BookTitle, BookTools } from "./Toolbar";
  * panel on the grey page, with no outline.
  * Over the text, one bar: the book and chapter on the left, and flush right
  * search, "Show reference" (the only way to the gateways — joined, there is
- * none on screen) and the book's kebab, which holds the USFM and One chapter
- * switches and Match formatting from source. Undo and Redo are in the app
+ * none on screen) and the book's ⋯ menu, which holds the Show USFM and Form
+ * Mode switches and Match formatting from source. Undo and Redo are in the app
  * bar; Findings in its More menu.
  * Split, its left border is the resize handle's line.
  */
@@ -112,20 +112,26 @@ export function EditorPanel(props: {
             <Search aria-hidden="true" />
             {m.refine_search_words()}
           </Button>
-          <BookTools>
-            <Show when={props.reference !== false}>
-              <Button
-                variant="tertiary"
-                data-testid="refine-reference"
-                onClick={() => shell.setReferenceSplit(props.split !== true)}
-              >
-                <Show when={props.split === true} fallback={<PanelLeftOpen aria-hidden="true" />}>
-                  <PanelLeftClose aria-hidden="true" />
-                </Show>
-                {props.split === true ? m.refine_hide_reference() : m.refine_show_reference()}
-              </Button>
-            </Show>
-          </BookTools>
+          <Show when={props.reference !== false}>
+            <Button
+              variant="tertiary"
+              data-testid="refine-reference"
+              onClick={() => shell.setReferenceSplit(props.split !== true)}
+            >
+              <Show when={props.split === true} fallback={<PanelLeftOpen aria-hidden="true" />}>
+                <PanelLeftClose aria-hidden="true" />
+              </Show>
+              {props.split === true ? m.refine_hide_reference() : m.refine_show_reference()}
+            </Button>
+          </Show>
+          {/* The view switches and Match formatting are in the ⋯ menu (Thomas, 2026-12-10). */}
+          <BookTools
+            reference={
+              props.reference === false
+                ? undefined
+                : { shown: props.split === true, set: (on) => shell.setReferenceSplit(on) }
+            }
+          />
         </div>
       </div>
       {/* The panel's width, in every view (Will, 2026-11-17): a zero-height

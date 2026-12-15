@@ -35,6 +35,8 @@ What each seed produced on 2026-12-01 in the running app, on the Findings screen
 
 The names: of Jesus, Paul, Peter, Abraham, Moses and David each lowercased once (an engine run, not seeded), only “jesus” was flagged.
 
+`proofreading-demo/` is the third dev fixture project, for trying proofreading: six short letters (Philippians, Colossians, 1 and 2 Thessalonians, Titus, James) taken from `en-ulb-seeded/project/` (not copied), with 35 mistakes from `proofreading-demo/seeds.json` laid over them the same way, and its own `manifest.yaml` naming only those six. The seeds are spread so every chapter has a few, across the proofreading groups, and some are only maybe-wrong (numerals, "lord", a run-together phrase) to see what the checks make of them. Open it at `/project/proofreading-demo/book/COL?fixture=1`. On 2026-12-08 the Findings screen showed 44 findings. Every group showed something except completeness, whose checks compare with a source text and none is set. The seeds that raised nothing: the double space (JAS 1:19), the run-together words (JAS 1:22), the numerals (JAS 5:17), the empty verse (1TH 4:17) and "tychicus" (TIT 3:12). Six letters are less text than the statistical checks like, so they flag a few real quirks the whole New Testament would not.
+
 `resources/` holds a Burrito and a Resource Container manifest, read through bento in `src/core/resources/projectMetadata.test.ts`.
 
 `manifest.yaml` is a real Resource Container manifest, copied verbatim from `tests/mockData/llx_reg/manifest.yaml` in the `scripture-editor-proto-2` repository: the Lauan (`llx`) Unlocked Literal Bible published by Wycliffe Associates, twenty-seven New Testament projects.

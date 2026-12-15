@@ -179,6 +179,9 @@ export default defineConfig(({ mode }) => {
         "@tanstack/virtual-core",
         // Imported only when the import dialog is given a file.
         "@wycliffeassociates/scripture-kitchen/docx",
+        // Reached only through proofreading's grouping; discovered late, it
+        // re-optimized and reloaded mid-run (pnpm test:browser failed on it).
+        "@wycliffeassociates/scripture-kitchen/sous-groups",
       ],
       // Pre-bundling @ui-sdk/core would give the app's own core imports one
       // copy and @ui-sdk/solid's components another, and the components throw

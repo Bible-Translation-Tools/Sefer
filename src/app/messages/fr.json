@@ -43,7 +43,6 @@
   "landing_import_writer_short": "importer des projets Writer individuels",
   "landing_repos_label": "Quels dépôts",
   "landing_repos_consolidated": "Consolidés",
-  "landing_repos_writer": "Dépôts Writer",
   "landing_search_or_link": "Recherchez les projets disponibles sur WACS, ou collez le lien d’un dépôt",
   "landing_resize_columns": "Redimensionner les colonnes de projets",
   "writer_languages_loading": "Chargement des langues…",
@@ -230,7 +229,6 @@
   "command_apply_the_offered_fix": "Appliquer la correction proposée",
   "command_sign_in_to_the_cloud": "Se connecter au cloud…",
   "command_receive_updates": "Recevoir les mises à jour…",
-  "common_findings": "Constats",
   "common_history": "Historique",
   "command_insert_verse": "Insérer un verset",
   "command_insert_paragraph": "Insérer un paragraphe",
@@ -1712,9 +1710,8 @@
   "review_versions_upload": "Téléverser",
   "review_versions_uploading": "Téléversement…",
   "cloud_everything_is_on_wacs": "Tout est sur WACS",
-  "app_bar_saved_review_tooltip": "Enregistré sur cet appareil. Vérifiez vos modifications pour les garder comme version.",
   "app_bar_autosaved": "Toutes les modifications sont enregistrées automatiquement.",
-  "app_bar_save_changes": "Enregistrer les modifications",
+  "app_bar_save_changes": "Enregistrer",
   "findings_filter": "Filtrer",
   "findings_filter_count": "{count} affichés",
   "findings_warning": "Avertissement",
@@ -1723,5 +1720,8 @@
   "findings_resize_columns": "Redimensionner le texte et la liste",
   "findings_nothing_left": "Rien à corriger",
   "findings_filter_row": "{label} ({count})",
-  "findings_ignore": "Ignorer"
+  "findings_ignore": "Ignorer",
+  "proof_mode": "Éléments à vérifier",
+  "settings_search_label": "Rechercher dans les paramètres",
+  "settings_search_empty": "Aucun paramètre ne correspond à « {query} »."
 }

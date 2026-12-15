@@ -80,7 +80,7 @@ Complete these at the end, from what the sections below found.
 - [ ] Search for a language by name ("english") or code ("axd")
   - [ ] Filter by region, and remove the filter again
   - [ ] Sort the columns
-  - [ ] Switch between Consolidated and Writer repos (needs Settings → Tech and project manager mode)
+  - [ ] With Settings → Consolidating Writer repos on, "Migrate from Writer" lists the languages with Writer projects
 - [ ] Download a consolidated project: progress shows the whole way, then Open
 - [ ] Paste a repository link from wacs into the search box and download it
 - [ ] Downloading a project you already have says it is already on this device, and offers that one

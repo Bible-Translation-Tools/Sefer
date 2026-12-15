@@ -2,7 +2,8 @@ import type { JSX } from "@solidjs/web";
 import { Effect, Fiber, Result, Stream } from "effect";
 import Minus from "lucide-solid/icons/minus";
 import Plus from "lucide-solid/icons/plus";
-import { For, Show, createSignal, onCleanup, untrack } from "solid-js";
+import SearchIcon from "lucide-solid/icons/search";
+import { For, Show, createEffect, createSignal, onCleanup, untrack } from "solid-js";
 
 import { exportDiagnostics } from "#app/diagnostics";
 import { BUILD_ENDPOINTS, endpointsChangedSinceBoot } from "#app/endpoints";
@@ -435,6 +436,42 @@ function ServerPreset(props: { readonly model: SettingsModel }) {
   );
 }
 
+/** The search box's words, lower-cased; empty when nothing is typed. */
+type Query = () => string;
+
+/** Whether every word typed appears somewhere in `text`. */
+const matches = (query: string, text: string): boolean =>
+  query === "" ||
+  query
+    .split(/\s+/)
+    .filter((word) => word !== "")
+    .every((word) => text.toLocaleLowerCase().includes(word));
+
+/**
+ * A card built elsewhere (cloud, updates, source texts), hidden when its own
+ * words do not match the search. Read from what it shows, since its rows are not
+ * descriptors; `display: contents` keeps the page's spacing when it shows.
+ */
+function Searchable(props: { readonly query: Query; readonly children: JSX.Element }) {
+  let box: HTMLDivElement | undefined;
+  const [hidden, setHidden] = createSignal(false, { name: "settingsSearchHidden" });
+  createEffect(
+    () => props.query(),
+    (query) => {
+      setHidden(!matches(query, box?.textContent ?? ""));
+    },
+  );
+  return (
+    <div
+      ref={(element) => (box = element)}
+      data-settings-searchable
+      class={hidden() ? "hidden" : "contents"}
+    >
+      {props.children}
+    </div>
+  );
+}
+
 function SettingRow(props: { readonly descriptor: AnyDescriptor; readonly model: SettingsModel }) {
   return (
     <div class="flex items-center gap-6 py-3" data-setting={props.descriptor.key.name}>
@@ -461,8 +498,21 @@ function SettingsGroup(props: {
   readonly descriptors: readonly AnyDescriptor[];
   readonly advancedVisible: boolean;
   readonly model: SettingsModel;
+  readonly query: Query;
 }) {
   const { services } = useShell();
+  // A row matches on its group's title, its own name and description, and its
+  // choices together, so "editor font" finds the Editor card's font row.
+  const rowMatches = (descriptor: AnyDescriptor): boolean =>
+    matches(
+      props.query(),
+      [
+        props.group.title(),
+        descriptor.label,
+        descriptor.description ?? "",
+        ...(descriptor.kind === "choice" ? descriptor.options.map((option) => option.label) : []),
+      ].join(" "),
+    );
   const rows = () =>
     props.descriptors.filter(
       (descriptor) =>
@@ -471,7 +521,8 @@ function SettingsGroup(props: {
           advanced: props.advancedVisible,
           host: services.hostInfo.kind(),
         }) &&
-        (descriptor.shownWhen?.(props.model.read) ?? true),
+        (descriptor.shownWhen?.(props.model.read) ?? true) &&
+        rowMatches(descriptor),
     );
   return (
     <Show when={rows().length > 0}>
@@ -533,6 +584,7 @@ function PreferencesTab(props: {
   readonly descriptors: readonly AnyDescriptor[];
   readonly advancedVisible: boolean;
   readonly model: SettingsModel;
+  readonly query: Query;
 }) {
   const shell = useShell();
   const { services } = shell;
@@ -545,6 +597,7 @@ function PreferencesTab(props: {
             descriptors={props.descriptors}
             advancedVisible={props.advancedVisible}
             model={props.model}
+            query={props.query}
           />
         )}
       </For>
@@ -553,23 +606,35 @@ function PreferencesTab(props: {
         <p class="text-small text-on-surface-error">{props.model.problem()}</p>
       </Show>
 
-      <SousSettingsPanel />
+      <Searchable query={props.query}>
+        <SousSettingsPanel />
+      </Searchable>
 
       <Show when={props.advancedVisible}>
-        <DiagnosticsCard />
+        <Searchable query={props.query}>
+          <DiagnosticsCard />
+        </Searchable>
       </Show>
 
-      <UpdatePanel />
+      <Searchable query={props.query}>
+        <UpdatePanel />
+      </Searchable>
 
       <Show when={services.hostInfo.kind() === "web"}>
-        <DesktopDownloadCard />
+        <Searchable query={props.query}>
+          <DesktopDownloadCard />
+        </Searchable>
       </Show>
 
-      <CloudPanel root={shell.project()?.root} />
+      <Searchable query={props.query}>
+        <CloudPanel root={shell.project()?.root} />
+      </Searchable>
 
-      <SourceTextsCard />
+      <Searchable query={props.query}>
+        <SourceTextsCard />
+      </Searchable>
 
-      <p class="text-smallest text-on-surface-tertiary">
+      <p class="text-smallest text-on-surface-tertiary" data-settings-footer>
         {m.settings_stored_in_file({
           file: `${services.hostInfo.paths().appData}/settings.json`,
         })}
@@ -586,6 +651,20 @@ export function SettingsPage() {
   const advancedVisible = createAdvancedVisible(services, keys);
   const model = createSettingsModel(services, descriptors);
   const nav = createSettingsNav();
+  const [search, setSearch] = createSignal("", { name: "settingsSearch" });
+  const query = (): string => search().trim().toLocaleLowerCase();
+  // Whether the search left any card showing: read from the page after it filters,
+  // since the cards built elsewhere decide from what they show.
+  let page: HTMLElement | undefined;
+  const [nothing, setNothing] = createSignal(false, { name: "settingsSearchEmpty" });
+  createEffect(query, (typed) => {
+    requestAnimationFrame(() => {
+      const shown = [
+        ...(page?.querySelectorAll("[data-settings-group], [data-settings-searchable] > *") ?? []),
+      ];
+      setNothing(typed !== "" && !shown.some((element) => element.getClientRects().length > 0));
+    });
+  });
 
   return (
     <div class="flex items-start gap-8 p-6">
@@ -594,16 +673,42 @@ export function SettingsPage() {
         data-settings-nav
       >
         <PanelHeader title={m.common_settings()} />
+        {/* Filters the cards and rows on the right as you type (Thomas, 2026-12-11). */}
+        <Input
+          wrapperClass="mt-3"
+          type="search"
+          data-testid="settings-search"
+          icon={<SearchIcon />}
+          aria-label={m.settings_search_label()}
+          placeholder={m.common_search()}
+          value={search()}
+          onInput={(event) => setSearch(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setSearch("");
+          }}
+        />
         <nav aria-label={m.settings_nav_label()} class="mt-3">
           <SettingsNav nav={nav} />
         </nav>
       </aside>
 
-      <main class="min-w-0 max-w-4xl flex-1 space-y-5" ref={nav.watch}>
+      <main
+        class="min-w-0 max-w-4xl flex-1 space-y-5"
+        ref={(element) => {
+          page = element;
+          nav.watch(element);
+        }}
+      >
+        <Show when={nothing()}>
+          <p class="py-6 text-small text-on-surface-secondary" data-testid="settings-search-empty">
+            {m.settings_search_empty({ query: search().trim() })}
+          </p>
+        </Show>
         <PreferencesTab
           descriptors={descriptors}
           advancedVisible={advancedVisible()}
           model={model}
+          query={query}
         />
       </main>
     </div>
