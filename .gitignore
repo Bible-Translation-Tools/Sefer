@@ -40,3 +40,6 @@ spikes/
 
 # The local WACS proxy source, cloned by `pnpm wacs:up` (a private repo).
 tools/wacs/.proxy/
+
+# A pnpm store made when a sandboxed run cannot reach ~/Library/pnpm/store.
+.pnpm-store/
