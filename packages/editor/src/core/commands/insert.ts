@@ -167,13 +167,25 @@ const wrappable = (body: string): boolean => !body.includes("\n") && !body.inclu
  * Empty `text` writes an empty note. Line breaks and backslashes are left out,
  * so what was typed cannot open markup.
  */
+/**
+ * The selection's end, back over any whitespace it ends in: a note follows the
+ * last word selected, never the space after it. Safari selects what a
+ * right-click lands on, and at the end of a word that is the space after it.
+ */
+function endOfWords(state: EditorState): number {
+  const { from, to } = state.selection.main;
+  let at = to;
+  while (at > from && /\s/.test(state.doc.sliceString(at - 1, at))) at--;
+  return at;
+}
+
 export function footnoteWithText(
   state: EditorState,
   structure: DocStructure,
   text: string,
   at?: number,
 ): TransactionSpec {
-  const where = at === undefined ? state.selection.main.to : wordBoundaryAt(state, structure, at);
+  const where = at === undefined ? endOfWords(state) : wordBoundaryAt(state, structure, at);
   const body = text.replaceAll(/[\\\r\n]+/g, " ").trim();
   return {
     changes: { from: where, insert: `${NOTE_OPEN}${body}${NOTE_CLOSE}` },

@@ -45,6 +45,8 @@ const namesFor = (
   return names;
 };
 
+const isCode = (id: string): boolean => /^[A-Za-z0-9]{3}$/.test(id);
+
 export const createLocation = (project: Accessor<Project | undefined>): Location => {
   const held = createMemo(
     () => new Set((project()?.books ?? []).map((book) => book.id.toUpperCase())),
@@ -56,11 +58,17 @@ export const createLocation = (project: Accessor<Project | undefined>): Location
       const open = project();
       const metadata = metadataOf(open);
       const tables = canonNames(uiLocale());
-      const ids = new Set([
-        ...Object.keys(metadata?.bookNames ?? {}),
-        ...(open?.books.map((book) => book.id) ?? []),
-        ...tables.flatMap((table) => Object.keys(table.books)),
-      ]);
+      // A book whose `\id` line is broken takes its file stem ("21ECCBSB") as its id,
+      // and the engine throws on anything but a three-letter code; one such book
+      // must not take down every screen that reads a reference, so it goes unnamed.
+      const heldIds = (open?.books ?? []).map((book) => book.id).filter(isCode);
+      const ids = new Set(
+        [
+          ...Object.keys(metadata?.bookNames ?? {}),
+          ...heldIds,
+          ...tables.flatMap((table) => Object.keys(table.books)),
+        ].filter(isCode),
+      );
       const names: Record<string, string[]> = {};
       for (const id of ids) {
         const list = namesFor(id, metadata?.bookNames[id], tables);
@@ -69,7 +77,7 @@ export const createLocation = (project: Accessor<Project | undefined>): Location
       return new Citations({
         names,
         // Every held book, so a peripheral (FRT) or one outside canon still matches.
-        books: (open?.books ?? []).map((book) => book.id),
+        books: heldIds,
         intro: [m.common_intro()],
       });
     },
